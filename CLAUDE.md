@@ -266,6 +266,14 @@ Next for Nick: add soulnicolas.com in Google Search Console and submit `/sitemap
 
 - Account round 2 (Nov 21, 2026, Nick): redeem now also returns an app token, kept as `sv_nrn.token`. **Saved songs**: the heart `[data-np-like]` in Now Playing (`index.html` `.npx`) saves/unsaves the playing song at `https://www.nrnszn.com/api/account/saved` (app `vault`, kind `song`, `Authorization: Bearer <token>`); `S.nrnSaved` is loaded at start (`nrnLoadSaved`; a 401 forgets the sign-in on this device) and `savedRow()` (06) shows "Saved songs" on the Music tab before Recently played. **Soul Tribe offer**: right after a sign-in, `offerTribe` asks once per e-mail per device (`sv_tribe_asked`) to join with the account e-mail (`joinSubmit`, `source: 'NuRenaissance account'`; the consent box must be ticked). Styles `css/12-account.css`. Screen step "account round 2 ...".
 
+## "nucheck" (Nick's name for the full check, Nov 28, 2026, same in all apps)
+When Nick says "nucheck" (or "full check"), run ALL of these and report each as its own row, saying what was run now versus only judged from the code:
+1. **Scripted case check**: the CASE and SCRIPTED lists (compliance, accessibility, security, efficiency; search/SEO, cross-device, regression, content integrity, performance, third-party audit, error tracking, data privacy and legal).
+2. **Does this make sense**: use it like a first-time visitor. Is each screen's purpose clear, the order sensible, the words true to what the button does, nothing contradicting itself?
+3. **Trust pass**: honest claims, privacy text matching what really happens, clear before asking for money, data or permissions, errors that say what went wrong, nothing that looks broken or half-finished.
+4. **Professional pass**: consistent spelling, wording and spacing; no placeholder or test text; icons, favicons and share previews right; nothing unfinished next to Nick's other apps.
+5. **Redundancy check**: a feature, text or idea lives in ONE place and everything else links to it. Look for duplicate screens, settings, buttons, copy and code paths, and two ways to do the same thing.
+
 ## "Status check" (Nick's standing preference, same in all five apps)
 When Nick says "status check", answer in this shape, in plain language:
 1. A table, one row per app (nrnszn site, CERTIFIED, NuDirectory, Soul Vault, PODI): grade, why, what would move it up. Say how confident the grade is, and what was run just now versus only known from earlier.
