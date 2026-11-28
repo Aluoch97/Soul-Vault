@@ -8,10 +8,11 @@ const pushStandalone = () => (window.matchMedia && window.matchMedia('(display-m
 const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function pushInfo() { if (!S.pushInfoP) S.pushInfoP = run('pushInfo').catch(() => ({ on: false })); return S.pushInfoP; }
 function pushKeyBytes(text) { const t = text.replace(/-/g, '+').replace(/_/g, '/'), s = atob(t + '='.repeat((4 - (t.length % 4)) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); }
-async function fillPushLink() {   // the footer link appears only when notifications are switched on AND the visitor is signed in to their NuRenaissance account
-  const a = $('[data-push-open]'); if (!a) return;   // (Nov 21, 2026, Nick: notifications live with the account, the same in every NuRenaissance app; nrnGet is in 18-nrn-account.js)
-  const info = await pushInfo(); const now = $('[data-push-open]'); if (now) now.hidden = !(info && info.on && nrnGet());
+async function fillPushLink() {   // the footer link appears whenever notifications are switched on (both VAPID keys set); no account needed (Nov 28, 2026, Nick)
+  const a = $('[data-push-open]'); if (!a) return;
+  const info = await pushInfo(); const now = $('[data-push-open]'); if (now) now.hidden = !(info && info.on);
 }
+try { localStorage.removeItem('sv_nrn'); localStorage.removeItem('sv_tribe_asked'); } catch (e) { /* private window */ }   // Soul Vault has no NuRenaissance account any more: forget what an earlier version kept on this device
 async function pushMine() {
   try { const reg = await navigator.serviceWorker.getRegistration('/sw.js'); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; }
 }

@@ -4,6 +4,12 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.11 · Nov 28, 2026
+Soul Vault no longer has accounts.
+- Removed the "NuRenaissance account" link at the bottom of Home, the Save heart in Now Playing and the "Saved songs" row. Songs you had saved to an account are no longer shown here.
+- The Notifications link now shows to everyone (when notifications are on), with no sign-in needed.
+- The privacy page and the terms no longer mention an account.
+
 ## 5.10 · Nov 23, 2026
 Other websites can no longer show Soul Vault inside their own pages.
 - Only soulnicolas.com and the NuRenaissance site (nrnszn.com, which shows Soul Vault full screen) can put the site in a frame. This stops a trick where another site hides Soul Vault under its own page to get taps. Nothing looks different.
