@@ -4,6 +4,10 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.13 · Nov 28, 2026
+Settings looks like the nrnszn admin on a computer.
+- On a computer, the groups (Create & edit, Fans & activity, Health & data, Account) are a list on the left and the one you pick opens on the right. On a phone nothing changes: the groups run down the page as before.
+
 ## 5.12 · Nov 28, 2026
 Privacy and terms dates brought up to date; the terms heading "Soul Tribe and accounts" is now just "Soul Tribe" because Soul Vault has no accounts.
 

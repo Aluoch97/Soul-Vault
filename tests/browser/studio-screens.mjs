@@ -116,6 +116,17 @@ await step('Settings rows are tidy: grouped, one-line titles, same height, same 
   assert.equal(new Set(m.rows.map((r) => r.x)).size, 1, 'icons line up in one column');
   assert.ok(new Set(m.rows.map((r) => r.h)).size <= (m.narrow ? 4 : 2), 'rows are all the same height (within one note line): ' + [...new Set(m.rows.map((r) => r.h))].join(', '));
 });
+await step('Settings on a computer: the four groups are a list on the left and only the picked one shows on the right; a phone still shows them all', async () => {
+  const state = () => page.evaluate(() => ({ nav: [...document.querySelectorAll('.setnav-i')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()), shown: [...document.querySelectorAll('.setpg > .sgroup')].filter((g) => g.offsetParent).map((g) => g.className.replace(/\s+/g, ' ')), cur: (document.querySelector('.setnav-i[aria-current="page"]') || {}).textContent }));
+  const phone = await state(); assert.deepEqual(phone.nav, [], 'no list on a phone'); assert.ok(phone.shown.length >= 4, 'a phone shows every group');
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => renderVault());
+  const a = await state(); assert.equal(a.nav.length, 4, 'four list buttons: ' + a.nav.join(' | ')); assert.equal(a.shown.length, 1, 'one group on the right'); assert.match(a.cur || '', /Create/);
+  await page.click('.setnav-i[data-g="g-fans"]'); const b = await state(); assert.equal(b.shown.length, 1); assert.match(b.cur || '', /Fans/); assert.match(b.shown[0], /g-fans/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll at 1280');
+  await page.evaluate(() => { renderVault(); }); assert.match((await state()).cur || '', /Fans/, 'the pick is kept when the page is drawn again');
+  await page.setViewportSize({ width: Number(process.env.PHONE_W || 390), height: 844 }); await page.evaluate(() => renderVault());
+  assert.ok((await state()).shown.length >= 4, 'back on a phone every group shows again');
+});
 await step('Studio and Share links each have a Settings back button that works', async () => {
   for (const nav of ['studio', 'shares']) {
     await page.click('#main [data-nav="' + nav + '"]');

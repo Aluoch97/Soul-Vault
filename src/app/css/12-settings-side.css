@@ -1,0 +1,18 @@
+  /* Settings on a computer: list of groups on the left, the picked group on the right (like the nrnszn admin). Phones are untouched. */
+  .setnav { display: none; }
+  @media (min-width: 900px) {
+    .wrap.setpg { max-width: 1100px; margin-left: auto; margin-right: auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+    .setpg > .vh, .setpg > .setstats { grid-column: 1 / -1; }
+    .setpg > .setnav { display: grid; grid-column: 1; grid-row: span 6; gap: 8px; position: sticky; top: 16px; align-content: start; margin-top: 28px; }
+    .setpg > .sgroup { grid-column: 2; }
+    .setpg > .sgroup:not(.side-on) { display: none; }
+    .setpg > .sgroup .vsub { display: none; }
+    .setnav-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card, rgba(255,255,255,.04)); color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; --acc: #3ddc84; }
+    .setnav-i[data-g="g-create"] { --acc: #f5c542; } .setnav-i[data-g="g-fans"] { --acc: #5eb6ff; } .setnav-i[data-g="account"] { --acc: #a0a0ab; }
+    .setnav-i:hover { border-color: #5a4c78; }
+    .setnav-i:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    .setnav-i[aria-current="page"] { background: #2c2040; border-color: #c8175f; box-shadow: inset 3px 0 0 #c8175f; }
+    .setnav-i .si { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, #0b0b0c); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); }
+    .setnav-i .si svg { width: 20px; height: 20px; }
+    .setnav-i .t { flex: 1; min-width: 0; }
+  }
