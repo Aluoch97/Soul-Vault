@@ -593,73 +593,16 @@ await step('opening the app and tapping around never starts any sound (it would 
   assert.deepEqual(r.plays, [], 'no sound was started by just opening the app and tapping: ' + JSON.stringify(r));
   await c.close();
 });
-await step('NuRenaissance account: the footer link hides until nrnszn.com says on; coming back with a one-time ticket removes it from the address, trades it once and shows the name as text', async () => {
-  const c = await phoneContext(), pg = await c.newPage(); pg.on('pageerror', (e) => problems.push('nrn page error: ' + e.message));
-  let on = false; const redeems = [];
-  await pg.route('https://www.nrnszn.com/api/account/**', (r) => {
-    const h = { 'access-control-allow-origin': 'https://soulnicolas.com' };
-    if (r.request().url().endsWith('/me')) return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ on, user: null }) });
-    redeems.push(JSON.parse(r.request().postData() || '{}').ticket);
-    return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ ok: true, user: { email: 'jo@example.com', name: '<img src=x onerror=alert(1)>Jo' } }) });
-  });
-  await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(600);
-  assert.equal(await pg.locator('[data-nrn-acct]').isVisible(), false, 'hidden while accounts are off');
-  on = true; const T = 'Abc_-' + 'x'.repeat(38);
-  await pg.goto('about:blank'); await pg.goto('https://soulnicolas.com/?s=PUB#nrn_ticket=' + T); await pg.waitForSelector('.hfoot', { timeout: 15000 });
-  await pg.waitForFunction(() => /Signed in:/.test((document.querySelector('[data-nrn-acct]') || {}).textContent || ''), null, { timeout: 5000 });
-  assert.ok(!pg.url().includes('nrn_ticket'), 'the ticket is gone from the address: ' + pg.url());
-  assert.deepEqual(redeems, [T], 'traded exactly once');
-  const a = await pg.evaluate(() => { const x = document.querySelector('[data-nrn-acct]'); return { text: x.textContent, href: x.href, imgs: document.querySelectorAll('.hfoot img').length, h: Math.round(x.getBoundingClientRect().height) }; });
-  assert.equal(a.text, 'Signed in: <img src=x onerror=alert(1)>Jo', 'the name is plain text'); assert.equal(a.imgs, 0);
-  assert.equal(a.href, 'https://www.nrnszn.com/account'); assert.ok(a.h >= 44, 'tap room: ' + a.h);
-  await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('[data-nrn-acct]:not([hidden])', { timeout: 5000 });
-  assert.equal(redeems.length, 1, 'remembered on this device, nothing traded again');
-  await pg.evaluate(() => localStorage.removeItem('sv_nrn')); await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('[data-nrn-acct]:not([hidden])', { timeout: 5000 });
-  assert.equal(await pg.getAttribute('[data-nrn-acct]', 'href'), 'https://www.nrnszn.com/api/account/connect?return=' + encodeURIComponent('https://soulnicolas.com/'));
-  await c.close();
-});
-await step('account round 2: after signing in, a one-time Soul Tribe offer (needs the box ticked); the heart in Now Playing saves the song to the account; the Music tab shows Saved songs', async () => {
-  const c = await phoneContext(), pg = await c.newPage(); pg.on('pageerror', (e) => problems.push('saved page error: ' + e.message));
-  const saved = new Map(), posts = [];
-  await pg.route('https://www.nrnszn.com/api/account/**', async (r) => {
-    const req = r.request(), u = new URL(req.url()), h = { 'access-control-allow-origin': 'https://soulnicolas.com', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST' };
-    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-    const auth = req.headers()['authorization'] || '';
-    if (u.pathname.endsWith('/me')) return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ on: true, user: null }) });
-    if (u.pathname.endsWith('/redeem')) return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ ok: true, user: { email: 'fan@example.com', name: 'Jo Fan', id: 'u1' }, token: 'a1.u1.9999999999999.sigsigsigsigsigsigsigsig' }) });
-    if (u.pathname.endsWith('/saved')) {
-      if (auth !== 'Bearer a1.u1.9999999999999.sigsigsigsigsigsigsigsig') return r.fulfill({ status: 401, contentType: 'application/json', headers: h, body: '{"ok":false}' });
-      if (req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ ok: true, items: [...saved.values()] }) });
-      const b = JSON.parse(req.postData() || '{}'); posts.push(b); if (b.on) saved.set(b.id, { kind: 'song', id: b.id, title: b.title }); else saved.delete(b.id);
-      return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ ok: true, on: !!b.on }) });
-    }
-    return r.fulfill({ status: 404, headers: h, body: '' });
-  });
-  const joins = [];
-  await pg.route('https://soulnicolas.com/api', async (r) => { const b = JSON.parse(r.request().postData() || '{}'); if (b.fn === 'joinSubmit') { joins.push(b.args[0]); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, result: { ok: true, added: true } }) }); } return r.fallback(); });
-  await pg.goto('https://soulnicolas.com/?s=PUB#nrn_ticket=' + 'T'.repeat(43)); await pg.waitForSelector('.hfoot', { timeout: 15000 });
-  await pg.waitForSelector('#tribeJoin', { timeout: 6000 });
-  assert.equal(await pg.inputValue('#tribeFirst'), 'Jo', 'first name filled from the account');
-  await pg.click('#tribeJoin'); await pg.waitForFunction(() => /Tick the box/.test(document.querySelector('#tribeMsg').textContent));
-  assert.equal(joins.length, 0, 'nothing sent without the box ticked');
-  await pg.check('#tribeOk'); await pg.click('#tribeJoin'); await pg.waitForFunction(() => /You're in/.test(document.querySelector('#tribeMsg').textContent));
-  assert.deepEqual([joins[0].email, joins[0].emailConsent, joins[0].source], ['fan@example.com', true, 'NuRenaissance account']);
-  await pg.waitForFunction(() => document.querySelector('#modal').hidden, null, { timeout: 4000 });
-  // the heart
-  await pg.evaluate(() => { const t = S.lib.tracks.find((x) => primaryOf(x) && !hidden(x)); S.now = { t, v: primaryOf(t), r: rel(t.release_id), dl: '' }; });
-  await pg.waitForSelector('[data-np-like]:not([hidden])', { state: 'attached', timeout: 4000 });
-  const tid = await pg.evaluate(() => S.now.t.track_id);
-  await pg.evaluate(() => document.querySelector('[data-np-like]').click());
-  await pg.waitForFunction(() => document.querySelector('[data-np-like]').getAttribute('aria-pressed') === 'true');
-  assert.deepEqual([posts[0].app, posts[0].kind, posts[0].id, posts[0].on], ['vault', 'song', tid, true]);
-  await pg.evaluate(() => renderLibrary()); await pg.waitForSelector('#saved [data-track-play]');
-  assert.equal(await pg.getAttribute('#saved [data-track-play]', 'data-track-play'), tid, 'the Music tab shows it under Saved songs');
-  // a second visit: no second Tribe offer; the saved list is read back from the account
-  await pg.goto('about:blank'); await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(2200);
-  assert.equal(await pg.locator('#tribeJoin').count(), 0, 'the Tribe offer is shown once');
-  assert.equal(await pg.evaluate((id) => S.nrnSaved.has(id), tid), true, 'saved songs come back from the account');
-  await pg.evaluate(() => document.querySelector('[data-np-like]') && 0);
-  assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'no sideways scroll');
+await step('no NuRenaissance account in Soul Vault: no sign-in link, no heart, no saved songs, and an old saved sign-in is cleared (Nov 28, 2026)', async () => {
+  const c = await phoneContext(), pg = await c.newPage(); pg.on('pageerror', (e) => problems.push('noacct page error: ' + e.message));
+  const calls = []; await pg.route('https://www.nrnszn.com/api/account/**', (r) => { calls.push(r.request().url()); return r.fulfill({ status: 404, body: '' }); });
+  await pg.addInitScript(() => { try { localStorage.setItem('sv_nrn', JSON.stringify({ email: 'fan@example.com', name: 'Fan' })); localStorage.setItem('sv_tribe_asked', 'fan@example.com'); } catch (e) { /* ignore */ } });
+  await pg.goto('https://soulnicolas.com/?s=PUB#nrn_ticket=' + 'T'.repeat(43)); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(1500);
+  assert.equal(await pg.locator('[data-nrn-acct]').count(), 0, 'no account link in the footer');
+  assert.equal(await pg.locator('[data-np-like]').count(), 0, 'no Save heart in Now Playing');
+  assert.equal(await pg.locator('#saved').count(), 0, 'no Saved songs row');
+  assert.equal(await pg.evaluate(() => localStorage.getItem('sv_nrn') || localStorage.getItem('sv_tribe_asked')), null, 'the old sign-in was forgotten on this device');
+  assert.deepEqual(calls, [], 'the page never calls the NuRenaissance account');
   await c.close();
 });
 await step('phone notifications: a fan turns them on from the Home footer; Nick sends one from Settings > Notify fans (newest release); the fan link stays hidden until the keys exist', async () => {
@@ -681,10 +624,8 @@ await step('phone notifications: a fan turns them on from the Home footer; Nick 
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), d = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
   w.env.VAPID_PUBLIC_KEY = Buffer.from(raw).toString('base64url'); w.env.VAPID_PRIVATE_KEY = d;
   await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(600);
-  assert.equal(await pg.locator('[data-push-open]').isVisible(), false, 'keys set, but signed out of the NuRenaissance account: still no Notifications link (it lives with the account)');
-  await pg.evaluate(() => localStorage.setItem('sv_nrn', JSON.stringify({ email: 'fan@example.com', name: 'Fan' })));
-  await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForSelector('[data-push-open]:not([hidden])', { timeout: 5000 });
-  assert.equal(await pg.evaluate(() => { const a = document.querySelector('[data-nrn-acct]'), n = document.querySelector('[data-push-open]'); return a.nextElementSibling === n; }), true, 'Notifications sits right after the account link');
+  await pg.waitForSelector('[data-push-open]:not([hidden])', { timeout: 5000 });   // keys set: the link shows for everyone, no account needed
+  assert.equal(await pg.locator('[data-nrn-acct]').count(), 0, 'and there is no account link beside it');
   const small = await pg.evaluate(() => Math.round(document.querySelector('[data-push-open]').getBoundingClientRect().height)); assert.ok(small >= 44, 'footer link is 44px tall: ' + small);
   await pg.click('[data-push-open]'); await pg.waitForSelector('#pushBtn:not([hidden])');
   assert.match(await pg.innerText('#pushMsg'), /Get a notification on your phone/);
