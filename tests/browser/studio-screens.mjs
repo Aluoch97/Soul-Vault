@@ -1694,6 +1694,7 @@ await step('Your year in Soul Vault: plays are counted on this device only, the 
   assert.deepEqual(ok, [1080, 1350, true]);
   await page.evaluate(() => document.querySelector('.yrsheet [data-close]').click());
   await page.evaluate(() => { ls.set('sv_year_' + new Date().getFullYear(), null); });
+});
 await step('Lyric cards: "Share a line" appears in the lyrics view, up to four lines make a picture, and nothing is offered for unreleased songs', async () => {
   await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; trk('trk_sg').lyrics = 'Line one <b>x</b>\nLine two\nLine three\nLine four\nLine five\nLine six'; S.now = null; play('ver_sg'); });
   await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
