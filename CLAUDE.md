@@ -279,3 +279,5 @@ When Nick says "status check", answer in this shape, in plain language:
 3. A recommendation for the next hour, in order, with rough time estimates.
 4. Anything to watch (for example the Resend free tier: 100 e-mails a day, shared by NuDirectory and the newsletters).
 Be honest about what is untested or could not be run from the session.
+
+- Lyric cards (Nov 29, 2026; `app/js/18-lyric-card.js`, `css/13-lyric-card.css`): while the lyrics are open in Now Playing, a "Share a line" button in the lyrics header opens a sheet where a fan taps up to four lines; a 1080x1350 picture (blurred cover behind the words, small cover, song, artist, soulnicolas.com) is drawn on a canvas ON THE DEVICE (nothing uploaded) and goes out through the phone's share sheet as a file (`shareOut`) or is saved as a PNG. Not offered for unreleased songs/releases or sealed releases (`lcAllowed`). If the cover cannot be read (CORS), the picture is made without it. Screen test step: "Lyric cards". Not tried on a real phone's share sheet or Instagram.
