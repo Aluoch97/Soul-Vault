@@ -1,0 +1,5 @@
+/* "Your year in Soul Vault" (js/18-your-year.js) */
+.yrsheet .yrnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; text-align: center; }
+.yrsheet .yrnums b { display: block; font-size: 24px; } .yrsheet .yrnums span { font-size: 13px; opacity: .75; }
+.yrsheet .yrtop { margin: 0 0 10px; padding-left: 20px; } .yrsheet .yrtop li { margin: 4px 0; overflow-wrap: anywhere; }
+.yrsheet .yrcan { width: 100%; max-height: 36vh; object-fit: contain; border-radius: 12px; margin: 0 0 10px; }
