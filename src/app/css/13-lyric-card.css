@@ -1,0 +1,6 @@
+/* Lyric cards (js/18-lyric-card.js) */
+.lyhead .lcbtn { margin-left: auto; flex: none; min-height: 44px; }
+.lcsheet .lclist { display: grid; gap: 6px; max-height: 38vh; overflow: auto; margin: 0 0 10px; }
+.lcsheet .lcl { text-align: left; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.lcsheet .lcl.on { border-color: #c8175f; background: rgba(200,23,95,.22); }
+.lcsheet .lccan { width: 100%; max-height: 40vh; object-fit: contain; border-radius: 12px; margin: 0 0 10px; }
