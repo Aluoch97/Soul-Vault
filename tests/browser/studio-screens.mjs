@@ -1692,6 +1692,7 @@ await step('Settings > Early listen for the Tribe: the page lists the releases, 
   assert.equal(await page.evaluate(() => document.querySelector('#elSend').disabled), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
   await page.evaluate(() => { S.view = 'library'; renderLibrary(); });
+});
 await step('Lyric cards: "Share a line" appears in the lyrics view, up to four lines make a picture, and nothing is offered for unreleased songs', async () => {
   await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; trk('trk_sg').lyrics = 'Line one <b>x</b>\nLine two\nLine three\nLine four\nLine five\nLine six'; S.now = null; play('ver_sg'); });
   await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
