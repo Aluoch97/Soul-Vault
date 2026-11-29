@@ -1681,6 +1681,20 @@ await step('Year by year also lists the shows from before the tracker (SITE.show
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tlyear[data-y="2024"] .tli.show .tltitle')].map((e) => e.textContent)), ['Show #7: Tracker Venue'], 'a date the tracker has is not listed twice');
   await page.evaluate(() => { S.tour = null; S.tourP = null; S.loreTlF = 'all'; S.loreYears = null; });
 });
+await step('Your year in Soul Vault: plays are counted on this device only, the Home footer link appears once there is something, and the sheet shows the numbers and a picture', async () => {
+  await page.evaluate(() => { ls.set('sv_year_' + new Date().getFullYear(), null); S.now = null; renderHome(); });
+  assert.equal(await page.evaluate(() => document.querySelector('[data-year-open]').hidden), true, 'nothing to show yet');
+  await page.evaluate(() => { for (let i = 0; i < 2; i++) { S.lt = { v: 'ver_sg', heard: 120, last: 0 }; listenEnd(true); } S.lt = { v: 'ver_a1', heard: 10, last: 0 }; listenEnd(false); renderHome(); });
+  assert.equal(await page.evaluate(() => document.querySelector('[data-year-open]').hidden), false);
+  assert.equal(await page.evaluate(() => { const d = ls.get('sv_year_' + new Date().getFullYear(), null); return d.plays + '/' + d.secs + '/' + Object.keys(d.songs).length; }), '2/240/1', 'two real plays, the 10-second skip is not counted');
+  await page.evaluate(() => document.querySelector('[data-year-open]').click()); await page.waitForSelector('.yrsheet');
+  const t = await page.evaluate(() => document.querySelector('.yrsheet').innerText);
+  assert.match(t, /4\s*minutes/); assert.match(t, /2\s*plays/); assert.match(t, /this device only/i);
+  const ok = await page.evaluate(async () => { const c = document.querySelector('#yrCan'), b = await new Promise(r => c.toBlob(r, 'image/png')); return [c.width, c.height, b && b.size > 5000]; });
+  assert.deepEqual(ok, [1080, 1350, true]);
+  await page.evaluate(() => document.querySelector('.yrsheet [data-close]').click());
+  await page.evaluate(() => { ls.set('sv_year_' + new Date().getFullYear(), null); });
+});
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');
