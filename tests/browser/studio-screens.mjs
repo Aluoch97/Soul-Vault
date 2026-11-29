@@ -1681,6 +1681,7 @@ await step('Year by year also lists the shows from before the tracker (SITE.show
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tlyear[data-y="2024"] .tli.show .tltitle')].map((e) => e.textContent)), ['Show #7: Tracker Venue'], 'a date the tracker has is not listed twice');
   await page.evaluate(() => { S.tour = null; S.tourP = null; S.loreTlF = 'all'; S.loreYears = null; });
 });
+<<<<<<< HEAD
 await step('Your year in Soul Vault: plays are counted on this device only, the Home footer link appears once there is something, and the sheet shows the numbers and a picture', async () => {
   await page.evaluate(() => { ls.set('sv_year_' + new Date().getFullYear(), null); S.now = null; renderHome(); });
   assert.equal(await page.evaluate(() => document.querySelector('[data-year-open]').hidden), true, 'nothing to show yet');
@@ -1694,6 +1695,26 @@ await step('Your year in Soul Vault: plays are counted on this device only, the 
   assert.deepEqual(ok, [1080, 1350, true]);
   await page.evaluate(() => document.querySelector('.yrsheet [data-close]').click());
   await page.evaluate(() => { ls.set('sv_year_' + new Date().getFullYear(), null); });
+=======
+await step('Lyric cards: "Share a line" appears in the lyrics view, up to four lines make a picture, and nothing is offered for unreleased songs', async () => {
+  await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; trk('trk_sg').lyrics = 'Line one <b>x</b>\nLine two\nLine three\nLine four\nLine five\nLine six'; S.now = null; play('ver_sg'); });
+  await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
+  await page.evaluate(() => { setLyrMode(true); });
+  await page.waitForSelector('#lyHead [data-lyric-card]', { timeout: 5000 });
+  await page.click('#lyHead [data-lyric-card]');
+  await page.waitForSelector('.lcsheet .lcl');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.lcsheet .lcl').length), 6);
+  assert.ok(!(await page.evaluate(() => document.querySelector('.lcsheet').innerHTML)).includes('<b>x</b>'), 'lyric text is escaped');
+  for (let i = 0; i < 5; i++) await page.click(`.lcsheet .lcl[data-lcl="${i}"]`);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.lcsheet .lcl.on').length), 4, 'at most four lines');
+  await page.waitForFunction(() => !document.querySelector('#lcCan').hidden);
+  const dims = await page.evaluate(async () => { const c = document.querySelector('#lcCan'), b = await new Promise(r => c.toBlob(r, 'image/png')); return [c.width, c.height, b && b.size > 5000]; });
+  assert.deepEqual(dims, [1080, 1350, true]);
+  await page.click('.lcsheet [data-close]');
+  await page.evaluate(() => { const r = rel(S.now.t.release_id); r.unreleased = true; syncLyHead(); });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#lyHead [data-lyric-card]').length), 0, 'unreleased: no button');
+  await page.evaluate(() => { rel(S.now.t.release_id).unreleased = false; trk('trk_sg').lyrics = ''; audio.pause(); setLyrMode(false); S.now = null; });
+>>>>>>> origin/main
 });
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
