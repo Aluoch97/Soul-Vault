@@ -12,6 +12,7 @@ import * as CT from './_lib/catalog.js';
 import * as AC from './_lib/activity.js';
 import * as ST from './_lib/site.js';
 import * as FN from './_lib/fans.js';
+import { tribeEarly } from './_lib/early.js';
 import * as MS from './_lib/missing.js';
 import * as BK from './_lib/backup.js';
 import * as PU from './_lib/push.js';
@@ -824,6 +825,15 @@ export async function onRequestPost(ctx) {
     } else if (env.DB && fn === 'joinSubmit') {
       try {
         const r = await FN.joinSubmit(env.DB, args[0], request.headers.get('cf-connecting-ip'));
+        return json({ ok: true, result: r });
+      } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (env.DB && fn === 'tribeEarly') {   // owner only: e-mail the Soul Tribe a private early-listen link to one release
+      if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
+      try {
+        const ow = await OW.loadOwned(env.DB); if (!ow.domains.activity) return json({ ok: false, error: 'Switch "activity" to Cloudflare first (Settings > Move off the Sheet), because the early link is a share link stored there.' });
+        await AC.ensureTables(env.DB);
+        const lib = await library(ctx);
+        const r = await tribeEarly({ db: env.DB, env, lib, base: SITE, makeShare: async o => { const m = await AC.createShare(env.DB, o, SITE); mem.lib = null; await forgetCached(lib); return m; } }, args[1]);
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && (fn === 'getFans' || fn === 'updateFan' || fn === 'deleteFan')) {
