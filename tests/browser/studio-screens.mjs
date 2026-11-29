@@ -1681,6 +1681,18 @@ await step('Year by year also lists the shows from before the tracker (SITE.show
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tlyear[data-y="2024"] .tli.show .tltitle')].map((e) => e.textContent)), ['Show #7: Tracker Venue'], 'a date the tracker has is not listed twice');
   await page.evaluate(() => { S.tour = null; S.tourP = null; S.loreTlF = 'all'; S.loreYears = null; });
 });
+await step('Settings > Early listen for the Tribe: the page lists the releases, looking sends nothing, and with nobody on the list the button stays off', async () => {
+  await page.evaluate(() => { S.view = 'vault'; renderVault(); });
+  await page.evaluate(() => { document.querySelectorAll('details.sset').forEach(d => { d.open = true; }); });
+  assert.ok(await page.evaluate(() => !!document.querySelector('[data-nav="early"]')), 'Settings has the row');
+  await page.evaluate(() => renderEarlyPage());
+  await page.waitForFunction(() => /fan/.test(document.querySelector('#elInfo').textContent), null, { timeout: 8000 });
+  assert.ok((await page.evaluate(() => document.querySelectorAll('#elRel option').length)) >= 2);
+  assert.match(await page.evaluate(() => document.querySelector('#elInfo').textContent), /^0 fans will get it/);
+  assert.equal(await page.evaluate(() => document.querySelector('#elSend').disabled), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
+  await page.evaluate(() => { S.view = 'library'; renderLibrary(); });
+});
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');
