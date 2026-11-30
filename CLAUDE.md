@@ -149,6 +149,9 @@ Every page sets its own `<link rel="canonical">` (`setCanonical`, using `SV_BOOT
 inside `<main id="main">` of index.html; the app replaces it when it starts. The release list comes from `releases.json` (27 open releases, sealed ones skipped). After you add or seal a release, run `node tools/updatereleases.js` (reads the public link only), commit `releases.json`, and deploy.
 Next for Nick: add soulnicolas.com in Google Search Console and submit `/sitemap.xml`.
 
+## Search pages (Nov 30, 2026, Nick: SEO, "use Nashville, TN")
+`build.js` writes a real page per tab address (`tabPages`: `dist/vault.html`, `lore.html`, ...) with its own title, description, canonical and crawlable heading; a new public tab address should get a row there. `index.html` stays the fallback for unknown paths and has no canonical. Artist structured data (MusicGroup) is added in `build.js`; release pages add MusicAlbum, a track list and a canonical in `functions/_lib/preview.js` (public songs only). City only, no street address. The press/lore crawler bio is a short copy in `build.js` (`bio`); update it with the real bio. The app takes the site name from the LAST part of the page title.
+
 ## Cloudflare Pages deploy (same as app.nrnszn.com)
 1. `node build.js`, then upload `dist/` (Pages > Create > Direct upload) or connect a git repo with build command `node build.js`, output `dist`.
 2. Add custom domain `app.soulnicolas.com` first, test everything, then move soulnicolas.com DNS to Cloudflare and attach the apex.
