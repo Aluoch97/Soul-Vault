@@ -53,6 +53,13 @@ const seo = '<div style="position:absolute;left:-9999px;top:auto;width:1px;heigh
   + pages.map(p => '<li><a href="' + p[1] + '">' + attr(p[0]) + '</a></li>').join('') + releases.map(r => '<li><a href="/vault/' + r[1] + '">' + attr(r[0]) + '</a></li>').join('') + '</ul></nav></div>';
 if (!page.includes('<main id="main"></main>')) throw new Error('index.html: empty <main id="main"> not found, cannot add crawlable text');
 page = page.replace('<main id="main"></main>', '<main id="main">' + seo + '</main>');
+// Structured data (schema.org): who the artist is, for search engines. City only, never a street address.
+const sameAs = ['https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995', 'https://www.youtube.com/channel/UCbmmYh6O9kaXltKu5pazb6g',
+  'https://nrnszn.bandcamp.com/music', 'https://soundcloud.com/nrnszn', 'https://www.instagram.com/soulnicolas', 'https://www.tiktok.com/@soulnicolas', 'https://www.threads.com/@soulnicolas', 'https://www.facebook.com/soulnicolas'];
+const artist = { '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': siteUrl + '/#artist', name: cfg.siteName, alternateName: 'Nicolas Soul', url: siteUrl + '/', image: siteUrl + '/og-image.png',
+  description: cfg.description, genre: ['Hip-Hop', 'R&B'], foundingLocation: { '@type': 'Place', name: 'Nashville, TN' }, sameAs };
+if (!page.includes('</head>')) throw new Error('index.html: </head> not found, cannot add structured data');
+page = page.replace('</head>', () => '<script type="application/ld+json">' + JSON.stringify(artist).replace(/</g, '\\u003c') + '</script>\n</head>');
 fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist', { recursive: true });
 // Shrink the app code (esbuild is a dev dependency; Cloudflare installs it before building). If it is missing, ship the readable code instead.
 let minified = false;
@@ -83,6 +90,39 @@ fs.cpSync('public', 'dist', { recursive: true });   // includes public/fonts/
   const body = rels.map((r, i) => '<section><h2>' + e(r.t) + (i === 0 ? ' <span class="now">current</span>' : '') + '</h2>' + r.intro.map((p) => '<p>' + inl(p) + '</p>').join('') + '<ul>' + r.items.map((x) => '<li>' + inl(x) + '</li>').join('') + '</ul></section>').join('\n');
   const css = '<style>:root{--bg:#0d0d0d;--ink:#f5f4f0;--dim:#a9a6a1;--line:#2a2a2a;--red:#e8392e;--green:#2fbf5b}*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}body{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}.wrap{max-width:720px;margin:0 auto;padding:28px 20px calc(60px + env(safe-area-inset-bottom))}a{color:var(--green)}.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:10px;font-size:15px;text-decoration:none}h1{font-size:clamp(30px,6vw,40px);line-height:1.1;margin:0 0 6px}h2{font-size:20px;margin:30px 0 8px;padding-top:18px;border-top:1px solid var(--line)}p,li{color:#e6e3de}ul{padding-left:22px}li{margin:6px 0}.trim{height:6px;margin:0 -20px 22px;background:linear-gradient(90deg,#000 0 32%,#fff 32% 34%,var(--red) 34% 66%,#fff 66% 68%,var(--green) 68%)}.now{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--green);color:#000;vertical-align:middle}code{color:#cfcac2}</style>';
   fs.writeFileSync('dist/whats-new.html', '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#151318"><meta name="robots" content="noindex"><title>What\'s new | Soul Vault</title>' + css + '</head><body><div class="wrap"><div class="trim" aria-hidden="true"></div><a class="back" href="/">&larr; Back to Soul Vault</a><h1>What\'s new</h1>' + body + '</div></body></html>\n');
+}
+// One real page per tab address, each with its own title, description, canonical address and plain-text heading, so search engines
+// and link previews can tell them apart. Each is the same app; unknown addresses still get index.html (no canonical there on purpose).
+const bio = 'Nicólas Soul is a heal hop artist from Nashville, TN, making hip-hop and R&B rooted in healing, self-work, and reinvention. He is the founder of NuRenaissance. '
+  + 'He was born in Homa Bay, Kenya and raised in Tennessee from age six, and has been writing and recording since 2012.';
+const tabPages = [
+  ['/vault', 'Music', 'Every release and song by Nicólas Soul, Nashville heal hop artist: albums, EPs, mixtapes and singles on Soul Vault.', 'Music by Nicólas Soul', ''],
+  ['/tour', 'Tour', 'Nicólas Soul live: the next show and the Road to 100 Shows journey, based in Nashville, TN.', 'Nicólas Soul tour', ''],
+  ['/tour/road-to-100', 'Road to 100 Shows', 'Follow Nicólas Soul as he plays 100 live shows: venues, cities, stories and clips from #ROADTO100SHOWS.', 'Road to 100 Shows', ''],
+  ['/press', 'Press', 'Press, interviews, reviews, bio and photos for Nicólas Soul, heal hop artist from Nashville, TN.', 'Nicólas Soul press', bio],
+  ['/media/videos', 'Videos', 'Freestyles, music videos and interviews from Nicólas Soul.', 'Nicólas Soul videos', ''],
+  ['/media/videos/music-videos', 'Music Videos', 'Official music videos from Nicólas Soul.', 'Nicólas Soul music videos', ''],
+  ['/media/photos', 'Photos', 'Press photos and photos from the releases of Nicólas Soul.', 'Nicólas Soul photos', ''],
+  ['/lore', 'Lore', 'The bio and story of Nicólas Soul: born in Homa Bay, Kenya, raised in Tennessee, making music since 2012.', 'The story of Nicólas Soul', bio],
+];
+const seoH1 = '<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>';
+for (const [route, name, desc, heading, text] of tabPages) {
+  const title = attr(name + ' | ' + cfg.siteName), url = siteUrl + route;
+  const swaps = [
+    [/<title>[^<]*<\/title>/, '<title>' + title + '</title>'],
+    [/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + attr(desc) + '">\n<link rel="canonical" href="' + url + '">'],
+    [/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + title + '">'],
+    [/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + attr(desc) + '">'],
+    [/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="' + url + '">'],
+    [/<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + title + '">'],
+    [/<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + attr(desc) + '">'],
+  ];
+  let h = page;
+  for (const [re, tag] of swaps) { if (!re.test(h)) throw new Error('tab page ' + route + ': tag not found ' + re); h = h.replace(re, () => tag); }
+  if (!h.includes(seoH1)) throw new Error('tab page ' + route + ': crawlable heading not found');
+  h = h.replace(seoH1, () => '<h1>' + attr(heading) + '</h1><p>' + attr(desc) + '</p>' + (text ? '<p>' + attr(text) + '</p>' : ''));
+  fs.mkdirSync(path.dirname('dist' + route + '.html'), { recursive: true });
+  fs.writeFileSync('dist' + route + '.html', h);
 }
 // The other pages (join, shows, privacy policy, tracker) get the browser icon too.
 for (const f of fs.readdirSync('dist')) {

@@ -26,8 +26,11 @@ export function previewFor(p, lib, site) {
   const song = t && !(t.unreleased === true || String(t.unreleased) === 'true') ? t : null;
   const title = song ? `${one(song.title, 90)} | ${one(r.title, 60)}` : one(r.title, 120);
   const kind = [one(r.type, 20), r.year].filter(Boolean).join(' · ');
-  const description = one(song ? `A song from ${r.title}. ${kind}. Listen on Soul Vault.` : (r.tagline || (kind ? `${kind}. Listen on Soul Vault.` : 'Listen on Soul Vault.')), 200);
-  return { title: `${title} | Nicólas Soul`, description, url: `${site}${p.kind === 'link' ? '/link/' : '/vault/'}${p.slug}${p.kind === 'link' && song ? '/' + encodeURIComponent(String(song.track_id).toLowerCase()) : ''}`,
+  // Only songs a stranger can see are named.
+  const songs = (lib.tracks || []).filter(x => x.release_id === r.release_id && !x.hidden && !(x.unreleased === true || String(x.unreleased) === 'true')).map(x => one(x.title, 90)).filter(Boolean);
+  const about = `${one(r.title, 80)}${kind ? ` (${kind})` : ''} from Nicólas Soul.${songs.length ? ` Songs include ${songs.slice(0, 3).join(', ')}.` : ''} Listen on Soul Vault.`;
+  const description = one(song ? `${song.title}, a song from ${r.title}. ${kind}. Listen on Soul Vault.` : (r.tagline || about), 200);
+  return { title: `${title} | Nicólas Soul`, description, name: one(r.title, 120), heading: title, songs: songs.slice(0, 100), year: r.year, site, url: `${site}${p.kind === 'link' ? '/link/' : '/vault/'}${p.slug}${p.kind === 'link' && song ? '/' + encodeURIComponent(String(song.track_id).toLowerCase()) : ''}`,
     cover: /^[A-Za-z0-9_-]{6,80}$/.test(String(r.cover_file_id || '')) ? MEDIA + r.cover_file_id + '/1200' : '', alt: `${one(r.title, 100)} cover` };
 }
 
@@ -42,6 +45,14 @@ export function rewriteHead(html, o, image) {
   h = swap(h, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${attr(o.url)}">`);
   h = swap(h, /<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${attr(o.title)}">`);
   h = swap(h, /<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${attr(o.description)}">`);
+  // One canonical address per release: the smart link (/link/...) points at the release page.
+  const canonical = o.url.replace('/link/', '/vault/').replace(/(\/vault\/[^/]+)\/.*$/, '$1');
+  h = swap(h, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${attr(canonical)}">`);
+  // The plain-text block crawlers read before the app starts: this release's heading and songs instead of the home heading.
+  h = h.replace(/(<main id="main"><div [^>]*>)<h1>[^<]*<\/h1><p>[^<]*<\/p>/, (m, open) => `${open}<h1>${attr(o.heading)}</h1><p>${attr(o.description)}</p>${o.songs.length ? `<ol>${o.songs.map(s => `<li>${attr(s)}</li>`).join('')}</ol>` : ''}`);
+  const album = { '@context': 'https://schema.org', '@type': 'MusicAlbum', name: o.name, url: canonical, byArtist: { '@type': 'MusicGroup', '@id': `${o.site}/#artist`, name: 'Nicólas Soul' },
+    ...(/^\d{4}$/.test(String(o.year)) ? { datePublished: String(o.year) } : {}), ...(image ? { image } : {}), track: o.songs.map(s => ({ '@type': 'MusicRecording', name: s })) };
+  h = h.replace('</head>', () => `<script type="application/ld+json">${JSON.stringify(album).replace(/</g, '\\u003c')}</script>\n</head>`);
   if (image) {
     h = swap(h, /<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${attr(image)}">`);
     h = swap(h, /<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${attr(image)}">`);
@@ -56,7 +67,8 @@ export function rewriteHead(html, o, image) {
 /** The shared handler for functions/vault and functions/link. Never fails the page: any problem serves the app page as it is. */
 export async function previewResponse(ctx, cfg) {
   const { request, env } = ctx, url = new URL(request.url);
-  const plain = () => env.ASSETS.fetch(new Request(new URL('/', url), request));
+  // /vault itself has its own built page (build.js); everything else starts from the app page.
+  const plain = () => env.ASSETS.fetch(new Request(new URL(/^\/vault\/?$/.test(url.pathname) ? '/vault' : '/', url), request));
   try {
     const p = parsePath(url.pathname);
     if (!p || request.method !== 'GET') return plain();
