@@ -237,3 +237,6 @@ const artistOf = t => {
 // The number shown for a song: your custom number if set, otherwise its position.
 const numLabel = t => String(t.number_label || '').trim() || String(t.track_no || '');
 
+
+// Removed Dec 2, 2026: the "Your year" recap. Forget the counts it kept on this device.
+try { Object.keys(localStorage).filter(function (k) { return k.indexOf('sv_year_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
