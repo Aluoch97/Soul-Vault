@@ -110,7 +110,7 @@ function syncUrl() {
   setCanonical(p);
   const r = S.lib && S.view === 'release' ? rel(S.releaseId) : null;
   const names = { home: '', library: 'Music', tour: 'Tour', press: 'Press', video: 'Media', lore: 'Lore' };
-  S.siteName = S.siteName || document.title.split(' | ')[0] || 'Nicólas Soul';
+  S.siteName = S.siteName || document.title.split(' | ').pop() || 'Nicólas Soul';
   const lr = S.lib && S.view === 'link' ? rel(S.releaseId) : null, lt = lr && S.linkTrack ? trk(S.linkTrack) : null;
   const t = S.view === 'release' ? (r ? r.title : 'Release') : S.view === 'link' ? 'Listen: ' + (lt ? lt.title : lr ? lr.title : '') : names[S.view];
   document.title = t ? t + ' | ' + S.siteName : S.siteName;

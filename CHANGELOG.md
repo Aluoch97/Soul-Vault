@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.15 · Nov 30, 2026
+Easier to find in search: each page (Music, Tour, Press, Media, Lore) and each release now has its own title and description, releases list their songs for search engines, and the site says Nicólas Soul is from Nashville, TN.
+
 ## 5.14 · Nov 28, 2026
 The privacy and terms pages now have their own address and link-preview text (the terms page was reusing the privacy description).
 
