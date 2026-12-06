@@ -1,9 +1,4 @@
 /* App info window (js/18-info-window.js) */
-.infologo { display: none; position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 10px; z-index: 40; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: rgba(13,13,13,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.infologo img { width: 40px; height: 40px; margin: 2px; border-radius: 10px; display: block; }
-.infologo:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-body[data-view="home"] .infologo, body[data-view="library"] .infologo, body[data-view="video"] .infologo, body[data-view="tour"] .infologo, body[data-view="press"] .infologo, body[data-view="lore"] .infologo { display: block; }
-body[data-view="home"] #main, body[data-view="library"] #main, body[data-view="video"] #main, body[data-view="tour"] #main, body[data-view="press"] #main, body[data-view="lore"] #main { padding-top: calc(58px + env(safe-area-inset-top, 0px)); }
 .hfoot .hinfo { min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; opacity: .75; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .infosheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 .infosheet .infohead { display: flex; align-items: flex-start; gap: 12px; }

@@ -991,13 +991,11 @@ await step('Settings no longer lists Lore (it is on the tab bar); Settings > Ref
   assert.ok(urls.some((u) => /[?&]r=\d+/.test(u)), 'it reloads on a fresh address nothing has saved: ' + urls.join(' '));
   await page.waitForFunction(() => !new URL(location.href).searchParams.has('r'), null, { timeout: 5000 });   // ...and that extra part is removed again
 });
-await step('App info window (Dec 7, 2026): the small logo on the main tabs and the footer link open it; version, Email support (booking address), Visit website and the old footer links are inside; the logo is not on other screens', async () => {
+await step('App info window (Dec 7, 2026): the footer App info link opens it; version, Email support (booking address), Visit website and the old footer links are inside; there is no logo at the top left, and the window has no "No ads" sentence', async () => {
   const fc = await phoneContext(), fp = await fc.newPage(); fp.on('pageerror', (e) => problems.push('info page error: ' + e.message));
   await fp.goto('https://soulnicolas.com/?s=PUB'); await fp.waitForSelector('.hfoot', { timeout: 15000 }); await fp.waitForTimeout(800);
-  assert.equal(await fp.locator('#infologo').isVisible(), true, 'the logo shows on Home');
-  const box = await fp.locator('#infologo').boundingBox(); assert.ok(box.x < 20 && box.y < 20 && box.width >= 44 && box.height >= 44, 'top left, 44px: ' + JSON.stringify(box));
-  if (process.env.SHOT_LOGO) await fp.screenshot({ path: process.env.SHOT_LOGO });
-  await fp.click('#infologo'); await fp.waitForSelector('.infosheet');
+  assert.equal(await fp.locator('#infologo').count(), 0, 'no logo button at the top left');
+  await fp.click('.hfoot .hinfo'); await fp.waitForSelector('.infosheet');
   if (process.env.SHOT_INFO) await fp.screenshot({ path: process.env.SHOT_INFO });
   const t = await fp.innerText('.infosheet');
   for (const need of ['Soul Vault', 'Version', 'Email support', 'Visit website', 'Privacy', 'Terms', 'Add to Home Screen', 'Offline music', 'Admin']) assert.ok(t.includes(need), 'the window says ' + need);
@@ -1006,8 +1004,7 @@ await step('App info window (Dec 7, 2026): the small logo on the main tabs and t
   assert.equal(await fp.locator('.infosheet a:has-text("Visit website")').getAttribute('href'), 'https://www.nrnszn.com/');
   assert.equal(await fp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'no sideways scroll');
   await fp.click('.infosheet .infox'); await fp.waitForFunction(() => document.querySelector('#modal').hidden, null, { timeout: 5000 });
-  await fp.evaluate(() => { S.view = 'press'; renderChrome(true); }); assert.equal(await fp.locator('#infologo').isVisible(), true, 'the logo shows on Press');
-  await fp.evaluate(() => { S.view = 'release'; renderChrome(true); }); assert.equal(await fp.locator('#infologo').isVisible(), false, 'the logo is not on a release page (it would cover the back button)');
+  assert.ok(!/No ads and no tracking/.test(t), 'the "No ads and no tracking pixels" sentence is gone');
   await fc.close();
 });
 await step('project cards never show a blank square: cover, else a song cover, else the YouTube picture, else a plain tile', async () => {
