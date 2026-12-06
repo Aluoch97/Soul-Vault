@@ -149,6 +149,7 @@ function syncSiteBg() {
 }
 function renderChrome(noUrl) {
   const v = S.view;
+  document.body.dataset.view = v || '';   // the small logo (opens the info window) only shows on the main tabs (css/14-info-window.css)
   syncSiteBg();
   const cur = ['home', 'tour', 'press', 'video', 'lore'].indexOf(v) > -1 ? v : (['shares', 'vault'].indexOf(v) > -1 ? v : 'library');
   const years = [...new Set(((S.lib && S.lib.releases) || []).map(r => r.year))].sort((a, b) => b - a);
