@@ -15,22 +15,26 @@ export function parsePath(pathname) {
   let track = ''; try { track = m[3] ? decodeURIComponent(m[3]) : ''; } catch { track = ''; }
   return { kind: m[1], slug: m[2].toLowerCase(), track: m[1] === 'link' ? track.toLowerCase() : '' };
 }
-const isOpen = r => r && !r.locked && !(r.unreleased === true || String(r.unreleased) === 'true' || r.type === 'Unreleased') && !r.hidden;
+const isUnrel = r => !!r && (r.unreleased === true || String(r.unreleased) === 'true' || r.type === 'Unreleased');
+// A stranger can see a release that is not sealed and not hidden. An Unreleased one still gets its OWN title, address and picture (so search engines do not take it for a copy of
+// the home page), but its songs are never named and it carries no release year.
+const isShown = r => r && !r.locked && !r.hidden;
 
 /** The tags for one request, or null (then the page keeps the general tags). `lib` is the public getShare answer. */
 export function previewFor(p, lib, site) {
   if (!p || !lib) return null;
   const r = (lib.releases || []).find(x => slug(x.release_id) === p.slug);
-  if (!isOpen(r)) return null;
+  if (!isShown(r)) return null;
+  const unrel = isUnrel(r);
   const t = p.track && (lib.tracks || []).find(x => x.release_id === r.release_id && String(x.track_id).toLowerCase() === p.track);
-  const song = t && !(t.unreleased === true || String(t.unreleased) === 'true') ? t : null;
+  const song = !unrel && t && !(t.unreleased === true || String(t.unreleased) === 'true') ? t : null;
   const title = song ? `${one(song.title, 90)} | ${one(r.title, 60)}` : one(r.title, 120);
-  const kind = [one(r.type, 20), r.year].filter(Boolean).join(' · ');
+  const kind = [one(r.type, 20), unrel ? '' : r.year].filter(Boolean).join(' · ');
   // Only songs a stranger can see are named.
-  const songs = (lib.tracks || []).filter(x => x.release_id === r.release_id && !x.hidden && !(x.unreleased === true || String(x.unreleased) === 'true')).map(x => one(x.title, 90)).filter(Boolean);
-  const about = `${one(r.title, 80)}${kind ? ` (${kind})` : ''} from Nicólas Soul.${songs.length ? ` Songs include ${songs.slice(0, 3).join(', ')}.` : ''} Listen on Soul Vault.`;
+  const songs = unrel ? [] : (lib.tracks || []).filter(x => x.release_id === r.release_id && !x.hidden && !(x.unreleased === true || String(x.unreleased) === 'true')).map(x => one(x.title, 90)).filter(Boolean);
+  const about = unrel ? `${one(r.title, 80)}${kind ? ` (${kind})` : ''}, an unreleased project from Nicólas Soul. Hear it on Soul Vault.` : `${one(r.title, 80)}${kind ? ` (${kind})` : ''} from Nicólas Soul.${songs.length ? ` Songs include ${songs.slice(0, 3).join(', ')}.` : ''} Listen on Soul Vault.`;
   const description = one(song ? `${song.title}, a song from ${r.title}. ${kind}. Listen on Soul Vault.` : (r.tagline || about), 200);
-  return { title: `${title} | Nicólas Soul`, description, name: one(r.title, 120), heading: title, songs: songs.slice(0, 100), year: r.year, site, url: `${site}${p.kind === 'link' ? '/link/' : '/vault/'}${p.slug}${p.kind === 'link' && song ? '/' + encodeURIComponent(String(song.track_id).toLowerCase()) : ''}`,
+  return { title: `${title} | Nicólas Soul`, description, name: one(r.title, 120), heading: title, songs: songs.slice(0, 100), year: unrel ? "" : r.year, site, url: `${site}${p.kind === 'link' ? '/link/' : '/vault/'}${p.slug}${p.kind === 'link' && song ? '/' + encodeURIComponent(String(song.track_id).toLowerCase()) : ''}`,
     cover: /^[A-Za-z0-9_-]{6,80}$/.test(String(r.cover_file_id || '')) ? MEDIA + r.cover_file_id + '/1200' : '', alt: `${one(r.title, 100)} cover` };
 }
 

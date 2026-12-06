@@ -20,11 +20,14 @@ test('paths: vault and link addresses parse; anything else does not', () => {
   for (const bad of ['/vault', '/vault/', '/vault/a/b/c', '/vault/<x>', '/vault/%00', '/other/x']) assert.equal(parsePath(bad), null, bad);
 });
 
-test('only open releases get their own tags; sealed, unreleased and unknown keep the general ones', () => {
+test('visible releases (unreleased ones too) get their own tags; sealed, hidden and unknown keep the general ones', () => {
   const o = previewFor(parsePath('/vault/2023-sin-city'), LIB, SITE);
   assert.equal(o.title, 'SIN <CITY> | Nicólas Soul'); assert.equal(o.cover, 'https://media.soulnicolas.com/img/COVER123abc/1200'); assert.equal(o.url, SITE + '/vault/2023-sin-city');
   assert.equal(previewFor(parsePath('/vault/2027-sealed'), LIB, SITE), null);
-  assert.equal(previewFor(parsePath('/vault/2026-secret'), LIB, SITE), null);
+  const u = previewFor(parsePath('/vault/2026-secret'), LIB, SITE);   // Unreleased but visible: its own title and address (not mistaken for the home page), no songs named, no year
+  assert.equal(u.title, 'Secret | Nicólas Soul'); assert.equal(u.url, SITE + '/vault/2026-secret'); assert.deepEqual(u.songs, []); assert.equal(u.year, ''); assert.match(u.description, /unreleased project/);
+  assert.equal(previewFor(parsePath('/link/2026-secret/trk_x'), LIB, SITE).title, 'Secret | Nicólas Soul', 'a song of an unreleased release is never named');
+  assert.equal(previewFor(parsePath('/vault/2026-hid'), { releases: [{ release_id: 'rel_2026_hid', title: 'Hid', hidden: true, unreleased: true }], tracks: [] }, SITE), null, 'a hidden release keeps the general tags');
   assert.equal(previewFor(parsePath('/vault/nope'), LIB, SITE), null);
   assert.equal(previewFor(parsePath('/vault/2023-sin-city'), null, SITE), null);
   const s = previewFor(parsePath('/link/2023-sin-city/trk_9'), LIB, SITE);
