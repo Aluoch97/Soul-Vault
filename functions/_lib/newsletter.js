@@ -15,7 +15,7 @@ export const BANDSINTOWN_ARTIST_ID = '15507350';
 export const ROAD_TO_100_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLdjhXdodmUqM';
 export const TRACKER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1d_H_nsgxQml0_CUNh7Q0XLO8-jplXMpIbirIBjhHK2E/export?format=csv';
 export const SHOW_GOAL = 100;
-export const NOTIFY_EMAIL = 'nurrenaissance@gmail.com';
+export const NOTIFY_EMAIL = 'support@nrnszn.com';
 export const DAILY_CAP = 90;   // Resend's free tier is 100 a day, shared with the other apps
 export const MAILING_ADDRESS = 'NuRenaissance Media, 14919 Lebanon Rd, Old Hickory, TN 37138';
 

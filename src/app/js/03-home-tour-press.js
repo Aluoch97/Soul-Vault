@@ -4,7 +4,7 @@ const SITE = {
   bio: "Nicólas Soul is a heal hop artist, hip-hop and R&B rooted in healing, self-work, and reinvention, and the founder of NuRenaissance.\n\n"
      + "He was born in Homa Bay, Kenya and raised in Tennessee from age six. Writing and recording since 2012, he's built a sound that blends soulful vocals with introspective, systems-minded songwriting, drawing from Eminem's lyricism, Lauryn Hill's soul, and the genre-blurring instincts of Kanye West and Childish Gambino.\n\n"
      + "Follow his #ROADTO100SHOWS journey as he performs his way to his highest self.",
-  booking: 'nurrenaissance@gmail.com',
+  booking: 'support@nrnszn.com',
   support: 'https://www.nrnszn.com/support',
   photos: ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11'],   // Lore photo wall: public/photos/<name>.jpg
   // Home "Latest": the single and project come from the Vault (newest release already out); these two are YouTube videos [id, title].
