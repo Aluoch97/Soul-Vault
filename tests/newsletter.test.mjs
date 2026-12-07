@@ -142,7 +142,7 @@ test('sends on a send day from 9 AM Central: one message per fan, the right subj
   const r = await sendNow(w);
   assert.deepEqual(r, { sent: 2, total: 2, subject: 'Inside the Tribe: SHOW 19 & more | #ROADTO100SHOWS', mode: 'auto' });
   assert.deepEqual(w.mail.map(m => m.to), [['fan1@example.com'], ['fan2@example.com']]);
-  assert.equal(w.mail[0].subject, r.subject); assert.equal(w.mail[0].reply_to, 'nurrenaissance@gmail.com');
+  assert.equal(w.mail[0].subject, r.subject); assert.equal(w.mail[0].reply_to, 'support@nrnszn.com');
   assert.match(w.mail[0].from, /Nicólas Soul/);
   assert.match(w.mail[0].html, /A Show Near You/); assert.match(w.mail[1].html, /Upcoming Show/);            // Nashville fan vs Memphis fan
   const tok = await w.t.newsletter.unsubToken('news-secret-for-tests', 'fan1@example.com');
@@ -178,7 +178,7 @@ test('a send that fails for one address still reaches everyone else, and you are
   const r = await sendNow(w);
   assert.deepEqual([r.sent, r.total], [2, 3]);
   const note = w.mail.find(m => /failed/.test(m.subject));
-  assert.deepEqual(note.to, ['nurrenaissance@gmail.com']); assert.match(note.text, /fan2@example.com/);
+  assert.deepEqual(note.to, ['support@nrnszn.com']); assert.match(note.text, /fan2@example.com/);
 }));
 
 test('if nothing at all can be sent (e-mail service down) the day is NOT used up: the next check tries again', () => withWorld(async (w) => {
@@ -196,7 +196,7 @@ test('no key set: it says so and does not mark the day as sent', () => withWorld
 test('nothing to say (no video, no show, no draft): you are told, nobody is e-mailed, the day stays open', () => withWorld(async (w) => {
   await join(w, 1); w.feed = null; w.shows = [];
   assert.deepEqual(await sendNow(w), { skipped: 'Nothing to send.' });
-  assert.deepEqual(w.mail.map(m => m.subject), ['Newsletter draft is empty, nothing sent today']); assert.deepEqual(w.mail[0].to, ['nurrenaissance@gmail.com']);
+  assert.deepEqual(w.mail.map(m => m.subject), ['Newsletter draft is empty, nothing sent today']); assert.deepEqual(w.mail[0].to, ['support@nrnszn.com']);
   assert.equal((await ledger(w)).length, 0);
 }));
 
@@ -245,8 +245,8 @@ function SAMPLE() { return `<feed><entry><title>SHOW 19 &amp; more</title><link 
 // ---------------------------------------------------------------- preview
 test('preview: goes only to you, marked [PREVIEW], and records nothing', () => withWorld(async (w) => {
   await join(w, 1);
-  const r = await w.t.newsletter.preview(w.env); assert.deepEqual(r, { ok: true, to: 'nurrenaissance@gmail.com' });
-  assert.equal(w.mail.length, 1); assert.deepEqual(w.mail[0].to, ['nurrenaissance@gmail.com']); assert.match(w.mail[0].subject, /^\[PREVIEW\] Inside the Tribe/);
+  const r = await w.t.newsletter.preview(w.env); assert.deepEqual(r, { ok: true, to: 'support@nrnszn.com' });
+  assert.equal(w.mail.length, 1); assert.deepEqual(w.mail[0].to, ['support@nrnszn.com']); assert.match(w.mail[0].subject, /^\[PREVIEW\] Inside the Tribe/);
   assert.equal((await ledger(w).catch(() => [])).length, 0);
   await w.t.newsletter.setDraft(w.db, 'Draft', 'Body text'); await w.t.newsletter.preview(w.env);
   assert.equal((await w.t.newsletter.getDraft(w.db)).subject, 'Draft');                                     // a preview does not use up the draft
