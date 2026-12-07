@@ -1,6 +1,6 @@
 /* App info window (js/18-info-window.js) */
 .hfoot .hinfo { min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; opacity: .75; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.infosheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.infosheet { background: #000; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 .infosheet .infohead { display: flex; align-items: flex-start; gap: 12px; }
 .infosheet .infohead img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
 .infosheet .infoname { flex: 1; min-width: 0; }
