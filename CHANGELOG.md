@@ -4,10 +4,13 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.18 · Dec 7, 2026
+The dates in What's new now match the day each change really went out (some said a day or more ahead, even dates that have not happened yet). No other change.
+
 ## 5.17 · Dec 7, 2026
 One spelling everywhere: "email" (the pages, privacy policy, terms and messages mixed "e-mail" and "email"). No other change.
 
-## 5.16 · Dec 9, 2026
+## 5.16 · Dec 7, 2026
 Contact address: Email support, the privacy and terms pages and the contact links now use support@nrnszn.com (no change to how anything works).
 
 ## 5.15 · Nov 30, 2026
@@ -33,11 +36,11 @@ Soul Vault no longer has accounts.
 Other websites can no longer show Soul Vault inside their own pages.
 - Only soulnicolas.com and the NuRenaissance site (nrnszn.com, which shows Soul Vault full screen) can put the site in a frame. This stops a trick where another site hides Soul Vault under its own page to get taps. Nothing looks different.
 
-## 5.9 · Nov 22, 2026
+## 5.9 · Nov 21, 2026
 Terms of Use for the site.
 - The bottom of Home has a **Terms** link: what you may do with the music and photos, offline songs, the Shop and Support, and what we can't promise.
 
-## 5.8 · Nov 22, 2026
+## 5.8 · Nov 21, 2026
 The privacy policy is brought up to date.
 - It now says the newsletter is sent through Resend (not Google), that new sign-ups are kept on Cloudflare only, and that your reaction clicks in the newsletter are saved on Cloudflare.
 
@@ -59,7 +62,7 @@ Notifications live with your account; no Refresh link.
 NuRenaissance account.
 - The bottom of Home has a **NuRenaissance account** link: sign in once at nrnszn.com (Google or an e-mail link) and come straight back here signed in. The same account works on Certified, NuDirectory and luoh. Once signed in, the link shows your name. Nothing on Soul Vault needs an account; it only appears once accounts are switched on.
 
-## 5.3 · Nov 19, 2026
+## 5.3 · Nov 18, 2026
 An Admin link at the bottom of Home.
 - The row of small links at the bottom of Home (Privacy, Add to Home Screen, Offline music, Refresh) now ends with **Admin**. It opens the owner sign-in; if you are already signed in on this device it takes you straight in. Visitors only ever see the sign-in.
 
