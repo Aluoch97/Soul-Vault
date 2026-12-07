@@ -4,7 +4,7 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
-## 5.17 · Dec 9, 2026
+## 5.17 · Dec 7, 2026
 One spelling everywhere: "email" (the pages, privacy policy, terms and messages mixed "e-mail" and "email"). No other change.
 
 ## 5.16 · Dec 9, 2026
