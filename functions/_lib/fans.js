@@ -4,7 +4,7 @@ const cut = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const DDL = ['CREATE TABLE IF NOT EXISTS fans (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, first_name TEXT, last_name TEXT, email TEXT UNIQUE, consent INTEGER, city TEXT, birth_year TEXT, social TEXT, how_heard TEXT, favorite TEXT, source TEXT, ip_hash TEXT, news INTEGER DEFAULT 0)',
   'CREATE INDEX IF NOT EXISTS ix_fans_ip ON fans (ip_hash, at)'];
 const checked = new WeakSet();
-// `news` = gets the newsletter. It is its own column because the old Google list only e-mailed people who had ticked the box on the form
+// `news` = gets the newsletter. It is its own column because the old Google list only emailed people who had ticked the box on the form
 // (the 5 contacts imported by hand never got it), and unsubscribing must not erase what they agreed to. A table made before this column
 // existed gets it once: everyone who signed up through the form (not the imported contacts) starts as subscribed, like the old list.
 export async function ensureFans(db) {
@@ -59,7 +59,7 @@ export async function updateFan(db, id, p) {
   if (email !== cur.email && await db.prepare('SELECT 1 AS x FROM fans WHERE email = ? AND id != ?').bind(email, id).first()) throw new Error('Another fan already has that email.');
   let by = cut(p.birth_year, 4); if (by && !(/^\d{4}$/.test(by) && +by >= 1900 && +by <= new Date().getUTCFullYear())) throw new Error('Birth year should look like 1995.');
   const news = p.news === true || p.news === 1 || p.news === '1' ? 1 : 0;
-  if (news && !cur.consent) throw new Error('This person never agreed to e-mails, so they cannot be switched on for the newsletter.');
+  if (news && !cur.consent) throw new Error('This person never agreed to emails, so they cannot be switched on for the newsletter.');
   await db.prepare('UPDATE fans SET first_name = ?, last_name = ?, email = ?, city = ?, birth_year = ?, social = ?, how_heard = ?, favorite = ?, news = ? WHERE id = ?')
     .bind(first, cut(p.last_name, 80), email, cut(p.city, 120), by, cut(p.social, 120), cut(p.how_heard, 80), cut(p.favorite, 120), news, id).run();
   return await db.prepare('SELECT id, at, first_name, last_name, email, consent, city, birth_year, social, how_heard, favorite, source, news FROM fans WHERE id = ?').bind(id).first();

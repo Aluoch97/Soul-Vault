@@ -903,7 +903,7 @@ await step('Soul Tribe fan list: every submitted detail is listed, search works,
   assert.equal(await page.evaluate(() => document.querySelectorAll('.fnrow').length >= 2), true);
   await page.evaluate(() => { const r = [...document.querySelectorAll('.fnrow')].find((x) => /Ana Lee/.test(x.textContent)); r.open = true; });
   const facts = await page.evaluate(() => [...document.querySelectorAll('.fnrow[open] .fnfacts > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()));
-  for (const want of ['Email ana@example.com', 'Location Nashville, TN', 'Birth year 1995', 'Social @ana', 'Heard about you from Instagram', 'Favorite release soulLESS', 'Agreed to e-mails Yes', 'Newsletter On']) assert.ok(facts.includes(want), 'the fan card shows "' + want + '": ' + facts.join(' | '));
+  for (const want of ['Email ana@example.com', 'Location Nashville, TN', 'Birth year 1995', 'Social @ana', 'Heard about you from Instagram', 'Favorite release soulLESS', 'Agreed to emails Yes', 'Newsletter On']) assert.ok(facts.includes(want), 'the fan card shows "' + want + '": ' + facts.join(' | '));
   await page.fill('#fnQ', 'nashville'); await page.waitForFunction(() => document.querySelectorAll('.fnrow').length === 1, null, { timeout: 5000 }); await page.fill('#fnQ', '');
   await page.waitForFunction(() => document.querySelectorAll('.fnrow').length >= 2, null, { timeout: 5000 });
   await page.evaluate(() => { const r = [...document.querySelectorAll('.fnrow')].find((x) => /Ana Lee/.test(x.textContent)); r.open = true; r.querySelector('[data-fn-edit]').click(); });

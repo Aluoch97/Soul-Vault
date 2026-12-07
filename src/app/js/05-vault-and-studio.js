@@ -39,7 +39,7 @@ function renderVault() {
       row('data-nav="insights"', I.chart, 'Listening insights', 'Plays and listeners'),
       edge ? row('data-fans', I.link, 'Soul Tribe fan list', 'Sign-ups from /join, to download') : '',
       edge ? row('data-nav="notify"', I.mail, 'Notify fans', 'Send a phone notification: new music or a show') : '',
-      edge ? row('data-nav="early"', I.mail, 'Early listen for the Tribe', 'E-mail the Soul Tribe a private link to one release') : '',
+      edge ? row('data-nav="early"', I.mail, 'Early listen for the Tribe', 'Email the Soul Tribe a private link to one release') : '',
     ], 'g-fans')}
     <section class="sgroup g-health"><h2 class="vsub">Health &amp; data</h2>
       <ul class="acts-list single">${row('data-refresh', I.up2, 'Refresh the app', 'Load the newest version. You have ' + (APP_RELEASE ? esc(APP_RELEASE) : 'v' + esc(APP_VERSION || '?')))}${row('data-whatsnew', I.layers, 'What\'s new', 'The version history. Only you see this.')}</ul>

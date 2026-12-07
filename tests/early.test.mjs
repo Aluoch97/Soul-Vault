@@ -20,7 +20,7 @@ test('early listen: look first, send once, link opens only that release, unsubsc
   const m = w.mail[0];
   assert.ok(/Early listen: Sealed Album/.test(m.subject) && m.html.includes('Hi &lt;b&gt;fam&lt;/b&gt;') && !m.html.includes('<b>fam'), 'typed text is escaped');
   const token = /\?s=([A-Za-z0-9]+)/.exec(m.html)[1];
-  assert.ok(m.headers['List-Unsubscribe'], 'every e-mail has an unsubscribe link');
+  assert.ok(m.headers['List-Unsubscribe'], 'every email has an unsubscribe link');
   const shared = (await w.call('getShare', [token])).result;
   assert.deepEqual(shared.releases.map(r => r.release_id), ['rel_seal'], 'the link opens only the early release');
   assert.ok(!(await w.call('getShare', ['PUB'])).result.releases.some(r => r.release_id === 'rel_seal' && !r.locked), 'the public site stays closed');
@@ -29,7 +29,7 @@ test('early listen: look first, send once, link opens only that release, unsubsc
   assert.equal((await w.owner('tribeEarly', { relId: 'rel_seal', send: true, again: true })).result.sent, 3);
 }));
 
-test('early listen: refuses when the day\'s e-mail limit would be passed, and when e-mail is not set up', () => withWorld(async (w) => {
+test('early listen: refuses when the day\'s email limit would be passed, and when email is not set up', () => withWorld(async (w) => {
   await w.owner('adoptDomain', 'activity');
   await join(w, 1);
   delete w.env.RESEND_API_KEY;

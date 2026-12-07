@@ -1,6 +1,6 @@
 /* ── Early listen for the Soul Tribe (Nov 29, 2026) ──
    Settings > Fans & activity > "Early listen for the Tribe": pick a release, write a line, and every fan on the newsletter list gets an
-   e-mail with a private link to THAT release only (a share link that lasts 14 days). Looking never sends. One send per release unless
+   email with a private link to THAT release only (a share link that lasts 14 days). Looking never sends. One send per release unless
    "Send again" is ticked. The server side is functions/_lib/early.js (`tribeEarly`, owner key). */
 function renderEarlyPage() {
   clearPageBg(); S.view = 'early'; renderChrome();
@@ -8,7 +8,7 @@ function renderEarlyPage() {
   const rels = [...(S.lib.releases || [])].sort((a, b) => (isLocked(b) - isLocked(a)) || (!!b.hidden - !!a.hidden) || String(b.release_date || b.year).localeCompare(String(a.release_date || a.year)));
   const tag = r => isLocked(r) ? ' (sealed)' : r.hidden ? ' (hidden)' : isUnrel(r) ? ' (unreleased)' : '';
   $('#main').innerHTML = `<div class="wrap studio shoppg earlypg">${head}
-    <p class="cs">Pick a release and the Soul Tribe (everyone who signed up and kept e-mails on) gets a private link to hear it before anyone else. The link opens only that release and stops working after 14 days. The public site stays as it is.</p>
+    <p class="cs">Pick a release and the Soul Tribe (everyone who signed up and kept emails on) gets a private link to hear it before anyone else. The link opens only that release and stops working after 14 days. The public site stays as it is.</p>
     <div class="shopitem">
       <label class="sf">Release<select class="field" id="elRel">${rels.map(r => `<option value="${esc(r.release_id)}">${esc(r.title + tag(r))}</option>`).join('')}</select></label>
       <label class="sf">A line from you (optional)<textarea class="field" id="elMsg" rows="3" maxlength="1500" placeholder="You heard this one first. Tell me what you think."></textarea></label>
@@ -23,14 +23,14 @@ function renderEarlyPage() {
     try {
       const r = await run('tribeEarly', BOOT.key, { relId: sel.value });
       if (!$('#elInfo')) return;
-      $('#elInfo').textContent = r.fans + (r.fans === 1 ? ' fan' : ' fans') + ' will get it' + (r.usedToday ? ' (' + r.usedToday + ' newsletter e-mails already went out today, and the free e-mail plan allows about 90 a day)' : '') + '.' + (r.alreadySent ? ' This release already went out to ' + r.alreadySent.sent + ' on ' + new Date(r.alreadySent.at).toLocaleDateString() + '.' : '');
+      $('#elInfo').textContent = r.fans + (r.fans === 1 ? ' fan' : ' fans') + ' will get it' + (r.usedToday ? ' (' + r.usedToday + ' newsletter emails already went out today, and the free email plan allows about 90 a day)' : '') + '.' + (r.alreadySent ? ' This release already went out to ' + r.alreadySent.sent + ' on ' + new Date(r.alreadySent.at).toLocaleDateString() + '.' : '');
       $('#elSend').disabled = !r.fans; $('#elSend').textContent = 'Send to ' + r.fans + (r.fans === 1 ? ' fan' : ' fans');
     } catch (e) { $('#elInfo').textContent = ''; err((e && e.message) || 'Could not check.'); }
   }
   $('#elRel').addEventListener('change', look);
   $('#elSend').addEventListener('click', async () => {
     const sel = $('#elRel'), title = sel.options[sel.selectedIndex].text;
-    if (!confirm('E-mail every fan on the Tribe list a private link to ' + title + '? This cannot be taken back.')) return;
+    if (!confirm('Email every fan on the Tribe list a private link to ' + title + '? This cannot be taken back.')) return;
     const btn = $('#elSend'); btn.disabled = true; $('#elMsgSt').textContent = 'Sending…'; err('');
     try {
       const r = await run('tribeEarly', BOOT.key, { relId: sel.value, message: $('#elMsg').value, send: true, again: $('#elAgain').checked });
