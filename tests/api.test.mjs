@@ -829,7 +829,7 @@ async function seedListens(w, rows) {
 }
 
 test('insights: unique listeners (not plays), streams per listener, and listeners for each song', () => withWorld(async (w) => {
-  await seedListens(w, [[1, 'ver_a1', 'devA'], [1.1, 'ver_a1', 'devA'], [2, 'ver_a1', 'devB', 'partial'], [2, 'ver_sg', 'devB'], [3, 'ver_sg', 'devC'], [3, 'ver_sg', 'devC', 'skip']]);
+  await seedListens(w, [[1, 'ver_a1', 'devA'], [1.0007, 'ver_a1', 'devA'], [2, 'ver_a1', 'devB', 'partial'], [2, 'ver_sg', 'devB'], [3, 'ver_sg', 'devC'], [3, 'ver_sg', 'devC', 'skip']]);
   const d = (await w.owner('getInsights', 30, false)).result;
   assert.equal(d.totals.plays, 5); assert.equal(d.totals.skips, 1);
   assert.equal(d.totals.listeners, 3);                                                                       // three people, however many plays
