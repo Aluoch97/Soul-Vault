@@ -1,6 +1,6 @@
 /* ═════════ Website insights ═════════
    Part 1: the page tells the site which page is open and for how long (a random id for this browser and for this visit, the page, the seconds,
-   phone / tablet / computer, and where the visitor came from on the first page of a visit). No name, no e-mail, no address. Skipped when the browser
+   phone / tablet / computer, and where the visitor came from on the first page of a visit). No name, no email, no address. Skipped when the browser
    says "Do Not Track". Part 2: the owner's Website insights page (Settings > Fans & activity). */
 const SITE_TRACK = !(navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1');
 const siteT = { path: '', view: '', secs: 0, sent: -1 };
