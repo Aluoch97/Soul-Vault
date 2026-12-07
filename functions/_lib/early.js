@@ -3,7 +3,8 @@
 // (label "Soul Tribe early access", release scope, expires in EARLY_DAYS days, downloads never), so the public site stays closed.
 // Sent through the same Resend sender and unsubscribe links as the newsletter, so the 100-a-day free tier is shared: it refuses when the day's
 // newsletter plus these e-mails would pass the cap, and one release can be sent once (unless asked again on purpose).
-import { subscribers, linksFor, sendMail, buildPlainEmailHtml, escapeHtml, DAILY_CAP, localParts } from './newsletter.js';
+import { mailReady } from './mailer.js';
+import { subscribers, linksFor, sendMail, buildPlainEmailHtml, escapeHtml, dailyCap, localParts } from './newsletter.js';
 
 export const EARLY_DAYS = 14;
 const DDL = ['CREATE TABLE IF NOT EXISTS early_sends (rel_id TEXT PRIMARY KEY, token TEXT NOT NULL, sent INTEGER NOT NULL, total INTEGER NOT NULL, at INTEGER NOT NULL)'];
@@ -24,10 +25,10 @@ export async function tribeEarly(deps, o) {
   const info = { title: r.title, fans: subs.length, usedToday: used, alreadySent: prior ? { sent: Number(prior.sent), at: Number(prior.at) } : null, days: EARLY_DAYS };
   if (!o.send) return info;
   if (!env.NEWSLETTER_SECRET) throw new Error('NEWSLETTER_SECRET is not set (it signs the unsubscribe links).');
-  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set, so e-mail cannot be sent.');
+  if (!mailReady(env)) throw new Error('RESEND_API_KEY is not set, so e-mail cannot be sent.');
   if (!subs.length) throw new Error('Nobody is on the Soul Tribe list yet.');
   if (prior && !o.again) throw new Error('This release already went out to the Tribe. Tick "Send again" if you really mean it.');
-  if (subs.length + used > DAILY_CAP) throw new Error(`Not sent: ${subs.length} fans plus ${used} newsletter e-mails today is over the free e-mail limit (about ${DAILY_CAP} a day). Try again tomorrow.`);
+  if (subs.length + used > dailyCap(env)) throw new Error(`Not sent: ${subs.length} fans plus ${used} newsletter e-mails today is over the free e-mail limit (about ${dailyCap(env)} a day). Try again tomorrow.`);
   const message = clean(o.message, 1500), subject = clean(o.subject, 150) || `Early listen: ${r.title}`;
   const made = prior && prior.token && o.again ? { token: prior.token, url: base + '/?s=' + prior.token } : await makeShare({ targetType: 'release', targetId: r.release_id, label: 'Soul Tribe early access', expiresDays: EARLY_DAYS });
   const url = made.url || base + '/?s=' + made.token;

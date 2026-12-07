@@ -7,7 +7,7 @@ Plain steps for the day something goes wrong. **None of this has been rehearsed 
 - **Domain:** registered at Cloudflare (moved from Wix, Nov 16, 2026). Renewal: Cloudflare dashboard > Domain Registration.
 - **Data:** Cloudflare D1 `soul-vault-db` (releases, shares, plays, fans...). **Files:** R2 bucket `soulvault-media` (songs, pictures). **Backups:** private R2 bucket `soulvault-backups`.
 - **Old backend:** Apps Script project "Music Vault" + the Google Sheet. Still the source for older song records until the catalog is switched over.
-- **Secrets** (names only, values live in Cloudflare > soul-vault > Settings > Variables and Secrets): `OWNER_KEY`, `YOUTUBE_API_KEY`, `RESEND_API_KEY`, `NEWSLETTER_SECRET`, `NEWSLETTER_CRON_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `BANDSINTOWN_APP_ID`. The same newsletter token is also a GitHub Actions secret.
+- **Secrets** (names only, values live in Cloudflare > soul-vault > Settings > Variables and Secrets): `OWNER_KEY`, `YOUTUBE_API_KEY`, `RESEND_API_KEY` (or, for Amazon SES, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and the variable `MAIL_PROVIDER` = `ses`), `NEWSLETTER_SECRET`, `NEWSLETTER_CRON_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `BANDSINTOWN_APP_ID`. The same newsletter token is also a GitHub Actions secret.
 
 ## I can't sign in as the owner
 1. Go to `soulnicolas.com/admin` and use the owner password.

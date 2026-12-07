@@ -17,9 +17,12 @@ export const TRACKER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1d_H_nsgx
 export const SHOW_GOAL = 100;
 export const NOTIFY_EMAIL = 'nurrenaissance@gmail.com';
 export const DAILY_CAP = 90;   // Resend's free tier is 100 a day, shared with the other apps
+export const SES_DAILY_CAP = 5000; // with Amazon SES switched on (MAIL_PROVIDER=ses) the Resend limit no longer applies
+export const dailyCap = (env) => (useSes(env || {}) ? SES_DAILY_CAP : DAILY_CAP);
 export const MAILING_ADDRESS = 'NuRenaissance Media, 14919 Lebanon Rd, Old Hickory, TN 37138';
 
 import { ensureFans } from './fans.js';
+import { mailReady, sendMessage, useSes } from './mailer.js';
 
 // ---------------------------------------------------------------- tables
 const DDL = ['CREATE TABLE IF NOT EXISTS news_sends (day TEXT PRIMARY KEY, subject TEXT, sent INTEGER, total INTEGER, mode TEXT, at INTEGER)',
@@ -284,12 +287,8 @@ export async function buildAutoContent(env, parts) {
 
 // ---------------------------------------------------------------- sending (Resend)
 export async function sendMail(env, { to, subject, html, text, unsub }) {
-  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set.');
-  const msg = { from: env.NEWSLETTER_FROM || 'Nicólas Soul <news@mail.nrnszn.com>', to: [to], subject, reply_to: env.NEWSLETTER_REPLY_TO || NOTIFY_EMAIL };
-  if (html) msg.html = html; else msg.text = text || '';
-  if (unsub) msg.headers = { 'List-Unsubscribe': '<' + unsub + '>' };
-  const res = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify(msg) });
-  if (!res.ok) throw new Error('Resend ' + res.status + ': ' + String(await res.text().catch(() => '')).slice(0, 200));
+  if (!mailReady(env)) throw new Error('RESEND_API_KEY is not set.');
+  await sendMessage(env, { from: env.NEWSLETTER_FROM || 'Nicólas Soul <news@mail.nrnszn.com>', to, subject, replyTo: env.NEWSLETTER_REPLY_TO || NOTIFY_EMAIL, ...(html ? { html } : { text: text || '' }), ...(unsub ? { headers: { 'List-Unsubscribe': '<' + unsub + '>' } } : {}) });
 }
 const notifyOwner = (env, subject, text) => sendMail(env, { to: env.NEWSLETTER_NOTIFY_TO || NOTIFY_EMAIL, subject, text }).catch(() => {});
 
@@ -344,7 +343,7 @@ export async function sendScheduled(env, { now = new Date(), force = false, base
     }
     const subs = await subscribers(env.DB);
     if (!subs.length) { await release(); return { skipped: 'Nobody is subscribed.' }; }
-    if (subs.length > DAILY_CAP) { await release(); await notifyOwner(env, 'Newsletter NOT sent: too many fans for the daily e-mail limit', subs.length + ' fans would get it, but the free e-mail plan allows about 100 a day (shared with your other apps). Nothing was sent. Upgrade the Resend plan or ask for the send to be split over days.'); return { error: 'Too many fans for one day.' }; }
+    if (subs.length > dailyCap(env)) { await release(); await notifyOwner(env, 'Newsletter NOT sent: too many fans for the daily e-mail limit', subs.length + ' fans would get it, but the free e-mail plan allows about 100 a day (shared with your other apps). Nothing was sent. Upgrade the Resend plan or ask for the send to be split over days.'); return { error: 'Too many fans for one day.' }; }
     let sent = 0; const failed = [];
     for (const sub of subs) {
       try {
