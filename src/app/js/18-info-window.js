@@ -10,7 +10,8 @@ function openInfo() {
       <p class="cs">Music, videos and stories. By <b>Nicólas Soul</b></p></div>
       <button type="button" class="infox" data-close aria-label="Close">&times;</button></div>
     <div class="infobtns"><a class="pill main" href="${esc(mail)}">${I.mail || ''}Email support</a><a class="pill soft" href="https://www.nrnszn.com/" target="_blank" rel="noopener noreferrer">Visit website</a></div>
-    <nav class="hlinks" aria-label="More"><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="#" data-install>Add to Home Screen</a><a href="#" data-offline-music>Offline music</a><a href="#" data-push-open hidden>Notifications</a><a href="/admin" data-admin-link>Admin</a>${OWNER ? `<a class="appver" href="/whats-new">What's new</a>` : ''}</nav>
+    <nav class="hlinks inflinks" aria-label="App"><a href="#" data-install>Add to Home Screen</a><a href="#" data-offline-music>Offline music</a><a href="#" data-push-open hidden>Notifications</a></nav>
+    <nav class="hlinks inflinks small" aria-label="More"><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="/admin" data-admin-link>Admin</a>${OWNER ? `<a class="appver" href="/whats-new">What's new</a>` : ''}</nav>
     <p class="cs hver">© ${new Date().getFullYear()} Nicólas Soul</p></div>`;
   m.hidden = false;
   try { pushInfo().then(info => { const a = m.querySelector('[data-push-open]'); if (a) a.hidden = !(info && info.on); }); } catch (e) { /* no push */ }
