@@ -149,6 +149,7 @@ function syncSiteBg() {
 }
 function renderChrome(noUrl) {
   const v = S.view;
+  document.body.classList.toggle('home-view', v === 'home');   // the shared footer (Listen and follow) is not shown on Home
   syncSiteBg();
   const cur = ['home', 'tour', 'press', 'video', 'lore'].indexOf(v) > -1 ? v : (['shares', 'vault'].indexOf(v) > -1 ? v : 'library');
   const years = [...new Set(((S.lib && S.lib.releases) || []).map(r => r.year))].sort((a, b) => b - a);

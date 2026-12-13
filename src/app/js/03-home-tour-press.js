@@ -137,7 +137,6 @@ function renderHome() {
       <p class="herop">${esc(SITE.tagline)}</p>
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
       <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
-      <a class="nulink" href="https://www.nrnszn.com" target="_blank" rel="noopener">NuRenaissance Media<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens nrnszn.com)</span></a>
     </section>
     <section class="hsec" aria-label="New music">
       <h2 class="sh"><span><b>New</b> music</span></h2>
