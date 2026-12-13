@@ -10,7 +10,7 @@ const home = fs.readFileSync('dist/index.html', 'utf8');
 const tag = (h, re) => { const m = re.exec(h); return m ? m[1] : null; };
 const TITLE = 'Nicólas Soul | Kenyan Heal Hop Artist';
 const DESC = 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&amp;B and hip-hop about healing, self-work and reinvention.';
-const BIO = 'Nicólas Soul (also known as Nicolas Soul) is a Kenyan heal hop artist blending R&amp;B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.';
+const BIO = 'Nick Aluoch, known as Nicólas Soul, is a Kenyan heal hop artist blending R&amp;B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.';
 const LINKS = [['YouTube', 'https://www.youtube.com/@NicolasSoul'], ['Spotify', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH'],
   ['Apple Music', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995'], ['Instagram', 'https://www.instagram.com/soulnicolas'], ['Bandsintown', 'https://www.bandsintown.com/a/15507350-nicolas-soul']];
 

@@ -123,11 +123,6 @@ function startHomeVideo(v, delay) {
 }
 // First visit: draw the parts of Home that need no data (name, Support, sign-up, links, YouTube) right away.
 function paintHomeShell() { S.homeShell = true; renderHome(); }
-// "Listen and follow": plain text links from site.config.json (BOOT.follow), the same ones the server puts in the shared footer.
-function followRow() {
-  const f = BOOT.follow || [];
-  return f.length ? `<nav class="lfrow" aria-label="Listen and follow"><span class="lf-label">Listen and follow</span><ul class="lf-list">${f.map(l => `<li><a href="${esc(l[1])}" target="_blank" rel="noopener me">${esc(l[0])}</a></li>`).join('')}</ul></nav>` : '';
-}
 function renderHome() {
   clearPageBg(); S.view = 'home'; renderChrome();
   if (S.lib && S.homeShell && $('.homepg')) { S.homeShell = false; fillHomeLatest(); fillHomeExtras(); return; }
@@ -141,7 +136,6 @@ function renderHome() {
       <h1 class="herot">Nicólas <span>Soul</span></h1>
       <p class="herop">${esc(SITE.tagline)}</p>
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
-      ${followRow()}
       <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
       <a class="nulink" href="https://www.nrnszn.com" target="_blank" rel="noopener">NuRenaissance Media<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens nrnszn.com)</span></a>
     </section>
