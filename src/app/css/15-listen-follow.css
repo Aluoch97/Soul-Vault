@@ -1,0 +1,15 @@
+/* "Listen and follow" links (Dec 2026): a row on Home and the shared footer on every page. The links come from site.config.json (follow). */
+.tabs a { text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.side .nav { text-decoration: none; }
+.lfrow, .sfoot nav { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 12px; margin: 14px auto 18px; max-width: 34rem; text-align: center; }
+.lf-label { flex: 0 0 100%; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.lf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+.lf-list a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--ink, #f6f3ef); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
+.lf-list a:hover, .lf-list a:focus-visible { text-decoration-color: currentColor; }
+.homepg .lfrow { margin: 4px auto 14px; }
+.homepg .lfrow .lf-label, .homepg .lfrow .lf-list a { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+/* The shared footer sits under every page. It carries the room that main used to keep for the tab bar and mini player. */
+.sfoot { margin-left: var(--sidew, 0); padding: 8px 16px calc(150px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.sfoot nav { margin: 6px auto 0; }
+body:not(.share-mode) main { padding-bottom: 12px; }
+.share-mode .sfoot { display: none; }

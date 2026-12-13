@@ -48,8 +48,9 @@ test('the tags are replaced and escaped; without a cover the general picture sta
 test('a release page names its songs, has one canonical address and structured data, and never names a hidden or unreleased song', () => {
   const lib = { releases: [{ release_id: 'rel_2025_x', title: 'X', type: 'EP', year: 2025 }], tracks: [
     { track_id: 't1', release_id: 'rel_2025_x', title: 'One </script>' }, { track_id: 't2', release_id: 'rel_2025_x', title: 'Secret', unreleased: true }, { track_id: 't3', release_id: 'rel_2025_x', title: 'Gone', hidden: true }] };
-  const page = PAGE.replace('app</body>', '<main id="main"><div style="x"><h1>Nicólas Soul</h1><p>general</p><nav></nav></div></main></body>');
+  const page = PAGE.replace('app</body>', '<main id="main"><div style="x"><h1>Nicólas Soul</h1><p>general</p><nav></nav></div></main></body>').replace('</head>', '<script type="application/ld+json" id="home-jsonld">{"@type":"MusicGroup"}</script>\n</head>');
   const o = previewFor(parsePath('/link/2025-x/t1'), lib, SITE), h = rewriteHead(page, o, '');
+  assert.ok(!h.includes('home-jsonld'), "the homepage's own artist data is not left on a release page");
   assert.ok(h.includes(`<link rel="canonical" href="${SITE}/vault/2025-x">`));
   assert.ok(h.includes('<ol><li>One &lt;/script&gt;</li></ol>') && !h.includes('Secret') && !h.includes('Gone'));
   const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(h)[1]);
