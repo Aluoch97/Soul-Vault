@@ -702,8 +702,8 @@ await step('Release page header is calmer: Play and Shuffle are the two big butt
 });
 await step('Home > Support opens the NuRenaissance support page inside the page (like the Soul Tribe card), nothing loads before the tap, a Home redraw keeps it, Close puts the button back', async () => {
   await page.evaluate(() => renderHome()); await page.waitForSelector('.homepg [data-support-open]');
-  const before = await page.evaluate(() => ({ tag: document.querySelector('.homepg .support').tagName, frames: document.querySelectorAll('#supportpanel iframe').length, next: document.querySelector('.homepg .support').nextElementSibling.className }));
-  assert.ok(before.tag === 'BUTTON' && before.frames === 0 && /nulink/.test(before.next), 'a button, no frame yet, NuRenaissance link right after: ' + JSON.stringify(before));
+  const before = await page.evaluate(() => ({ tag: document.querySelector('.homepg .support').tagName, frames: document.querySelectorAll('#supportpanel iframe').length, nulink: document.querySelectorAll('.homepg .nulink').length }));
+  assert.ok(before.tag === 'BUTTON' && before.frames === 0 && before.nulink === 0, 'a button, no frame yet, no NuRenaissance Media link under it: ' + JSON.stringify(before));
   await page.click('.homepg [data-support-open]'); await page.waitForSelector('#supportpanel iframe');
   assert.equal(await page.evaluate(() => document.querySelector('#supportpanel iframe').getAttribute('src')), '/support?embed=1', 'the support page, shown in embedded form');
   assert.equal(await page.evaluate(() => document.querySelectorAll('.homepg [data-support-open]').length), 0, 'the button is replaced by the panel');
@@ -711,11 +711,15 @@ await step('Home > Support opens the NuRenaissance support page inside the page 
   await page.click('[data-support-close]');
   assert.equal(await page.evaluate(() => [document.querySelectorAll('#supportpanel').length, document.querySelectorAll('.homepg [data-support-open]').length].join()), '0,1', 'Close puts the button back');
 });
-await step('Nick\'s round: NuRenaissance link under Support, Releases shows the kinds, bigger Lore photos, centred Tour and Press tabs, voice notes start inside the tap, Video opens from the kept list', async () => {
+await step('Nick\'s round (the NuRenaissance Media link under Support was removed Dec 13): Releases shows the kinds, bigger Lore photos, centred Tour and Press tabs, voice notes start inside the tap, Video opens from the kept list', async () => {
   // Home: a link to the NuRenaissance site sits right under the Support button
   await page.evaluate(() => renderHome()); await page.waitForSelector('.homepg .support');
-  const hl = await page.evaluate(() => { const l = document.querySelector('.homepg .support + .nulink'); return l ? { href: l.getAttribute('href'), rel: l.rel, target: l.target, h: Math.round(l.getBoundingClientRect().height), txt: l.textContent } : null; });
-  assert.ok(hl && hl.href === 'https://www.nrnszn.com' && /noopener/.test(hl.rel) && hl.target === '_blank' && hl.h >= 44 && /NuRenaissance/.test(hl.txt), 'a NuRenaissance link right under Support: ' + JSON.stringify(hl));
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.homepg .nulink').length), 0, 'no NuRenaissance Media link on Home any more (Dec 13)');
+  // the shared footer (Listen and follow) is hidden on Home, shown on the other pages, and Home keeps room for the tab bar
+  const ft = async () => page.evaluate(() => ({ foot: getComputedStyle(document.querySelector('#sfoot')).display, pad: parseInt(getComputedStyle(document.querySelector('main')).paddingBottom) }));
+  const fh = await ft(); assert.equal(fh.foot, 'none', 'no footer on Home'); assert.ok(fh.pad >= 150, 'Home keeps room for the tab bar: ' + fh.pad);
+  await page.evaluate(() => renderPress()); await page.waitForTimeout(300);
+  const fp = await ft(); assert.notEqual(fp.foot, 'none', 'footer on Press'); await page.evaluate(() => renderHome());
   // Lore: tapping Releases lists how many of each kind; the photos are a big shelf
   await page.evaluate(() => renderLore()); await page.waitForSelector('[data-lore-types]');
   assert.equal(await page.evaluate(() => document.querySelector('#loreTypes').hidden), true, 'the kinds start hidden');
