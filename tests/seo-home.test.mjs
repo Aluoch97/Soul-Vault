@@ -33,15 +33,21 @@ test('homepage body the server sends: the bio under the heading, and the Listen 
   assert.match(foot[1], /Listen and follow/);
 });
 
-test('homepage JSON-LD is in the HTML and is exactly the requested MusicGroup', () => {
+test('the homepage has ONE JSON-LD block: the requested MusicGroup fields exactly, plus the extras the shared block had (Nashville, the other profiles), no repeats', () => {
+  assert.equal((home.match(/application\/ld\+json/g) || []).length, 1, 'one JSON-LD block');
   const m = /<script type="application\/ld\+json" id="home-jsonld">([\s\S]*?)<\/script>/.exec(home);
   assert.ok(m, 'home JSON-LD block');
-  assert.deepEqual(JSON.parse(m[1]), {
+  const ld = JSON.parse(m[1]);
+  assert.deepEqual({ ...ld, sameAs: undefined, foundingLocation: undefined }, {
     '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': 'https://soulnicolas.com/#artist', name: 'Nicólas Soul', alternateName: 'Nicolas Soul',
     url: 'https://soulnicolas.com/', image: 'https://soulnicolas.com/og-image.png',
     description: 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.',
-    genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: LINKS.map((l) => l[1]),
+    genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: undefined, foundingLocation: undefined,
   });
+  assert.deepEqual(ld.foundingLocation, { '@type': 'Place', name: 'Nashville, TN' });
+  assert.deepEqual(ld.sameAs.slice(0, 5), LINKS.map((l) => l[1]), 'the requested five come first');
+  assert.equal(new Set(ld.sameAs).size, ld.sameAs.length, 'no link twice');
+  for (const u of ['https://nrnszn.bandcamp.com/music', 'https://www.tiktok.com/@soulnicolas', 'https://soundcloud.com/nrnszn']) assert.ok(ld.sameAs.includes(u), u + ' kept');
 });
 
 test('the other pages keep their own head: one canonical each, their own title, no homepage JSON-LD; the footer is on every page', () => {
