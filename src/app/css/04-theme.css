@@ -121,8 +121,8 @@
   .mini .art { border-radius: 10px; }
   @media (min-width: 0px) {
     .tabs { align-items: flex-end; padding-top: 8px; background: rgba(10,10,11,.95); }
-    .tabs button { min-width: 60px; padding: 4px 4px; }
-    .tabs button[aria-current="page"] { color: var(--red-hi); }
+    .tabs button, .tabs a { min-width: 60px; padding: 4px 4px; }
+    .tabs button[aria-current="page"], .tabs a[aria-current="page"] { color: var(--red-hi); }
     .tabs .homebtn { position: relative; margin-top: -30px; width: 62px; height: 62px; min-width: 62px; border-radius: 50%; place-items: center; align-content: center; padding: 0;
                      color: #fff; background: linear-gradient(135deg, var(--red-hi), var(--red) 55%, var(--red-lo));
                      box-shadow: 0 0 0 5px #0A0A0B, 0 0 0 7px rgba(255,255,255,.9), 0 0 0 10px var(--green), 0 14px 30px -8px rgba(210,16,52,.9); }

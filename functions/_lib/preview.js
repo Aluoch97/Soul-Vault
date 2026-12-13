@@ -54,6 +54,7 @@ export function rewriteHead(html, o, image) {
   h = swap(h, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${attr(canonical)}">`);
   // The plain-text block crawlers read before the app starts: this release's heading and songs instead of the home heading.
   h = h.replace(/(<main id="main"><div [^>]*>)<h1>[^<]*<\/h1><p>[^<]*<\/p>/, (m, open) => `${open}<h1>${attr(o.heading)}</h1><p>${attr(o.description)}</p>${o.songs.length ? `<ol>${o.songs.map(s => `<li>${attr(s)}</li>`).join('')}</ol>` : ''}`);
+  h = h.replace(/<script type="application\/ld\+json" id="home-jsonld">[\s\S]*?<\/script>\n?/, '');   // the homepage's own artist data belongs to the homepage only
   const album = { '@context': 'https://schema.org', '@type': 'MusicAlbum', name: o.name, url: canonical, byArtist: { '@type': 'MusicGroup', '@id': `${o.site}/#artist`, name: 'Nicólas Soul' },
     ...(/^\d{4}$/.test(String(o.year)) ? { datePublished: String(o.year) } : {}), ...(image ? { image } : {}), track: o.songs.map(s => ({ '@type': 'MusicRecording', name: s })) };
   h = h.replace('</head>', () => `<script type="application/ld+json">${JSON.stringify(album).replace(/</g, '\\u003c')}</script>\n</head>`);

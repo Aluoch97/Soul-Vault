@@ -223,8 +223,9 @@ await step('the page reports each page view with the time on it, from a phone, w
 await step('Video tab: Freestyles (originals + remixes together), Music Videos and Press; sorting; tap to play; own addresses; no sideways scroll', async () => {
   await page.click('#tabs [data-nav="video"]');
   await page.waitForSelector('.videopg .vidhero');
-  assert.equal(await page.evaluate(() => document.querySelectorAll('#tabs button').length), 6, 'six tabs');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map((b) => b.dataset.nav)), ['home', 'library', 'video', 'tour', 'press', 'lore'], 'Video sits right next to Music');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#tabs [data-nav]').length), 6, 'six tabs');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => b.dataset.nav)), ['home', 'library', 'video', 'tour', 'press', 'lore'], 'Video sits right next to Music');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => [b.tagName, b.getAttribute('href')])), [['A', '/'], ['A', '/vault'], ['A', '/media/videos'], ['A', '/tour'], ['A', '/press'], ['A', '/lore']], 'the menu is real links with an address');
   const look = await page.evaluate(() => ({ bar: getComputedStyle(document.querySelector('.vidtabs')).backgroundColor, h1: getComputedStyle(document.querySelector('.vidh1')).textAlign, sub: getComputedStyle(document.querySelector('.vidhead .cs')).textAlign, tabs: [...document.querySelectorAll('[data-vidtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')) }));
   assert.equal(look.bar, 'rgba(0, 0, 0, 0)', 'no black bar behind the section buttons'); assert.deepEqual([look.h1, look.sub], ['center', 'center'], 'the title and the line under it are centred');
   assert.deepEqual(look.tabs, ['Freestyles*', 'Music Videos', 'Press']);
@@ -259,7 +260,7 @@ await step('Video tab: Freestyles (originals + remixes together), Music Videos a
   assert.deepEqual(await page.evaluate(() => { history.pushState(null, '', '/press/video'); const r = parseRoute(); history.pushState(null, '', '/media/videos/press'); return r; }), { v: 'video', tab: 'press' }, 'the old /press/video address opens the Video tab');
   await page.click('#tabs [data-nav="press"]'); await page.waitForSelector('.presspg .pcards');
   assert.equal(await page.evaluate(() => document.querySelectorAll('[data-presstab]').length), 0, 'the Press page no longer has a Video tab');
-  const tabs = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map((b) => { const r = b.getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth, r.width >= 44, b.textContent.trim()]; }));
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => { const r = b.getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth, r.width >= 44, b.textContent.trim()]; }));
   assert.ok(tabs.every((t) => t[0] && t[1]), 'every tab button fits on screen and is tappable: ' + JSON.stringify(tabs));
   await noSideways('press');
 });
@@ -795,7 +796,7 @@ await step('on a 320 px phone all six tabs fit on the screen, and the Music tab 
   await page.setViewportSize({ width: 320, height: 700 });
   try {
     await page.evaluate(() => { S.sec = {}; renderLibrary(); }); await page.waitForSelector('#libBody .libbar'); await page.waitForTimeout(400);
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map((b) => { const r = b.getBoundingClientRect(); return [r.left >= -0.5 && r.right <= innerWidth + 0.5, r.width >= 40, b.textContent.trim()]; }));
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => { const r = b.getBoundingClientRect(); return [r.left >= -0.5 && r.right <= innerWidth + 0.5, r.width >= 40, b.textContent.trim()]; }));
     assert.ok(tabs.length === 6 && tabs.every((t) => t[0] && t[1]), 'every tab fits at 320 px: ' + JSON.stringify(tabs));
     await noSideways('music at 320');
   } finally { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); }

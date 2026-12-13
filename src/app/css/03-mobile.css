@@ -11,9 +11,9 @@
     .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-around;
             padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: rgba(21,19,24,.94);
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); }
-    .tabs button { display: grid; justify-items: center; gap: 2px; min-width: 88px; min-height: 48px; padding: 4px 12px;
+    .tabs button, .tabs a { display: grid; justify-items: center; gap: 2px; min-width: 88px; min-height: 48px; padding: 4px 12px;
                    font-size: 11px; font-weight: 600; color: var(--dim); }
-    .tabs button[aria-current="page"] { color: var(--brass); }
+    .tabs button[aria-current="page"], .tabs a[aria-current="page"] { color: var(--brass); }
     .tabs svg { width: 22px; height: 22px; }
     .share-mode .tabs { display: none; }
 

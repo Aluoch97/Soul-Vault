@@ -6,5 +6,30 @@
   "description": "Nashville, TN heal hop artist. Hip-hop and R&B rooted in healing, self-work, and reinvention. Founder of NuRenaissance.",
   "siteUrl": "https://soulnicolas.com",
   "domain": "soulnicolas.com",
-  "edge": true
+  "edge": true,
+  "homeTitle": "Nicólas Soul | Kenyan Heal Hop Artist",
+  "homeDescription": "Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.",
+  "homeBio": "Nicólas Soul (also known as Nicolas Soul) is a Kenyan heal hop artist blending R&B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.",
+  "follow": [
+    [
+      "YouTube",
+      "https://www.youtube.com/@NicolasSoul"
+    ],
+    [
+      "Spotify",
+      "https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH"
+    ],
+    [
+      "Apple Music",
+      "https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995"
+    ],
+    [
+      "Instagram",
+      "https://www.instagram.com/soulnicolas"
+    ],
+    [
+      "Bandsintown",
+      "https://www.bandsintown.com/a/15507350-nicolas-soul"
+    ]
+  ]
 }

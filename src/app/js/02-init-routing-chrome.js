@@ -110,10 +110,10 @@ function syncUrl() {
   setCanonical(p);
   const r = S.lib && S.view === 'release' ? rel(S.releaseId) : null;
   const names = { home: '', library: 'Music', tour: 'Tour', press: 'Press', video: 'Media', lore: 'Lore' };
-  S.siteName = S.siteName || document.title.split(' | ').pop() || 'Nicólas Soul';
+  S.siteName = S.siteName || BOOT.name || 'Nicólas Soul';   // fixed name: the homepage title is "Nicólas Soul | Kenyan Heal Hop Artist", so the last part of the title is not the site name
   const lr = S.lib && S.view === 'link' ? rel(S.releaseId) : null, lt = lr && S.linkTrack ? trk(S.linkTrack) : null;
   const t = S.view === 'release' ? (r ? r.title : 'Release') : S.view === 'link' ? 'Listen: ' + (lt ? lt.title : lr ? lr.title : '') : names[S.view];
-  document.title = t ? t + ' | ' + S.siteName : S.siteName;
+  document.title = t ? t + ' | ' + S.siteName : (BOOT.title || S.siteName);
   if (location.pathname !== p) { try { history[S.fromPop || !S.urlInit ? 'replaceState' : 'pushState'](null, '', p + location.search); } catch (e) {} }
   S.urlInit = true;
 }
@@ -155,10 +155,13 @@ function renderChrome(noUrl) {
   const cc = n => n === cur ? 'aria-current="page"' : '';
   const club = !OWNER;
   const main = [['home', I.home, 'Home'], ['library', I.note, 'Music'], ['video', I.play, 'Media'], ['tour', I.pin, 'Tour'], ['press', I.text, 'Press'], ['lore', I.layers, 'Lore']];
+  // The menu is real links (an address in href, so crawlers and "open in new tab" work); a tap is still handled in the page (see the click handler).
+  const MENU_HREF = { home: '/', library: '/vault', video: '/media/videos', tour: '/tour', press: '/press', lore: '/lore' };
+  const link = (m, cls) => `<a ${cls ? `class="${cls}" ` : ''}href="${MENU_HREF[m[0]]}" data-nav="${m[0]}" ${cc(m[0])}>${m[1]}${m[2]}</a>`;
   $('#side').innerHTML = `
     <div class="brand">Soul <span>Vault</span><i class="flagband" aria-hidden="true"></i></div>
     <nav>
-      ${main.map(m => `<button class="nav" data-nav="${m[0]}" ${cc(m[0])}>${m[1]}${m[2]}</button>`).join('')}
+      ${main.map(m => link(m, 'nav')).join('')}
       ${club ? '' : `<button class="nav" data-nav="vault" ${cc('vault')}>${I.vault}Settings</button>
       <button class="nav" data-nav="shares" ${cc('shares')}>${I.link}Share links</button>
 `}
@@ -166,7 +169,7 @@ function renderChrome(noUrl) {
     ${cur === 'library' ? `<h3>Years</h3>
     <div class="yrs">${years.map(y => `<button data-year="${esc(y)}">${esc(y)}</button>`).join('')}</div>` : ''}`;
   $('#tabs').classList.remove('four');
-  $('#tabs').innerHTML = main.map(m => `<button data-nav="${m[0]}" ${cc(m[0])}>${m[1]}${m[2]}</button>`).join('');
+  $('#tabs').innerHTML = main.map(m => link(m)).join('');
   if (!noUrl) syncUrl();
 }
 

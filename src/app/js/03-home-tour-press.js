@@ -1,6 +1,6 @@
 /* ── website pages: Home, Tour, Press (mirror soulnicolas.com; edit the text/links here) ── */
 const SITE = {
-  tagline: 'Heal hop artist. Hip-hop and R&B rooted in healing, self-work, and reinvention. Founder of NuRenaissance.',
+  tagline: BOOT.bio || 'Heal hop artist. Hip-hop and R&B rooted in healing, self-work, and reinvention. Founder of NuRenaissance.',   // the homepage bio (site.config.json homeBio, also in the page the server sends)
   bio: "Nicólas Soul is a heal hop artist, hip-hop and R&B rooted in healing, self-work, and reinvention, and the founder of NuRenaissance.\n\n"
      + "He was born in Homa Bay, Kenya and raised in Tennessee from age six. Writing and recording since 2012, he's built a sound that blends soulful vocals with introspective, systems-minded songwriting, drawing from Eminem's lyricism, Lauryn Hill's soul, and the genre-blurring instincts of Kanye West and Childish Gambino.\n\n"
      + "Follow his #ROADTO100SHOWS journey as he performs his way to his highest self.",
@@ -123,6 +123,11 @@ function startHomeVideo(v, delay) {
 }
 // First visit: draw the parts of Home that need no data (name, Support, sign-up, links, YouTube) right away.
 function paintHomeShell() { S.homeShell = true; renderHome(); }
+// "Listen and follow": plain text links from site.config.json (BOOT.follow), the same ones the server puts in the shared footer.
+function followRow() {
+  const f = BOOT.follow || [];
+  return f.length ? `<nav class="lfrow" aria-label="Listen and follow"><span class="lf-label">Listen and follow</span><ul class="lf-list">${f.map(l => `<li><a href="${esc(l[1])}" target="_blank" rel="noopener me">${esc(l[0])}</a></li>`).join('')}</ul></nav>` : '';
+}
 function renderHome() {
   clearPageBg(); S.view = 'home'; renderChrome();
   if (S.lib && S.homeShell && $('.homepg')) { S.homeShell = false; fillHomeLatest(); fillHomeExtras(); return; }
@@ -135,7 +140,8 @@ function renderHome() {
     <section class="sitehero">
       <h1 class="herot">Nicólas <span>Soul</span></h1>
       <p class="herop">${esc(SITE.tagline)}</p>
-      <div class="linkgrid" role="group" aria-label="Listen and follow">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
+      <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
+      ${followRow()}
       <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
       <a class="nulink" href="https://www.nrnszn.com" target="_blank" rel="noopener">NuRenaissance Media<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens nrnszn.com)</span></a>
     </section>

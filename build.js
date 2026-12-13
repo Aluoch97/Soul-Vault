@@ -1,6 +1,8 @@
 // node build.js  ->  dist/  (index.html + app.js + lame.js + static files). Deploy dist/ to Cloudflare Pages.
 const fs = require('fs'), path = require('path');
 const cfg = JSON.parse(fs.readFileSync('site.config.json', 'utf8'));
+for (const k of ['homeTitle', 'homeDescription', 'homeBio']) if (!cfg[k]) throw new Error('site.config.json: ' + k + ' is missing');
+if (!Array.isArray(cfg.follow) || cfg.follow.length < 1 || cfg.follow.some(l => !Array.isArray(l) || !/^https:\/\//.test(l[1]))) throw new Error('site.config.json: follow must be a list of [label, https address]');
 const raw = require('./build_app.js').assembleApp();   // the app is kept in parts under src/app (see build_app.js)
 const open = '<script id="sv-app">', a = raw.indexOf(open), b = raw.indexOf('</script>', a);
 if (a < 0 || b < 0) throw new Error('src/app/index.html is missing its <script id="sv-app"> block');
@@ -19,7 +21,7 @@ try { homeBaked = JSON.parse(fs.readFileSync('home.json', 'utf8')); } catch (e) 
 const boot = `<script>(function(){if(/^www\\./.test(location.hostname)){location.replace(location.href.replace('//www.','//'));return}var q=new URLSearchParams(location.search),c=x=>String(x||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64),ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
 var k=c(q.get('k'))||c(ls('sv_owner_key')),s=c(q.get('s'));if(q.get('k')){ls('sv_owner_key',k);history.replaceState(null,'',location.pathname)}
 var pub=!k&&!s;if(pub)s=${JSON.stringify(cfg.publicToken.replace(/[^A-Za-z0-9]/g, ''))};
-window.SV_BOOT={token:s,key:s?'':k,api:${JSON.stringify(cfg.edge ? '/api' : cfg.api)},gas:${JSON.stringify(cfg.api)},pub:pub,home:${JSON.stringify(homeBaked).replace(/</g, '\\u003c')},site:${JSON.stringify(String(cfg.siteUrl || 'https://' + cfg.domain).replace(/\/$/, ''))}};})();</script>`;
+window.SV_BOOT={token:s,key:s?'':k,api:${JSON.stringify(cfg.edge ? '/api' : cfg.api)},gas:${JSON.stringify(cfg.api)},pub:pub,home:${JSON.stringify(homeBaked).replace(/</g, '\\u003c')},site:${JSON.stringify(String(cfg.siteUrl || 'https://' + cfg.domain).replace(/\/$/, ''))},name:${JSON.stringify(cfg.siteName)},title:${JSON.stringify(cfg.homeTitle)},bio:${JSON.stringify(cfg.homeBio)},follow:${JSON.stringify(cfg.follow)}};})();</script>`;
 let page = raw.slice(0, a).replace('window.SV_BOOT = __SV_BOOT__;', '') + `<script src="/app.js?v=${build}-APPHASH" onerror="svAppFailed()"></script>` + raw.slice(b + 9);
 page = page.replace(/<script>window\.SV_BOOT = __SV_BOOT__;<\/script>/, '');
 // boot must run before app.js: put it right before the app script tag
@@ -52,7 +54,10 @@ const pages = [['Music: every release and song', '/vault'], ['Tour: upcoming sho
 const seo = '<div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p><nav><ul>'
   + pages.map(p => '<li><a href="' + p[1] + '">' + attr(p[0]) + '</a></li>').join('') + releases.map(r => '<li><a href="/vault/' + r[1] + '">' + attr(r[0]) + '</a></li>').join('') + '</ul></nav></div>';
 if (!page.includes('<main id="main"></main>')) throw new Error('index.html: empty <main id="main"> not found, cannot add crawlable text');
-page = page.replace('<main id="main"></main>', '<main id="main">' + seo + '</main>');
+// The shared footer ("Listen and follow"): real links in the page the server sends, on every page. The app keeps it (it sits outside <main>).
+const followItems = cfg.follow.map(l => '<li><a href="' + attr(l[1]) + '" target="_blank" rel="noopener me">' + attr(l[0]) + '</a></li>').join('');
+const sharedFooter = '<footer class="sfoot" id="sfoot"><nav aria-label="Listen and follow, footer"><span class="lf-label">Listen and follow</span><ul class="lf-list">' + followItems + '</ul></nav></footer>';
+page = page.replace('<main id="main"></main>', '<main id="main">' + seo + '</main>\n' + sharedFooter);
 // Structured data (schema.org): who the artist is, for search engines. City only, never a street address.
 const sameAs = ['https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995', 'https://www.youtube.com/channel/UCbmmYh6O9kaXltKu5pazb6g',
   'https://nrnszn.bandcamp.com/music', 'https://soundcloud.com/nrnszn', 'https://www.instagram.com/soulnicolas', 'https://www.tiktok.com/@soulnicolas', 'https://www.threads.com/@soulnicolas', 'https://www.facebook.com/soulnicolas'];
@@ -69,7 +74,22 @@ catch (e) { console.log('minify skipped (' + String(e.message || e).split('\n')[
 code = code.replace(/__SV_RELEASE__/g, release);
 const appHash =require('crypto').createHash('sha1').update(code).digest('hex').slice(0, 8);
 page = page.replace('APPHASH', appHash);
-fs.writeFileSync('dist/index.html', page); fs.writeFileSync('dist/app.js', code);
+// The homepage (dist/index.html) is the shared page plus its own title, description, canonical address, bio and structured data.
+// The tab pages below start from `page`, not from this, so they never get the homepage's canonical or JSON-LD.
+const swapOnce = (h, re, tag, what) => { if (!re.test(h)) throw new Error('homepage: ' + what + ' not found'); return h.replace(re, () => tag); };
+let home = page;
+home = swapOnce(home, /<title>[^<]*<\/title>/, '<title>' + attr(cfg.homeTitle) + '</title>', 'title');
+home = swapOnce(home, /<meta name="description" content="[^"]*">/, '<meta name="description" content="' + attr(cfg.homeDescription) + '">\n<link rel="canonical" href="' + siteUrl + '/">', 'description');
+home = swapOnce(home, /<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + attr(cfg.homeTitle) + '">', 'og:title');
+home = swapOnce(home, /<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + attr(cfg.homeDescription) + '">', 'og:description');
+home = swapOnce(home, /<meta name="twitter:title" content="[^"]*">/, '<meta name="twitter:title" content="' + attr(cfg.homeTitle) + '">', 'twitter:title');
+home = swapOnce(home, /<meta name="twitter:description" content="[^"]*">/, '<meta name="twitter:description" content="' + attr(cfg.homeDescription) + '">', 'twitter:description');
+if (!home.includes('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>')) throw new Error('homepage: crawlable heading not found');
+home = home.replace('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>', () => '<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.homeBio) + '</p>');
+const homeLd = { '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': siteUrl + '/#artist', name: cfg.siteName, alternateName: 'Nicolas Soul', url: siteUrl + '/', image: siteUrl + '/og-image.png',
+  description: cfg.homeDescription, genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: cfg.follow.map(l => l[1]) };
+home = home.replace('</head>', () => '<script type="application/ld+json" id="home-jsonld">' + JSON.stringify(homeLd, null, 2).replace(/</g, '\\u003c') + '</script>\n</head>');
+fs.writeFileSync('dist/index.html', home); fs.writeFileSync('dist/app.js', code);
 // The service worker (saved copy of the app for fast opening and offline). Its file changes with every app version, so a new deploy replaces the old saved copy.
 fs.writeFileSync('dist/sw.js', fs.readFileSync('src/sw.template.js', 'utf8').replace(/__VERSION__/g, build + '-' + appHash).replace(/__APP__/g, '/app.js?v=' + build + '-' + appHash));
 const lame = fs.readFileSync('apps-script/Lame.html', 'utf8').replace(/^\s*<script[^>]*>/, '').replace(/<\/script>\s*$/, '');

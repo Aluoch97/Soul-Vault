@@ -1,0 +1,60 @@
+// The homepage the server sends (dist/index.html): title, description, canonical, bio, "Listen and follow" links and JSON-LD must be in the
+// raw HTML, not added later by JavaScript. Also: the other pages are not affected (one canonical each, no homepage JSON-LD).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+execFileSync('node', ['build.js'], { stdio: 'pipe' });
+const home = fs.readFileSync('dist/index.html', 'utf8');
+const tag = (h, re) => { const m = re.exec(h); return m ? m[1] : null; };
+const TITLE = 'Nicólas Soul | Kenyan Heal Hop Artist';
+const DESC = 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&amp;B and hip-hop about healing, self-work and reinvention.';
+const BIO = 'Nicólas Soul (also known as Nicolas Soul) is a Kenyan heal hop artist blending R&amp;B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.';
+const LINKS = [['YouTube', 'https://www.youtube.com/@NicolasSoul'], ['Spotify', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH'],
+  ['Apple Music', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995'], ['Instagram', 'https://www.instagram.com/soulnicolas'], ['Bandsintown', 'https://www.bandsintown.com/a/15507350-nicolas-soul']];
+
+test('homepage head: title, og/twitter titles and descriptions, one canonical', () => {
+  assert.equal(tag(home, /<title>([^<]*)<\/title>/), TITLE);
+  assert.equal(tag(home, /<meta property="og:title" content="([^"]*)">/), TITLE);
+  assert.equal(tag(home, /<meta name="twitter:title" content="([^"]*)">/), TITLE);
+  assert.equal(tag(home, /<meta name="description" content="([^"]*)">/), DESC);
+  assert.equal(tag(home, /<meta property="og:description" content="([^"]*)">/), DESC);
+  assert.equal(tag(home, /<meta name="twitter:description" content="([^"]*)">/), DESC);
+  assert.deepEqual(home.match(/<link rel="canonical"[^>]*>/g), ['<link rel="canonical" href="https://soulnicolas.com/">']);
+});
+
+test('homepage body the server sends: the bio under the heading, and the Listen and follow links (new tab, rel noopener me) in the shared footer', () => {
+  assert.ok(home.includes('<h1>Nicólas Soul</h1><p>' + BIO + '</p>'), 'bio under the heading');
+  const foot = /<footer class="sfoot" id="sfoot">([\s\S]*?)<\/footer>/.exec(home);
+  assert.ok(foot, 'shared footer');
+  const anchors = [...foot[1].matchAll(/<a href="([^"]*)" target="_blank" rel="noopener me">([^<]*)<\/a>/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(anchors, LINKS);
+  assert.match(foot[1], /Listen and follow/);
+});
+
+test('homepage JSON-LD is in the HTML and is exactly the requested MusicGroup', () => {
+  const m = /<script type="application\/ld\+json" id="home-jsonld">([\s\S]*?)<\/script>/.exec(home);
+  assert.ok(m, 'home JSON-LD block');
+  assert.deepEqual(JSON.parse(m[1]), {
+    '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': 'https://soulnicolas.com/#artist', name: 'Nicólas Soul', alternateName: 'Nicolas Soul',
+    url: 'https://soulnicolas.com/', image: 'https://soulnicolas.com/og-image.png',
+    description: 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.',
+    genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: LINKS.map((l) => l[1]),
+  });
+});
+
+test('the other pages keep their own head: one canonical each, their own title, no homepage JSON-LD; the footer is on every page', () => {
+  for (const [file, route, title] of [['vault', '/vault', 'Music | Nicólas Soul'], ['lore', '/lore', 'Lore | Nicólas Soul'], ['press', '/press', 'Press | Nicólas Soul']]) {
+    const h = fs.readFileSync(`dist/${file}.html`, 'utf8');
+    assert.deepEqual(h.match(/<link rel="canonical"[^>]*>/g), [`<link rel="canonical" href="https://soulnicolas.com${route}">`], file);
+    assert.equal(tag(h, /<title>([^<]*)<\/title>/), title);
+    assert.ok(!h.includes('home-jsonld'), file + ' has no homepage JSON-LD');
+    assert.ok(h.includes('<footer class="sfoot" id="sfoot">'), file + ' has the shared footer');
+  }
+});
+
+test('the sitemap is as before (homepage and tab addresses, no new entries)', () => {
+  const sm = fs.readFileSync('dist/sitemap.xml', 'utf8');
+  assert.ok(sm.includes('<loc>https://soulnicolas.com/</loc>') && sm.includes('<loc>https://soulnicolas.com/vault</loc>'));
+});
