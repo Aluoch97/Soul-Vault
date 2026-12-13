@@ -64,7 +64,8 @@ const sameAs = ['https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH', 'https
 const artist = { '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': siteUrl + '/#artist', name: cfg.siteName, alternateName: 'Nicolas Soul', url: siteUrl + '/', image: siteUrl + '/og-image.png',
   description: cfg.description, genre: ['Hip-Hop', 'R&B'], foundingLocation: { '@type': 'Place', name: 'Nashville, TN' }, sameAs };
 if (!page.includes('</head>')) throw new Error('index.html: </head> not found, cannot add structured data');
-page = page.replace('</head>', () => '<script type="application/ld+json">' + JSON.stringify(artist).replace(/</g, '\\u003c') + '</script>\n</head>');
+const artistTag = '<script type="application/ld+json">' + JSON.stringify(artist).replace(/</g, '\\u003c') + '</script>\n';
+page = page.replace('</head>', () => artistTag + '</head>');
 fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist', { recursive: true });
 // Shrink the app code (esbuild is a dev dependency; Cloudflare installs it before building). If it is missing, ship the readable code instead.
 let minified = false;
@@ -88,7 +89,10 @@ if (!home.includes('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.descripti
 home = home.replace('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>', () => '<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.homeBio) + '</p>');
 const homeLd = { '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': siteUrl + '/#artist', name: cfg.siteName, alternateName: 'Nicolas Soul', url: siteUrl + '/', image: siteUrl + '/og-image.png',
   description: cfg.homeDescription, genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: cfg.follow.map(l => l[1]) };
-home = home.replace('</head>', () => '<script type="application/ld+json" id="home-jsonld">' + JSON.stringify(homeLd, null, 2).replace(/</g, '\\u003c') + '</script>\n</head>');
+// ONE artist block on the homepage: Nick's block, plus what the shared block had that his does not (foundingLocation, the other profiles). His fields win.
+const mergedLd = Object.assign({}, homeLd, { foundingLocation: artist.foundingLocation, sameAs: [...new Set([...homeLd.sameAs, ...artist.sameAs])] });
+if (!home.includes(artistTag)) throw new Error('homepage: the shared artist block was not found');
+home = home.replace(artistTag, () => '').replace('</head>', () => '<script type="application/ld+json" id="home-jsonld">' + JSON.stringify(mergedLd, null, 2).replace(/</g, '\\u003c') + '</script>\n</head>');
 fs.writeFileSync('dist/index.html', home); fs.writeFileSync('dist/app.js', code);
 // The service worker (saved copy of the app for fast opening and offline). Its file changes with every app version, so a new deploy replaces the old saved copy.
 fs.writeFileSync('dist/sw.js', fs.readFileSync('src/sw.template.js', 'utf8').replace(/__VERSION__/g, build + '-' + appHash).replace(/__APP__/g, '/app.js?v=' + build + '-' + appHash));
