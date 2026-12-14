@@ -195,18 +195,22 @@ function renderTour() {
   if (!(S.tourTab in pages)) S.tourTab = 'overview';
   $('#main').innerHTML = `<div class="wrap tourpg">
     <div class="tourseg" role="tablist" aria-label="Tour">
-      <button role="tab" data-tourtab="overview">Overview</button><button role="tab" data-tourtab="shows">Shows</button><button role="tab" data-tourtab="road">Road to 100</button></div>
+      <button role="tab" data-tourgrp="tour">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>
+    <div class="tourseg toursub" role="tablist" aria-label="Tour pages" id="tourSub"><button role="tab" data-tourtab="overview">Overview</button><button role="tab" data-tourtab="shows">Shows</button></div>
     <div class="tourover" id="tourOver" hidden></div>
     <iframe class="tourframe" title="Tour"></iframe></div>`;
   const frame = $('.tourframe'), over = $('#tourOver'), btns = [...$$('[data-tourtab]')];
   const titles = { shows: 'Upcoming and past shows', road: 'Road to 100 Shows tracker' };
   const pick = k => {
-    S.tourTab = k; syncUrl();
+    S.tourTab = k; if (k !== 'road') S.tourLast = k; syncUrl();
     btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tourtab === k)));
+    const grp = $('[data-tourgrp]'); if (grp) grp.setAttribute('aria-selected', String(k !== 'road'));
+    $('#tourSub').hidden = k === 'road';
     if (k === 'overview') { frame.style.display = 'none'; frame.removeAttribute('src'); over.hidden = false; drawTourOverview(over); }
     else { over.hidden = true; frame.style.display = ''; frame.title = titles[k]; frame.src = pages[k]; }
   };
   btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.tourtab)));
+  $('[data-tourgrp]').addEventListener('click', () => pick(S.tourLast || 'overview'));
   pick(S.tourTab);
   window.scrollTo(0, 0);
 }

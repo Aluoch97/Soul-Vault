@@ -1179,7 +1179,9 @@ await step('Tour: Overview is short (next show, a small Road to 100 card that op
   await noSideways('tour overview');
   if (process.env.SHOT_TOUR) await page.screenshot({ path: process.env.SHOT_TOUR });
   await page.click('[data-tour-go="road"]'); await page.waitForFunction(() => location.pathname === '/tour/road-to-100' && /roadto100/.test(document.querySelector('.tourframe').getAttribute('src') || ''), null, { timeout: 4000 });   // the small card opens the tracker tab
+  assert.equal(await page.evaluate(() => document.querySelector('#tourSub').hidden), true, 'the Overview/Shows switch hides on Road to 100'); await page.click('[data-tourgrp]'); await page.waitForFunction(() => location.pathname === '/tour', null, { timeout: 4000 });
   await page.click('[data-tourtab="shows"]'); await page.waitForFunction(() => /\/shows\.html/.test(document.querySelector('.tourframe').getAttribute('src') || '') && location.pathname === '/tour/shows', null, { timeout: 4000 });
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tourseg:not(.toursub) button')].map((b) => b.textContent)), ['Tour', 'Road to 100'], 'Overview and Shows share the Tour tab'); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tourSub button')].map((b) => b.textContent)), ['Overview', 'Shows'], 'Overview on the left, Shows on the right');
   await page.click('[data-tourtab="overview"]'); await page.waitForFunction(() => location.pathname === '/tour' && !document.querySelector('#tourOver').hidden, null, { timeout: 4000 });
   assert.deepEqual(await page.evaluate(() => ['/tour', '/tour/shows', '/tour/road-to-100'].map((p) => { history.pushState({}, '', p); return parseRoute().tab; })), ['overview', 'shows', 'road']);
   await page.unroute('https://soulnicolas.com/shows.html'); await page.unroute('https://soulnicolas.com/roadto100shows.html');
