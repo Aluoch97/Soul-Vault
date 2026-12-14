@@ -191,26 +191,22 @@ function renderTour() {
   clearPageBg(); S.view = 'tour'; renderChrome();
   const fit = () => document.documentElement.style.setProperty('--tabh', ($('#tabs') ? $('#tabs').offsetHeight : 70) + 'px');
   fit(); if (window.ResizeObserver && $('#tabs')) { if (S.tabRO) S.tabRO.disconnect(); S.tabRO = new ResizeObserver(fit); S.tabRO.observe($('#tabs')); }   // keep the bottom edge in step with the tab bar
-  const pages = { overview: '', shows: '/shows.html', road: '/roadto100shows.html' };
-  if (!(S.tourTab in pages)) S.tourTab = 'overview';
+  const pages = { overview: '', road: '/roadto100shows.html' };
+  if (!(S.tourTab in pages)) S.tourTab = 'overview';   // /tour/shows is the same page now: the shows sit under the overview
   $('#main').innerHTML = `<div class="wrap tourpg">
     <div class="tourseg" role="tablist" aria-label="Tour">
-      <button role="tab" data-tourgrp="tour">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>
-    <div class="tourseg toursub" role="tablist" aria-label="Tour pages" id="tourSub"><button role="tab" data-tourtab="overview">Overview</button><button role="tab" data-tourtab="shows">Shows</button></div>
+      <button role="tab" data-tourtab="overview">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>
     <div class="tourover" id="tourOver" hidden></div>
     <iframe class="tourframe" title="Tour"></iframe></div>`;
   const frame = $('.tourframe'), over = $('#tourOver'), btns = [...$$('[data-tourtab]')];
-  const titles = { shows: 'Upcoming and past shows', road: 'Road to 100 Shows tracker' };
+  const titles = { road: 'Road to 100 Shows tracker' };
   const pick = k => {
-    S.tourTab = k; if (k !== 'road') S.tourLast = k; syncUrl();
+    S.tourTab = k; syncUrl();
     btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tourtab === k)));
-    const grp = $('[data-tourgrp]'); if (grp) grp.setAttribute('aria-selected', String(k !== 'road'));
-    $('#tourSub').hidden = k === 'road';
     if (k === 'overview') { frame.style.display = 'none'; frame.removeAttribute('src'); over.hidden = false; drawTourOverview(over); }
     else { over.hidden = true; frame.style.display = ''; frame.title = titles[k]; frame.src = pages[k]; }
   };
   btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.tourtab)));
-  $('[data-tourgrp]').addEventListener('click', () => pick(S.tourLast || 'overview'));
   pick(S.tourTab);
   window.scrollTo(0, 0);
 }

@@ -33,7 +33,16 @@ function tourBook() {
 async function drawTourOverview(box) {
   box.innerHTML = '<p class="status" style="padding:16px">Loading the tour…</p>';
   const t = await loadTour(); if (!box.isConnected) return;
-  if (!t) { box.innerHTML = `<div class="tourwrap"><p class="cs" style="padding:8px 0">The tour numbers can't load right now. Try Shows or Road to 100 above.</p>${tourBook()}</div>`; return; }
-  box.innerHTML = `<div class="tourwrap">${tourNextHero(t)}${tourRoadCard(t)}${tourBook()}</div>`;
+  if (!t) { box.innerHTML = `<div class="tourwrap"><p class="cs" style="padding:8px 0">The tour numbers can't load right now. The shows are below, and Road to 100 is above.</p>${tourBook()}</div>${tourShowsFrame()}`; wireTourShows(box); return; }
+  box.innerHTML = `<div class="tourwrap">${tourNextHero(t)}${tourRoadCard(t)}${tourBook()}</div>${tourShowsFrame()}`;
+  wireTourShows(box);
   const go = box.querySelector('[data-tour-go]'); if (go) go.addEventListener('click', () => { const tab = document.querySelector('[data-tourtab="' + go.dataset.tourGo + '"]'); if (tab) tab.click(); });
+}
+
+// The Bandsintown shows page sits right under the overview (one scrolling page; it used to be its own tab). It is the same site, so its height can be read and the frame grows to fit.
+function tourShowsFrame() { return '<iframe class="tourshows" title="Upcoming and past shows" src="/shows.html"></iframe>'; }
+function wireTourShows(box) {
+  const f = box.querySelector('.tourshows'); if (!f) return;
+  const fit = () => { try { const d = f.contentDocument; if (d && d.body) f.style.height = Math.max(360, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (e) {} };
+  f.addEventListener('load', () => { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) {} });
 }
