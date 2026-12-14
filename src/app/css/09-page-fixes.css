@@ -29,3 +29,8 @@
 button.support { border: 0; cursor: pointer; font-family: inherit; }
 .supportpanel { width: min(440px, 100%); margin: 16px auto 0; padding: 12px 4px 4px; }
 .supportpanel .supportframe { min-height: 380px; }
+  /* Tour: Overview and Shows share one section (Tour), with a small switch under the top tabs */
+  .toursub { padding-top: 0; }
+  .toursub[hidden] { display: none; }
+  .toursub button { min-height: 38px; font-size: 13px; background: transparent; border: 1px solid var(--line); }
+  .toursub button[aria-selected="true"] { background: rgba(255,255,255,.14); border-color: transparent; }
