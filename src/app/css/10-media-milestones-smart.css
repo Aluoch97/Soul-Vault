@@ -42,6 +42,7 @@
   .msedit { min-height: 44px; padding: 0 8px; }
   .tlhint { margin: 0 0 8px; }
   .tlchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .tlsel { min-height: 44px; padding: 0 36px 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: inherit; font: 700 16px var(--sans); cursor: pointer; }
   .tlchip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: inherit; font: 700 14px var(--sans); cursor: pointer; }
   .tlchip[aria-pressed="true"] { background: #f5c542; color: #1a1304; border-color: #f5c542; }
   .tlyear { border-top: 1px solid var(--line); }
