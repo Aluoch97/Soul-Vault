@@ -55,7 +55,15 @@ const seo = '<div style="position:absolute;left:-9999px;top:auto;width:1px;heigh
   + pages.map(p => '<li><a href="' + p[1] + '">' + attr(p[0]) + '</a></li>').join('') + releases.map(r => '<li><a href="/vault/' + r[1] + '">' + attr(r[0]) + '</a></li>').join('') + '</ul></nav></div>';
 if (!page.includes('<main id="main"></main>')) throw new Error('index.html: empty <main id="main"> not found, cannot add crawlable text');
 // The shared footer ("Listen and follow"): real links in the page the server sends, on every page. The app keeps it (it sits outside <main>).
-const followItems = cfg.follow.map(l => '<li><a href="' + attr(l[1]) + '" target="_blank" rel="noopener me">' + attr(l[0]) + '</a></li>').join('');
+// Icons, not words (Dec 14, 2026): the brand drawings are the ones the Home page uses (BRAND in js/03-home-tour-press.js, read here so there is ONE copy); Bandsintown has no
+// brand drawing there, so it gets a plain ticket. Each link keeps its name as hidden text (real anchor text for search engines and screen readers).
+const brandIcons = JSON.parse((fs.readFileSync('src/app/js/03-home-tour-press.js', 'utf8').match(/^const BRAND = (\{.*?\});/m) || [, 'null'])[1]);
+if (!brandIcons) throw new Error('build.js: BRAND icons not found in js/03-home-tour-press.js');
+brandIcons.Bandsintown = 'M5 5h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6V7a2 2 0 0 1 2-2zM9 8.5v7h1.5v-7zM13 8.5v7h1.5v-7z';
+const followItems = cfg.follow.map(l => {
+  if (!brandIcons[l[0]]) throw new Error('build.js: no icon for "' + l[0] + '" (site.config.json follow)');
+  return '<li><a class="soc lf-ic" href="' + attr(l[1]) + '" target="_blank" rel="noopener me" aria-label="' + attr(l[0]) + '" title="' + attr(l[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="' + brandIcons[l[0]] + '"/></svg><span class="sr-only">' + attr(l[0]) + '</span></a></li>';
+}).join('');
 const sharedFooter = '<footer class="sfoot" id="sfoot"><nav aria-label="Listen and follow, footer"><span class="lf-label">Listen and follow</span><ul class="lf-list">' + followItems + '</ul></nav></footer>';
 page = page.replace('<main id="main"></main>', '<main id="main">' + seo + '</main>\n' + sharedFooter);
 // Structured data (schema.org): who the artist is, for search engines. City only, never a street address.

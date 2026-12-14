@@ -28,7 +28,7 @@ test('homepage body the server sends: the bio under the heading, and the Listen 
   assert.ok(home.includes('<h1>Nicólas Soul</h1><p>' + BIO + '</p>'), 'bio under the heading');
   const foot = /<footer class="sfoot" id="sfoot">([\s\S]*?)<\/footer>/.exec(home);
   assert.ok(foot, 'shared footer');
-  const anchors = [...foot[1].matchAll(/<a href="([^"]*)" target="_blank" rel="noopener me">([^<]*)<\/a>/g)].map((m) => [m[2], m[1]]);
+  const anchors = [...foot[1].matchAll(/<a class="soc lf-ic" href="([^"]*)" target="_blank" rel="noopener me" aria-label="([^"]*)" title="[^"]*"><svg[^>]*><path d="[^"]+"\/><\/svg><span class="sr-only">([^<]*)<\/span><\/a>/g)].map((m) => { assert.equal(m[2], m[3], 'name and hidden text agree'); return [m[3], m[1]]; });
   assert.deepEqual(anchors, LINKS);
   assert.match(foot[1], /Listen and follow/);
 });
