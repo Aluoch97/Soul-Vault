@@ -56,7 +56,7 @@ function loreTimelineHtml(L) {
   if (!years.length && !OWNER) return '';
   const order = { release: 0, milestone: 1, show: 2, press: 3 };
   const open = S.loreYears || new Set(years.slice(0, 1));
-  const chips = have.size > 1 ? `<div class="tlchips" role="group" aria-label="Show"><button type="button" class="tlchip" data-tlf="all" aria-pressed="${f === 'all'}">All</button>${TL_KINDS.filter(k => have.has(k[0])).map(k => `<button type="button" class="tlchip" data-tlf="${k[0]}" aria-pressed="${f === k[0]}">${k[1]}</button>`).join('')}</div>` : '';
+  const chips = have.size > 1 ? `<div class="tlchips"><select class="tlsel" data-tlsel aria-label="Show"><option value="all"${f === 'all' ? ' selected' : ''}>All</option>${TL_KINDS.filter(k => have.has(k[0])).map(k => `<option value="${k[0]}"${f === k[0] ? ' selected' : ''}>${k[1]}</option>`).join('')}</select></div>` : '';
   const hint = OWNER ? `<p class="cs tlhint">${(S.milestones || []).length ? '' : 'Add milestones in Settings, then Milestones, and they show here beside your releases. '}<button type="button" class="linkish msedit" data-nav="milestones">Edit milestones</button></p>` : '';
   return `<section class="loretime" aria-label="Year by year"><h2 class="sh"><span><b>Year</b> by year</span></h2>${hint}${chips}
     ${years.map(y => { const items = byYear.get(y).slice().sort((a, b) => b.key.localeCompare(a.key) || order[a.kind] - order[b.kind]);
@@ -67,7 +67,7 @@ function fillTimeline(L) {
   const draw = () => {
     if (!box.isConnected) return;
     box.innerHTML = loreTimelineHtml(L);
-    $$('[data-tlf]', box).forEach(b => b.addEventListener('click', () => { S.loreTlF = b.dataset.tlf; draw(); }));
+    const sel = $('[data-tlsel]', box); if (sel) sel.addEventListener('change', () => { S.loreTlF = sel.value; draw(); });
     $$('.tlyear', box).forEach(d => d.addEventListener('toggle', () => { const s = S.loreYears || (S.loreYears = new Set([...$$('.tlyear[open]', box)].map(x => x.dataset.y))); if (d.open) s.add(d.dataset.y); else s.delete(d.dataset.y); }));
     $$('audio', box).forEach(a => a.addEventListener('play', () => {   // a voice note and a song never talk over each other
       try { if (!audio.paused) audio.pause(); } catch (e) {}

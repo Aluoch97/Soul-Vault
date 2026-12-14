@@ -13,5 +13,5 @@
 .sfoot { margin-left: var(--sidew, 0); padding: 8px 16px calc(150px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
 .sfoot nav { margin: 6px auto 0; }
 body:not(.share-mode) main { padding-bottom: 12px; }
-.share-mode .sfoot, .home-view .sfoot { display: none; }
+.share-mode .sfoot, .home-view .sfoot, .tour-view .sfoot { display: none; }
 .home-view:not(.share-mode) main { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }   /* Home has no footer: keep the room for the tab bar */

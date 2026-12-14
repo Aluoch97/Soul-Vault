@@ -719,7 +719,9 @@ await step('Nick\'s round (the NuRenaissance Media link under Support was remove
   const ft = async () => page.evaluate(() => ({ foot: getComputedStyle(document.querySelector('#sfoot')).display, pad: parseInt(getComputedStyle(document.querySelector('main')).paddingBottom) }));
   const fh = await ft(); assert.equal(fh.foot, 'none', 'no footer on Home'); assert.ok(fh.pad >= 150, 'Home keeps room for the tab bar: ' + fh.pad);
   await page.evaluate(() => renderPress()); await page.waitForTimeout(300);
-  const fp = await ft(); assert.notEqual(fp.foot, 'none', 'footer on Press'); await page.evaluate(() => renderHome());
+  const fp = await ft(); assert.notEqual(fp.foot, 'none', 'footer on Press');
+  await page.evaluate(() => renderTour()); await page.waitForTimeout(300);
+  assert.equal((await ft()).foot, 'none', 'no footer on Tour: that page fills the screen and scrolls inside itself, a footer would sit on top of its content'); await page.evaluate(() => renderHome());
   // Lore: tapping Releases lists how many of each kind; the photos are a big shelf
   await page.evaluate(() => renderLore()); await page.waitForSelector('[data-lore-types]');
   assert.equal(await page.evaluate(() => document.querySelector('#loreTypes').hidden), true, 'the kinds start hidden');
@@ -1633,15 +1635,15 @@ await step('Year by year: releases, milestones, press and shows in ONE timeline 
     return keep;
   });
   await page.waitForSelector('.tlyear[data-y="2031"] .tli.show');
-  const t = await page.evaluate(() => { const y = document.querySelector('.tlyear[data-y="2031"]'); return { kinds: [...y.querySelectorAll('.tli')].map((l) => l.className.replace('tli ', '')), open: y.open, first: document.querySelector('.tlyear').dataset.y, titles: [...y.querySelectorAll('.tltitle')].map((e) => e.textContent), injected: y.querySelectorAll('.tltitle b, .tltitle i, .tltitle u').length, press: y.querySelector('.tli.press a').getAttribute('href'), clip: (y.querySelector('.tli.show a') || {}).href, future: /Future Hall/.test(document.querySelector('.loretime').textContent), chips: [...document.querySelectorAll('[data-tlf]')].map((b) => b.textContent), page: document.documentElement.scrollWidth <= innerWidth + 1, eras: !!document.querySelector('.loreeras'), oldMs: !!document.querySelector('#loreMilestones, .mslist') }; });
+  const t = await page.evaluate(() => { const y = document.querySelector('.tlyear[data-y="2031"]'); return { kinds: [...y.querySelectorAll('.tli')].map((l) => l.className.replace('tli ', '')), open: y.open, first: document.querySelector('.tlyear').dataset.y, titles: [...y.querySelectorAll('.tltitle')].map((e) => e.textContent), injected: y.querySelectorAll('.tltitle b, .tltitle i, .tltitle u').length, press: y.querySelector('.tli.press a').getAttribute('href'), clip: (y.querySelector('.tli.show a') || {}).href, future: /Future Hall/.test(document.querySelector('.loretime').textContent), chips: [...document.querySelectorAll('[data-tlsel] option')].map((b) => b.textContent), page: document.documentElement.scrollWidth <= innerWidth + 1, eras: !!document.querySelector('.loreeras'), oldMs: !!document.querySelector('#loreMilestones, .mslist') }; });
   assert.deepEqual(t.kinds, ['show', 'press', 'release', 'milestone'], 'one list, newest first: show Aug 19, press Jul 4, release Jun 1, milestone Apr 2: ' + t.kinds); assert.equal(t.first, '2031', 'the newest year is first'); assert.equal(t.open, true, 'and it starts open');
   assert.equal(t.injected, 0, 'typed HTML shows as text: ' + t.titles); assert.ok(t.titles.includes('First <b>radio</b> play') && t.titles.includes('Press <b>story</b>') && t.titles.includes('Show #18: Boro <i>Fondo</i>'), 'titles: ' + t.titles);
   assert.equal(t.press, 'https://example.com/press'); assert.match(t.clip, /^https:\/\/www\.youtube\.com\/watch\?v=abc123XYZ_-$/); assert.equal(t.future, false, 'a show that has not happened yet is not in the timeline');
-  assert.deepEqual(t.chips, ['All', 'Releases', 'Milestones', 'Press', 'Shows']); assert.ok(t.page && !t.eras && !t.oldMs, 'no sideways scroll, no Eras section, no separate milestones block');
-  await page.evaluate(() => document.querySelector('[data-tlf="press"]').click());
+  assert.deepEqual(t.chips, ['All', 'Releases', 'Milestones', 'Press', 'Shows'], 'the filter is ONE dropdown'); assert.ok(t.page && !t.eras && !t.oldMs, 'no sideways scroll, no Eras section, no separate milestones block');
+  await page.evaluate(() => { const s = document.querySelector('[data-tlsel]'); s.value = 'press'; s.dispatchEvent(new Event('change')); });
   assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('.tli')].map((l) => l.className.replace('tli ', '')))]), ['press'], 'the Press chip shows only press');
-  assert.equal(await page.evaluate(() => document.querySelector('[data-tlf="press"]').getAttribute('aria-pressed')), 'true');
-  await page.evaluate(() => document.querySelector('[data-tlf="all"]').click()); assert.ok(await page.evaluate(() => document.querySelectorAll('.tli.release').length > 1), 'All brings everything back');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-tlsel]').value), 'press');
+  await page.evaluate(() => { const s = document.querySelector('[data-tlsel]'); s.value = 'all'; s.dispatchEvent(new Event('change')); }); assert.ok(await page.evaluate(() => document.querySelectorAll('.tli.release').length > 1), 'All brings everything back');
   // the producer / featured-artist cards skip Nicólas Soul (any spelling of the accent)
   const hi = await page.evaluate(() => {
     const per = {}; S.lib.tracks.forEach((x) => { if (!per[x.release_id]) per[x.release_id] = x; }); const ts = Object.values(per).slice(0, 3), old = ts.map((x) => [x.producer, x.features]);
