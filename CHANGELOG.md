@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.20 · Dec 15, 2026
+The Privacy Policy now says a daily backup copy of the database is kept in private Cloudflare storage (newest 30 kept). The Terms say early-listen links are for the member they were sent to, and their date is refreshed.
+
 ## 5.19 · Dec 15, 2026
 Help text now points to the right place: Notifications, Offline music and Add to Home Screen live in App info at the bottom of Home (they moved there on Dec 7), so the privacy policy and two messages say that instead of "Home footer". The privacy policy also no longer says "I don't run analytics" right above the row that describes the site's own visit count; it now says no outside analytics or advertising trackers are used. No other change.
 
