@@ -82,13 +82,13 @@ const GM = (() => {
     } else { c.fillStyle = '#555'; c.fillRect(x, y, w, h); c.fillStyle = '#eee'; c.font = '40px ' + F.A; c.textAlign = 'center'; c.fillText('YOUR PHOTO', x + w / 2, y + h / 2); }
     c.restore();
   }
-  function stampImg(ep) {
+  function stampImg(ep, col, nsc) {
     var S = 420, oc = document.createElement('canvas'); oc.width = oc.height = S; var o = oc.getContext('2d');
-    o.strokeStyle = PAL.red; o.fillStyle = PAL.red; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
+    o.strokeStyle = col; o.fillStyle = col; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
     o.lineWidth = 14; o.beginPath(); o.arc(S / 2, S / 2, 196, 0, Math.PI * 2); o.stroke();
     o.lineWidth = 5; o.beginPath(); o.arc(S / 2, S / 2, 170, 0, Math.PI * 2); o.stroke();
     o.font = '64px ' + F.A; o.fillText('SHOW', S / 2, 112);
-    var ns = fit(o, ep, 250, 210, F.A); o.font = ns + 'px ' + F.A; o.fillText(ep, S / 2, 288);
+    var ns = fit(o, ep, 250, 210, F.A) * nsc; o.font = ns + 'px ' + F.A; o.fillText(ep, S / 2, 288);
     o.font = '56px ' + F.A; o.fillText('OF 100', S / 2, 352);
     var r = rngOf(99), i; o.globalCompositeOperation = 'destination-out';
     for (i = 0; i < 280; i++) { o.beginPath(); o.arc(r() * S, r() * S, .8 + r() * 3.2, 0, Math.PI * 2); o.fill(); }
@@ -145,9 +145,10 @@ const GM = (() => {
   }
   // A text piece. (ax, ay) is where the text sits in its flyer: align = left/center/right, ay = the baseline (or the middle of the letters when o.mid).
   function tl(f, id, label, text, size, fam, fill, align, ax, ay, o) {
+    var o1 = ov[id] || {}; if (typeof o1.txt === 'string' && o1.txt.trim()) text = o1.txt;
     if (!text || !String(text).trim()) return null;
     o = o || {}; mctx.font = size + 'px ' + fam;
-    var o1 = ov[id] || {}, ls = o1.ls || 0, col = o1.col || fill, chars = Array.from(text);
+    var ls = o1.ls || 0, col = o1.col || fill, chars = Array.from(text);
     var widths = ls ? chars.map(function (ch) { return mctx.measureText(ch).width; }) : null;
     var m = mctx.measureText(text), w = ls ? widths.reduce(function (a, b) { return a + b; }, 0) + ls * (chars.length - 1) : m.width;
     var asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent, pad = o.pad || 0;
@@ -163,16 +164,22 @@ const GM = (() => {
       if (o.stroke) { c.lineJoin = 'round'; c.lineWidth = o.stroke[1]; c.strokeStyle = o.stroke[0]; put(c, x, y, true); }
       c.fillStyle = col; put(c, x, y);
     }, toWorld(f, cx, cy, o.rot));
-    L.isText = true; L.fill = col; L.pad = pad; return L;
+    L.isText = true; L.fill = col; L.pad = pad; L.text = text; return L;
   }
   function pl(f, id, label, w, h, color, seed, jag, ax, ay, rot) {
     return mk(id, label, w, h, function (c) { paper(c, 0, 0, w, h, 0, color, seed, jag, null, null); }, toWorld(f, ax, ay, rot));
   }
   function tp(f, id, ax, ay, rot) { return mk(id, 'Tape', 120, 34, function (c) { tape(c, 0, 0, 0, 120); }, toWorld(f, ax, ay, rot)); }
   function st(id, size, ep, pos) {
-    return mk(id, 'Show stamp', size, size, function (c) { c.globalAlpha = .95; c.drawImage(stampImgC(ep), -size / 2, -size / 2, size, size); }, pos);
+    var o1 = ov[id] || {}, col = o1.col || PAL.red, nsc = Math.min(1.4, Math.max(.4, o1.ns || 1));
+    var L = mk(id, 'Show stamp (the show number)', size, size, function (c) { c.globalAlpha = .95; c.drawImage(stampImgC(ep, col, nsc), -size / 2, -size / 2, size, size); }, pos);
+    L.isStamp = true; L.fill = col; return L;
   }
-  function stampImgC(ep) { var k = ep + (document.fonts && document.fonts.check('20px Anton') ? 'a' : 'x'); return stampCache[k] || (stampCache[k] = stampImg(ep)); }
+  function stampImgC(ep, col, nsc) {
+    var k = ep + '|' + col + '|' + nsc + (document.fonts && document.fonts.check('20px Anton') ? 'a' : 'x');
+    if (!stampCache[k] && Object.keys(stampCache).length > 24) Object.keys(stampCache).forEach(function (x) { delete stampCache[x]; });
+    return stampCache[k] || (stampCache[k] = stampImg(ep, col, nsc));
+  }
   function photoSet() { var p = ov._photo || {}; return { z: p.z || 1, x: typeof p.x === 'number' ? p.x : 0, y: typeof p.y === 'number' ? p.y : -.3 }; }
   // The photo cropped to the frame, with the zoom and position from the sliders
   function cropPhoto(w, h) {
@@ -364,6 +371,9 @@ const GM = (() => {
     var l = sel && layerById(sel); if (!l) return; var o = ov[sel] || {}; $('selname').textContent = l.label;
     $('sx').value = o.sx || 1; $('ls').value = o.ls || 0; $('col').value = hex6(l.fill);
     document.querySelectorAll('[data-gm-textonly]').forEach(function (e) { e.hidden = !l.isText; });
+    document.querySelectorAll('[data-gm-colour]').forEach(function (e) { e.hidden = !(l.isText || l.isStamp); });
+    document.querySelectorAll('[data-gm-stamponly]').forEach(function (e) { e.hidden = !l.isStamp; });
+    if (document.activeElement !== $('txt')) $('txt').value = l.isText ? l.text : ''; $('ns').value = o.ns || 1;
     $('match').innerHTML = '<option value="">Choose a piece…</option>' + layers.filter(function (x) { return x.id !== sel; }).reverse().map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('');
   }
   function pushUndo() { undo.push(JSON.stringify(ov)); if (undo.length > 40) undo.shift(); }
@@ -372,8 +382,8 @@ const GM = (() => {
   var pickSig = '';
   function refreshPick() {
     var sig = layers.map(l => l.id + (l.hide ? 'h' : '')).join('|') + '|' + sel; if (sig === pickSig) return; pickSig = sig;
-    var pk = $('pick'); pk.innerHTML = '<option value="">Tap a piece on the picture, or choose one here</option>' + layers.slice().reverse().map(l => `<option value="${esc(l.id)}"${l.id === sel ? ' selected' : ''}>${esc(l.label)}${l.hide ? ' (hidden)' : ''}</option>`).join('');
-    var l = sel && layerById(sel); $('hide').textContent = l && l.hide ? 'Show' : 'Hide'; if (l) $('selname').textContent = l.label;
+    var pk = $('pick'); pk.innerHTML = '<option value="">Tap a piece on the picture, or choose one here</option>' + layers.slice().reverse().map(l => `<option value="${esc(l.id)}"${l.id === sel ? ' selected' : ''}>${esc(l.label)}${l.hide ? ' (removed)' : ''}</option>`).join('');
+    var l = sel && layerById(sel); $('hide').textContent = l && l.hide ? 'Bring back' : 'Remove'; if (l) $('selname').textContent = l.label;
   }
   function pointer(e) { var r = gcv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * view.DW, y: (e.clientY - r.top) / r.height * view.DH }; }
   function onDown(e) {
@@ -416,6 +426,9 @@ const GM = (() => {
     document.querySelectorAll('[data-gm-nudge]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.gmNudge.split(',').map(Number); tool(o => { o.dx = (o.dx || 0) + v[0]; o.dy = (o.dy || 0) + v[1]; }); }));
     document.querySelectorAll('[data-gm-size]').forEach(b => b.addEventListener('click', () => tool(o => { o.ds = Math.min(8, Math.max(.1, (o.ds || 1) * Number(b.dataset.gmSize))); })));
     document.querySelectorAll('[data-gm-turn]').forEach(b => b.addEventListener('click', () => tool(o => { o.dr = (o.dr || 0) + Number(b.dataset.gmTurn) * Math.PI / 180; })));
+    $('txt').addEventListener('focus', pushUndo);
+    $('txt').addEventListener('input', () => { if (!sel) return; const v = $('txt').value; setOv(sel, o => { if (v.trim()) { o.txt = v; o.hide = false; } else { delete o.txt; o.hide = true; } }); });
+    $('ns').addEventListener('pointerdown', pushUndo); $('ns').addEventListener('input', () => { if (sel) setOv(sel, o => { o.ns = Number($('ns').value); }); });
     ['sx', 'ls', 'col'].forEach(id => { $(id).addEventListener('pointerdown', pushUndo); $(id).addEventListener('input', () => { if (!sel) return; setOv(sel, o => { if (id === 'sx') o.sx = Number($('sx').value); else if (id === 'ls') o.ls = Number($('ls').value); else o.col = $('col').value; }); }); });
     $('colreset').addEventListener('click', () => { if (!sel) return; pushUndo(); setOv(sel, o => { delete o.col; }); setTimeout(syncToolValues, 30); });
     $('match').addEventListener('change', () => {
@@ -485,13 +498,15 @@ function renderGraphicsMaker() {
         <div class="gmgrp"><span>Move</span><div class="gmseg"><button type="button" data-gm-nudge="-10,0" aria-label="Left">◀</button><button type="button" data-gm-nudge="0,-10" aria-label="Up">▲</button><button type="button" data-gm-nudge="0,10" aria-label="Down">▼</button><button type="button" data-gm-nudge="10,0" aria-label="Right">▶</button></div></div>
         <div class="gmgrp"><span>Size</span><div class="gmseg"><button type="button" data-gm-size="0.9" aria-label="Smaller">−</button><button type="button" data-gm-size="1.1" aria-label="Bigger">+</button></div>
           <span>Turn</span><div class="gmseg"><button type="button" data-gm-turn="-3" aria-label="Turn left">⟲</button><button type="button" data-gm-turn="3" aria-label="Turn right">⟳</button></div></div>
+        <label class="sf" data-gm-textonly>Text<input class="field" id="gm_txt" maxlength="60" placeholder="Type to change this text"></label>
         <div class="gmsl gmsel">
+          <label data-gm-stamponly>Number size<input type="range" id="gm_ns" min="0.4" max="1.4" step="0.02" value="1"></label>
           <label>Width<input type="range" id="gm_sx" min="0.3" max="3" step="0.02" value="1"></label>
           <label data-gm-textonly>Spacing<input type="range" id="gm_ls" min="-6" max="60" step="1" value="0"></label>
-          <label data-gm-textonly>Colour<span class="gmcolrow"><input type="color" id="gm_col" value="#111111"><button type="button" class="gmlink" id="gm_colreset">Original</button></span></label>
+          <label data-gm-colour>Colour<span class="gmcolrow"><input type="color" id="gm_col" value="#111111"><button type="button" class="gmlink" id="gm_colreset">Original</button></span></label>
           <label>Match width<select class="field" id="gm_match"></select></label>
         </div>
-        <div class="gmgrp"><span>Order</span><div class="gmseg wide"><button type="button" id="gm_fwd">Forward</button><button type="button" id="gm_back">Back</button><button type="button" id="gm_hide">Hide</button></div></div>
+        <div class="gmgrp"><span>Order</span><div class="gmseg wide"><button type="button" id="gm_fwd">Forward</button><button type="button" id="gm_back">Back</button><button type="button" id="gm_hide">Remove</button></div></div>
       </div>
       <div class="gmbar"><button type="button" class="gmib" id="gm_undo">Undo</button><button type="button" class="gmib" id="gm_done" hidden>Done</button>
         <details class="gmmore"><summary>Layout</summary><div class="gmmenu"><button type="button" id="gm_savedef">Save as my default</button><button type="button" id="gm_resetall">Reset layout</button><button type="button" id="gm_forget">Forget my saved layout</button></div></details></div>

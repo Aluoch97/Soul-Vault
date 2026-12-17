@@ -1406,6 +1406,19 @@ await step('Settings > Graphics maker: opens from Settings, draws the flyer on a
   assert.equal(t100.ls, 20); assert.equal(t100.col, '#b3231b'); assert.ok(t100.sx > 0.3 && t100.sx < 3 && t100.sx !== 1, 'match width set a stretch');
   await page.selectOption('#gm_pick', 't_paper'); await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-gm-textonly]')].every((e) => e.hidden)), true, 'paper pieces have no spacing or text colour');
+  // edit any text, remove any piece, show number size + colour
+  await page.selectOption('#gm_pick', 't_city'); await page.waitForTimeout(150);
+  await page.fill('#gm_txt', 'Memphis'); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.querySelector('#gm_selname').textContent.length > 0 && document.querySelector('#gm_txt').value), 'Memphis');
+  await page.selectOption('#gm_pick', 't_stamp'); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-gm-stamponly],[data-gm-colour]')].every((e) => !e.hidden)), true, 'the show number has size and colour');
+  assert.equal(await page.evaluate(() => document.querySelector('#gm_txt').closest('label').hidden), true, 'the stamp has no text box');
+  await page.fill('#gm_ns', '0.7'); await page.dispatchEvent('#gm_ns', 'input'); await page.fill('#gm_col', '#12803f'); await page.dispatchEvent('#gm_col', 'input');
+  await page.click('#gm_hide'); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.querySelector('#gm_hide').textContent), 'Bring back');
+  await page.click('#gm_hide'); await page.click('#gm_savedef');
+  const sv2 = await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt']);
+  assert.equal(sv2.t_city.txt, 'Memphis'); assert.equal(sv2.t_stamp.ns, 0.7); assert.equal(sv2.t_stamp.col, '#12803f');
   await page.selectOption('#gm_type', 'title'); await page.selectOption('#gm_type', 'thumb');
   await page.selectOption('#gm_pick', 't_100'); await page.click('#gm_done'); await page.click('#gm_resetall');
   await page.click('#gm_forget'); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt']), undefined);
