@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.21 · Dec 17, 2026
+Settings has a new Graphics maker for the Road to 100 Shows flyers (thumbnails, title cards, name cards, lower thirds). Every piece can be moved, resized and turned, and your layout can be saved as the default on that device. Six new photos were added and the dead "See all photos" link in the Press kit was removed.
+
 ## 5.20 · Dec 15, 2026
 The Privacy Policy now says a daily backup copy of the database is kept in private Cloudflare storage (newest 30 kept). The Terms say early-listen links are for the member they were sent to, and their date is refreshed.
 

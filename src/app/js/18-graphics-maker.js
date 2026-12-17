@@ -94,10 +94,6 @@ const GM = (() => {
     for (i = 0; i < 280; i++) { o.beginPath(); o.arc(r() * S, r() * S, .8 + r() * 3.2, 0, Math.PI * 2); o.fill(); }
     return oc;
   }
-  function stamp(c, x, y, size, rot, ep) {
-    c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = .95; c.drawImage(stampImg(ep), -size / 2, -size / 2, size, size); c.restore();
-  }
-
   /* ---------- the wall ---------- */
   function addOld(c, cx, cy, w, h, rot, col, word, kind, sd) {
     var ink = (col === PAL.red || col === PAL.green) ? PAL.paper : '#111';
@@ -136,117 +132,193 @@ const GM = (() => {
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
   }
 
-  /* ---------- flyers ---------- */
-  function titleFlyer(c, cx, cy, s, rot, d) {
-    var w = 760 * s, h = 620 * s;
-    paper(c, cx, cy, w, h, rot, PAL.paper, 11, 12 * s, function (c2) {
-      c2.save(); c2.scale(s, s); c2.textBaseline = 'alphabetic'; c2.textAlign = 'left'; c2.fillStyle = '#111';
-      c2.font = '26px ' + F.T; c2.fillText('NICÓLAS SOUL PRESENTS', -340, -268);
-      // ROAD TO across the top as one line that is fitted to the flyer, then the big 100 under it
-      var rs = fit(c2, 'ROAD TO', 640, 136, F.A); c2.font = rs + 'px ' + F.A; c2.fillStyle = '#111'; c2.fillText('ROAD TO', -338, -124);
-      var s2 = fit(c2, '100', 380, 225, F.A); c2.font = s2 + 'px ' + F.A;
-      c2.fillStyle = PAL.red; c2.fillText('100', -334 + 10, 96 + 10);
-      c2.lineJoin = 'round'; c2.lineWidth = 12; c2.strokeStyle = '#111'; c2.strokeText('100', -334, 96);
-      c2.fillStyle = PAL.gold; c2.fillText('100', -334, 96);
-      c2.fillStyle = '#111'; c2.fillRect(-350, 108, 700, 70);
-      c2.fillStyle = PAL.paper; c2.font = '60px ' + F.A; c2.fillText('SHOWS', -326, 161);
-      c2.font = '22px ' + F.T; c2.textAlign = 'right'; c2.fillText('A HEAL HOP VOYAGE', 336, 154);
-      c2.save(); c2.rotate(.02); torn(c2, -330, 198, 660, 66, 8, 3); c2.fillStyle = PAL.gold; c2.fill();
-      c2.fillStyle = '#111'; c2.textAlign = 'center'; var cs = fit(c2, d.city, 600, 46, F.A); c2.font = cs + 'px ' + F.A; c2.fillText(d.city, 0, 198 + 33 + cs * .36); c2.restore();
-      c2.textAlign = 'center'; c2.fillStyle = '#111'; var ss = fit(c2, d.sub || ' ', 640, 24, F.T); c2.font = ss + 'px ' + F.T; c2.fillText(d.sub, 0, 294);
-      if (d.hook) { c2.save(); c2.translate(190, -4); c2.rotate(-.06); c2.fillStyle = PAL.red; c2.textAlign = 'center'; var hs = fit(c2, d.hook, 250, 38, F.M); c2.font = hs + 'px ' + F.M; c2.fillText(d.hook, 0, 0); c2.restore(); }
-      c2.restore();
-    }, function (c2) { tape(c2, -w / 2 + 70, -h / 2 + 8, -.5); tape(c2, w / 2 - 70, -h / 2 + 8, .5); });
+  /* ---------- layers: every piece is its own object (move, resize, rotate, hide, order) ---------- */
+  var mctx = document.createElement('canvas').getContext('2d');
+  var layers = [], sel = null, ov = {}, undo = [], curKey = '', wallCache = null, stampCache = {}, drag = null;
+  function loadSaved() { try { return JSON.parse(localStorage.getItem('sv_gm_layout_v1') || '{}') || {}; } catch (e) { return {}; } }
+  function storeSaved(o) { try { localStorage.setItem('sv_gm_layout_v1', JSON.stringify(o)); return true; } catch (e) { return false; } }
+  var saved = loadSaved();
+  function mk(id, label, w, h, draw, pos) { return { id: id, label: label, w: w, h: h, draw: draw, x: pos.x, y: pos.y, rot: pos.rot || 0, s: pos.s || 1 }; }
+  function toWorld(f, lx, ly, lrot) {
+    var co = Math.cos(f.rot), si = Math.sin(f.rot);
+    return { x: f.x + f.s * (lx * co - ly * si), y: f.y + f.s * (lx * si + ly * co), rot: f.rot + (lrot || 0), s: f.s };
   }
-  function photoFlyer(c, cx, cy, s, rot, d) {
-    var w = 440 * s, h = 560 * s;
-    paper(c, cx, cy, w, h, rot, PAL.gold, 31, 10 * s, function (c2) {
-      c2.save(); c2.scale(s, s);
-      if ($('look').value === 'dots') halftone(c2, photoImg, -190, -250, 380, 392, 7, '#111'); else colorPhoto(c2, photoImg, -190, -250, 380, 392);
-      c2.strokeStyle = '#111'; c2.lineWidth = 6; c2.strokeRect(-190, -250, 380, 392);
-      c2.fillStyle = '#111'; c2.textAlign = 'center'; c2.textBaseline = 'alphabetic';
-      var fs = fit(c2, d.name, 380, 64, F.A); c2.font = fs + 'px ' + F.A; c2.fillText(d.name, 0, 204);
-      c2.font = '23px ' + F.T; c2.fillText('HEAL HOP · LIVE ON THE ROAD', 0, 248);
-      c2.restore();
-    }, function (c2) { tape(c2, -w / 2 + 56, -h / 2 + 8, -.6); tape(c2, w / 2 - 56, -h / 2 + 8, .6); });
+  // A text piece. (ax, ay) is where the text sits in its flyer: align = left/center/right, ay = the baseline (or the middle of the letters when o.mid).
+  function tl(f, id, label, text, size, fam, fill, align, ax, ay, o) {
+    if (!text || !String(text).trim()) return null;
+    o = o || {}; mctx.font = size + 'px ' + fam;
+    var m = mctx.measureText(text), w = m.width, asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent, pad = o.pad || 0;
+    var cx = align === 'left' ? ax + w / 2 : align === 'right' ? ax - w / 2 : ax, cy = o.mid ? ay : ay + (desc - asc) / 2;
+    return mk(id, label, w + pad * 2, asc + desc + pad * 2, function (c) {
+      c.font = size + 'px ' + fam; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      var x = -w / 2, y = (asc - desc) / 2;
+      if (o.shadow) { c.fillStyle = o.shadow[0]; c.fillText(text, x + o.shadow[1], y + o.shadow[1]); }
+      if (o.stroke) { c.lineJoin = 'round'; c.lineWidth = o.stroke[1]; c.strokeStyle = o.stroke[0]; c.strokeText(text, x, y); }
+      c.fillStyle = fill; c.fillText(text, x, y);
+    }, toWorld(f, cx, cy, o.rot));
   }
-  function nameCard(c, cx, cy, s, d) {
-    var w = 900 * s, h = 380 * s;
-    paper(c, cx, cy, w, h, -.02, PAL.paper, 51, 12 * s, function (c2) {
-      c2.save(); c2.scale(s, s); c2.fillStyle = '#111'; c2.textAlign = 'left'; c2.textBaseline = 'alphabetic';
-      c2.font = '26px ' + F.T; c2.fillText('ROAD TO 100 SHOWS · SHOW ' + d.ep + ' OF 100', -400, -128);
-      var fs = fit(c2, d.name, 790, 190, F.A); c2.font = fs + 'px ' + F.A; c2.fillText(d.name, -402, 48);
-      c2.strokeStyle = PAL.red; c2.lineWidth = 10; c2.lineCap = 'round'; c2.beginPath(); c2.moveTo(-400, 78); c2.quadraticCurveTo(-120, 58, 190, 74); c2.stroke();
-      var rs = fit(c2, d.role, 790, 38, F.T); c2.font = rs + 'px ' + F.T; c2.fillStyle = '#111'; c2.fillText(d.role, -400, 140);
-      c2.restore();
-    }, function (c2) { tape(c2, -w / 2 + 70, -h / 2 + 6, -.5); tape(c2, w / 2 - 70, -h / 2 + 6, .5); });
-    stamp(c, cx + w / 2 - 70 * s, cy + h / 2 - 20 * s, 190 * s, -.25, d.ep);
+  function pl(f, id, label, w, h, color, seed, jag, ax, ay, rot) {
+    return mk(id, label, w, h, function (c) { paper(c, 0, 0, w, h, 0, color, seed, jag, null, null); }, toWorld(f, ax, ay, rot));
   }
-  function lowerThird(c, x, y, s, wMain, d) {
-    var h = 92 * s, bx = x + 64 * s;
-    paper(c, bx + wMain / 2, y + h / 2, wMain, h, -.012, PAL.gold, 41, 7 * s, function (c2) {
-      c2.fillStyle = '#111'; c2.textAlign = 'left'; c2.textBaseline = 'alphabetic';
-      var fs = fit(c2, d.name, wMain - 120 * s, 62 * s, F.A); c2.font = fs + 'px ' + F.A; c2.fillText(d.name, -wMain / 2 + 84 * s, fs * .34);
+  function tp(f, id, ax, ay, rot) { return mk(id, 'Tape', 120, 34, function (c) { tape(c, 0, 0, 0, 120); }, toWorld(f, ax, ay, rot)); }
+  function st(id, size, ep, pos) {
+    return mk(id, 'Show stamp', size, size, function (c) { c.globalAlpha = .95; c.drawImage(stampImgC(ep), -size / 2, -size / 2, size, size); }, pos);
+  }
+  function stampImgC(ep) { var k = ep + (document.fonts && document.fonts.check('20px Anton') ? 'a' : 'x'); return stampCache[k] || (stampCache[k] = stampImg(ep)); }
+  function photoSet() { var p = ov._photo || {}; return { z: p.z || 1, x: typeof p.x === 'number' ? p.x : 0, y: typeof p.y === 'number' ? p.y : -.3 }; }
+  // The photo cropped to the frame, with the zoom and position from the sliders
+  function cropPhoto(w, h) {
+    var oc = document.createElement('canvas'); oc.width = w; oc.height = h; var o = oc.getContext('2d');
+    if (photoImg) {
+      var ps = photoSet(), sc = Math.max(w / photoImg.width, h / photoImg.height) * ps.z, iw = photoImg.width * sc, ih = photoImg.height * sc;
+      o.drawImage(photoImg, -(iw - w) * (.5 + ps.x / 2), -(ih - h) * (.5 + ps.y / 2), iw, ih);
+    } else { o.fillStyle = '#555'; o.fillRect(0, 0, w, h); o.fillStyle = '#eee'; o.font = '40px ' + F.A; o.textAlign = 'center'; o.fillText('YOUR PHOTO', w / 2, h / 2); }
+    return oc;
+  }
+  function titleLayers(f, d) {
+    var rs = fit(mctx, 'ROAD TO', 640, 136, F.A), s2 = fit(mctx, '100', 300, 180, F.A), cs = fit(mctx, d.city, 600, 46, F.A);
+    var L = [
+      pl(f, 't_paper', 'Flyer paper', 760, 620, PAL.paper, 11, 12, 0, 0, 0),
+      tl(f, 't_presents', '“Nicólas Soul presents”', 'NICÓLAS SOUL PRESENTS', 26, F.T, '#111', 'left', -340, -268),
+      tl(f, 't_road', '“ROAD TO”', 'ROAD TO', rs, F.A, '#111', 'left', -338, -108),
+      tl(f, 't_100', 'The 100', '100', s2, F.A, PAL.gold, 'left', -334, 92, { shadow: [PAL.red, 10], stroke: ['#111', 12], pad: 14 }),
+      mk('t_bar', 'Black SHOWS bar', 700, 70, function (c) { c.fillStyle = '#111'; c.fillRect(-350, -35, 700, 70); }, toWorld(f, 0, 143, 0)),
+      tl(f, 't_shows', '“SHOWS”', 'SHOWS', 60, F.A, PAL.paper, 'left', -326, 161),
+      tl(f, 't_voyage', '“A heal hop voyage”', 'A HEAL HOP VOYAGE', 22, F.T, PAL.paper, 'right', 336, 154),
+      mk('t_strip', 'Gold city strip', 660, 66, function (c) { torn(c, -330, -33, 660, 66, 8, 3); c.fillStyle = PAL.gold; c.fill(); }, toWorld(f, 0, 231, .02)),
+      tl(f, 't_city', 'City', d.city, cs, F.A, '#111', 'center', 0, 231, { mid: true, rot: .02 }),
+      tl(f, 't_sub', 'Venue and date', d.sub, fit(mctx, d.sub || ' ', 640, 24, F.T), F.T, '#111', 'center', 0, 288, { mid: true }),
+      tl(f, 't_hook', 'Red note', d.hook, fit(mctx, d.hook || ' ', 230, 34, F.M), F.M, PAL.red, 'center', 225, -190, { mid: true, rot: -.06 }),
+      st('t_stamp', 210, d.ep, toWorld(f, 122, 4, -.2)),
+      tp(f, 't_tape', 380 - 70, -310 + 8, .5)
+    ];
+    return L;
+  }
+  function photoLayers(f, d) {
+    var fs = fit(mctx, d.name, 380, 64, F.A);
+    return [
+      pl(f, 'p_paper', 'Photo flyer paper', 440, 560, PAL.gold, 31, 10, 0, 0, 0),
+      mk('p_photo', 'Your photo', 386, 398, function (c) {
+        var cr = cropPhoto(380, 392);
+        if ($('look').value === 'dots') halftone(c, cr, -190, -196, 380, 392, 7, '#111'); else c.drawImage(cr, -190, -196);
+        c.strokeStyle = '#111'; c.lineWidth = 6; c.strokeRect(-190, -196, 380, 392);
+      }, toWorld(f, 0, -54, 0)),
+      tl(f, 'p_name', 'Name under photo', d.name, fs, F.A, '#111', 'center', 0, 222),
+      tl(f, 'p_sub', '“Heal hop · live on the road”', 'HEAL HOP · LIVE ON THE ROAD', 23, F.T, '#111', 'center', 0, 262),
+      tp(f, 'p_tape1', -220 + 56, -280 + 8, -.6), tp(f, 'p_tape2', 220 - 56, -280 + 8, .6)
+    ];
+  }
+  function nameLayers(f, d) {
+    var fs = fit(mctx, d.name, 790, 190, F.A);
+    return [
+      pl(f, 'n_paper', 'Name card paper', 900, 380, PAL.paper, 51, 12, 0, 0, 0),
+      tl(f, 'n_head', 'Top line', 'ROAD TO 100 SHOWS · SHOW ' + d.ep + ' OF 100', 26, F.T, '#111', 'left', -400, -128),
+      tl(f, 'n_name', 'Name', d.name, fs, F.A, '#111', 'left', -402, 48),
+      mk('n_line', 'Red underline', 600, 40, function (c) { c.strokeStyle = PAL.red; c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.moveTo(-295, 10); c.quadraticCurveTo(-15, -10, 295, 6); c.stroke(); }, toWorld(f, -105, 68, 0)),
+      tl(f, 'n_role', 'Role line', d.role, fit(mctx, d.role || ' ', 790, 38, F.T), F.T, '#111', 'left', -400, 140),
+      st('n_stamp', 190, d.ep, toWorld(f, 380, 170, -.25)),
+      tp(f, 'n_tape1', -380, -184, -.5), tp(f, 'n_tape2', 380, -184, .5)
+    ];
+  }
+  function lowerLayers(x, y, s, wMain, d) {
+    var h = 92 * s, bx = x + 64 * s, rw = wMain * .86, w0 = wMain / s, w0r = rw / s;
+    var f1 = { x: bx + wMain / 2, y: y + h / 2, rot: -.012, s: s }, f2 = { x: bx + rw / 2 + 18 * s, y: y + h + 26 * s, rot: .008, s: s };
+    var nfs = fit(mctx, d.name, w0 - 120, 62, F.A), rfs = fit(mctx, d.role || ' ', w0r - 90, 26, F.T);
+    return [
+      pl(f1, 'l_paper', 'Name bar', w0, 92, PAL.gold, 41, 7, 0, 0, 0),
+      tl(f1, 'l_name', 'Name', d.name, nfs, F.A, '#111', 'left', -w0 / 2 + 84, nfs * .34),
+      pl(f2, 'l_role_paper', 'Dark role bar', w0r, 56, '#141210', 43, 6, 0, 0, 0),
+      tl(f2, 'l_role', 'Role line', d.role, rfs, F.T, PAL.paper, 'left', -w0r / 2 + 84, rfs * .34),
+      st('l_stamp', 150, d.ep, { x: x + 60 * s, y: y + h / 2 + 18 * s, rot: -.2, s: s })
+    ];
+  }
+  function flagLayer(x, y, w) { return mk('flag', 'Flag tape', w, 47, function (c) { flagTape(c, 0, 0, w, 0); }, { x: x, y: y, rot: -.012, s: 1 }); }
+  function build(type, fmt, d, tr, DW, DH) {
+    var yt = fmt === 'yt', L = [];
+    if (type === 'thumb') {
+      if (yt) { L = L.concat(titleLayers({ x: 410, y: 360, rot: -.03, s: 1 }, d), photoLayers({ x: 988, y: 345, rot: .035, s: 1 }, d)); if (!tr) L.push(flagLayer(640, 700, 1500)); }
+      else { L = L.concat(titleLayers({ x: 540, y: 520, rot: -.025, s: 1.2 }, d), photoLayers({ x: 540, y: 1400, rot: .03, s: 1.45 }, d)); if (!tr) L.push(flagLayer(540, 1868, 1300)); }
+    } else if (type === 'title') {
+      if (yt) { L = titleLayers({ x: 640, y: 355, rot: -.02, s: 1.08 }, d); if (!tr) L.push(flagLayer(640, 700, 1500)); }
+      else { L = titleLayers({ x: 540, y: 930, rot: -.02, s: 1.3 }, d); if (!tr) L.push(flagLayer(540, 1868, 1300)); }
+    } else if (type === 'name') {
+      L = nameLayers(yt ? { x: 640, y: 350, rot: -.02, s: 1 } : { x: 540, y: 960, rot: -.02, s: 1.1 }, d); if (!tr) L.push(flagLayer(DW / 2, DH - 20, DW * 1.2));
+    } else if (type === 'lower') {
+      L = yt ? lowerLayers(60, 505, 1, 700, d) : lowerLayers(40, 1390, 1.4, 900, d);
+    } else if (!tr) L.push(flagLayer(DW / 2, DH - 20, DW * 1.2));
+    L = L.filter(Boolean);
+    L.forEach(function (l, i) {
+      var o = ov[l.id] || {};
+      l.i = i; l.ex = l.x + (o.dx || 0); l.ey = l.y + (o.dy || 0); l.er = l.rot + (o.dr || 0); l.es = l.s * (o.ds || 1); l.hide = !!o.hide; l.key = i + (o.z || 0);
     });
-    var rw = wMain * .86;
-    paper(c, bx + rw / 2 + 18 * s, y + h + 26 * s, rw, 56 * s, .008, '#141210', 43, 6 * s, function (c2) {
-      c2.fillStyle = PAL.paper; c2.textAlign = 'left'; c2.textBaseline = 'alphabetic';
-      var fs = fit(c2, d.role, rw - 90 * s, 26 * s, F.T); c2.font = fs + 'px ' + F.T; c2.fillText(d.role, -rw / 2 + 84 * s, fs * .34);
-    });
-    stamp(c, x + 60 * s, y + h / 2 + 18 * s, 150 * s, -.2, d.ep);
+    return L.slice().sort(function (a, b) { return a.key - b.key || a.i - b.i; });
   }
-
+  function layerById(id) { for (var i = 0; i < layers.length; i++) if (layers[i].id === id) return layers[i]; return null; }
+  function dispScale() { return (gcv && gcv.clientWidth ? gcv.clientWidth : 500) / view.DW; }
+  function corners(l) {
+    var ds = dispScale(), hw = Math.max(l.w, 30) / 2 + 6 / ds / l.es, hh = Math.max(l.h, 30) / 2 + 6 / ds / l.es, co = Math.cos(l.er), si = Math.sin(l.er);
+    function w(lx, ly) { return { x: l.ex + l.es * (lx * co - ly * si), y: l.ey + l.es * (lx * si + ly * co) }; }
+    return { hw: hw, hh: hh, c: [w(-hw, -hh), w(hw, -hh), w(hw, hh), w(-hw, hh)], rot: { x: l.ex + Math.sin(l.er) * (l.es * hh + 42 / ds), y: l.ey - Math.cos(l.er) * (l.es * hh + 42 / ds) } };
+  }
+  function hitLayer(p) {
+    for (var i = layers.length - 1; i >= 0; i--) {
+      var l = layers[i]; if (l.hide) continue;
+      var dx = p.x - l.ex, dy = p.y - l.ey, co = Math.cos(-l.er), si = Math.sin(-l.er), lx = (dx * co - dy * si) / l.es, ly = (dx * si + dy * co) / l.es;
+      if (Math.abs(lx) <= Math.max(l.w, 30) / 2 && Math.abs(ly) <= Math.max(l.h, 30) / 2) return l;
+    }
+    return null;
+  }
+  function drawHandles(c, l) {
+    var ds = dispScale(), g = corners(l), i;
+    c.save(); c.lineJoin = 'round';
+    c.beginPath(); g.c.forEach(function (q, k) { if (k) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }); c.closePath();
+    c.lineWidth = 5 / ds; c.strokeStyle = 'rgba(0,0,0,.75)'; c.stroke(); c.lineWidth = 2.5 / ds; c.setLineDash([10 / ds, 7 / ds]); c.strokeStyle = '#fff'; c.stroke(); c.setLineDash([]);
+    var top = { x: (g.c[0].x + g.c[1].x) / 2, y: (g.c[0].y + g.c[1].y) / 2 };
+    c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(g.rot.x, g.rot.y); c.lineWidth = 2.5 / ds; c.strokeStyle = '#fff'; c.stroke();
+    var r = 9 / ds;
+    for (i = 0; i < 4; i++) { c.fillStyle = '#f4b13d'; c.strokeStyle = '#111'; c.lineWidth = 2.5 / ds; c.beginPath(); c.rect(g.c[i].x - r, g.c[i].y - r, r * 2, r * 2); c.fill(); c.stroke(); }
+    c.beginPath(); c.arc(g.rot.x, g.rot.y, r * 1.15, 0, Math.PI * 2); c.fillStyle = '#b3231b'; c.fill(); c.stroke();
+    c.restore();
+  }
+  function wallFor(DW, DH, S, clear) {
+    var key = [DW, DH, S, clear].join('/');
+    if (wallCache && wallCache.key === key) return wallCache.cv;
+    var cv = document.createElement('canvas'); cv.width = DW * S; cv.height = DH * S; var c = cv.getContext('2d'); c.setTransform(S, 0, 0, S, 0, 0); wall(c, DW, DH, clear);
+    wallCache = { key: key, cv: cv }; return cv;
+  }
   /* ---------- scene ---------- */
   function render(forExport) {
     var type = $('type').value, fmt = $('fmt').value, yt = fmt === 'yt', tr = $('trans').checked;
     var DW = yt ? 1280 : 1080, DH = yt ? 720 : 1920, S = (yt && type !== 'thumb') ? 1.5 : 1;
     if (gcv.width !== DW * S || gcv.height !== DH * S) { gcv.width = DW * S; gcv.height = DH * S; }
+    view = { DW: DW, DH: DH, S: S };
     gcv.classList.toggle('checker', tr);
     var c = gcv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, gcv.width, gcv.height); c.setTransform(S, 0, 0, S, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, gcv.width, gcv.height);
     var ep = String($('ep').value || '').replace(/[^0-9]/g, '').slice(0, 3) || '1';
     var d = {
-      ep: ep,
-      city: ($('city').value || 'YOUR CITY').toUpperCase(),
+      ep: ep, city: ($('city').value || 'YOUR CITY').toUpperCase(),
       sub: [$('venue').value, $('date').value].filter(Boolean).join('  ·  ').toUpperCase(),
-      hook: $('hook').value.trim(),
-      name: ($('name').value || 'NICÓLAS SOUL').toUpperCase(),
-      role: $('role').value || ''
+      hook: $('hook').value.trim(), name: ($('name').value || 'NICÓLAS SOUL').toUpperCase(), role: $('role').value || ''
     };
     var clear = (type === 'title' || type === 'name' || type === 'bg');
-    if (!tr) wall(c, DW, DH, clear);
-
-    if (type === 'thumb') {
-      if (yt) {
-        titleFlyer(c, 410, 360, 1, -.03, d);
-        photoFlyer(c, 988, 345, 1, .035, d);
-        stamp(c, 768, 128, 235, -.22, ep);
-        if (!tr) flagTape(c, 640, 700, 1500, -.012);
-      } else {
-        titleFlyer(c, 540, 520, 1.2, -.025, d);
-        photoFlyer(c, 540, 1400, 1.45, .03, d);
-        stamp(c, 900, 930, 300, -.2, ep);
-        if (!tr) flagTape(c, 540, 1868, 1300, -.012);
-      }
-    } else if (type === 'title') {
-      if (yt) { titleFlyer(c, 640, 355, 1.08, -.02, d); stamp(c, 1040, 150, 250, -.2, ep); if (!tr) flagTape(c, 640, 700, 1500, -.012); }
-      else { titleFlyer(c, 540, 930, 1.3, -.02, d); stamp(c, 900, 520, 320, -.2, ep); if (!tr) flagTape(c, 540, 1868, 1300, -.012); }
-    } else if (type === 'name') {
-      if (yt) nameCard(c, 640, 350, 1, d); else nameCard(c, 540, 960, 1.1, d);
-      if (!tr) flagTape(c, DW / 2, DH - 20, DW * 1.2, -.012);
-    } else if (type === 'lower') {
-      if (yt) lowerThird(c, 60, 505, 1, 700, d); else lowerThird(c, 40, 1390, 1.4, 900, d);
-    } else if (!tr) {
-      flagTape(c, DW / 2, DH - 20, DW * 1.2, -.012);
-    }
+    if (!tr) c.drawImage(wallFor(DW, DH, S, clear), 0, 0);
+    layers = build(type, fmt, d, tr, DW, DH);
+    if (sel && !layerById(sel)) sel = null;
+    c.setTransform(S, 0, 0, S, 0, 0);
+    layers.forEach(function (l) {
+      if (l.hide) return;
+      c.save(); c.translate(l.ex, l.ey); c.rotate(l.er); c.scale(l.es, l.es); l.draw(c); c.restore();
+    });
+    if (!forExport && sel) drawHandles(c, layerById(sel));
     c.setTransform(1, 0, 0, 1, 0, 0);
-
     if (!yt && !forExport && $('guide').checked) {
       var gtop = (DH - 1440) / 2;
       c.save(); c.setLineDash([14, 10]); c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeRect(2, gtop, DW - 4, 1440);
       c.setLineDash([]); c.fillStyle = 'rgba(255,255,255,.95)'; c.font = '28px ' + F.T; c.textAlign = 'left'; c.fillText('GRID CROP (APPROX.)', 24, gtop + 1440 - 20); c.restore();
     }
   }
+
   function syncDummy() {}
   function texts() {
     var ep = $('ep').value || '1', city = $('city').value.trim(), venue = $('venue').value.trim(), date = $('date').value.trim(), hook = $('hook').value.trim();
@@ -271,7 +343,48 @@ const GM = (() => {
       "@font-face{font-family:'Special Elite';font-display:swap;src:url(/fonts/special-elite-latin-400-normal.woff2) format('woff2')}";
     document.head.appendChild(st);
   }
-  function redraw() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; if (!gcv || !gcv.isConnected) return; render(false); texts(); }); }
+  function redraw() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; if (!gcv || !gcv.isConnected) return; render(false); texts(); refreshPick(); }); }
+  function key() { return $('type').value + ':' + $('fmt').value; }
+  function loadKey() {
+    var k = key(); if (k === curKey) return; curKey = k;
+    ov = saved[k] ? JSON.parse(JSON.stringify(saved[k])) : {}; sel = null; undo = []; syncPhotoSliders(); syncTouch();
+  }
+  function syncPhotoSliders() { var p = photoSet(); $('pz').value = p.z; $('px').value = p.x; $('py').value = p.y; }
+  function syncTouch() { gcv.style.touchAction = sel ? 'none' : 'pan-y'; $('tools').hidden = !sel; $('done').hidden = !sel; }
+  function pushUndo() { undo.push(JSON.stringify(ov)); if (undo.length > 40) undo.shift(); }
+  function setOv(id, fn) { var o = ov[id] || (ov[id] = {}); fn(o); redraw(); }
+  function select(id) { sel = id; syncTouch(); redraw(); }
+  var pickSig = '';
+  function refreshPick() {
+    var sig = layers.map(l => l.id + (l.hide ? 'h' : '')).join('|') + '|' + sel; if (sig === pickSig) return; pickSig = sig;
+    var pk = $('pick'); pk.innerHTML = '<option value="">Tap a piece on the picture, or choose one here</option>' + layers.slice().reverse().map(l => `<option value="${esc(l.id)}"${l.id === sel ? ' selected' : ''}>${esc(l.label)}${l.hide ? ' (hidden)' : ''}</option>`).join('');
+    var l = sel && layerById(sel); $('hide').textContent = l && l.hide ? 'Show it' : 'Hide it';
+  }
+  function pointer(e) { var r = gcv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * view.DW, y: (e.clientY - r.top) / r.height * view.DH }; }
+  function onDown(e) {
+    var p = pointer(e), ds = dispScale(), l = sel && layerById(sel), mode = null, i;
+    if (l) {
+      var g = corners(l);
+      if (Math.hypot(p.x - g.rot.x, p.y - g.rot.y) < 26 / ds) mode = 'rot';
+      else for (i = 0; i < 4; i++) if (Math.hypot(p.x - g.c[i].x, p.y - g.c[i].y) < 22 / ds) mode = 'scale';
+    }
+    if (!mode) { var h = hitLayer(p); if (!h) { if (sel) { sel = null; syncTouch(); redraw(); } return; } if (h.id !== sel) { sel = h.id; syncTouch(); } l = h; mode = 'move'; }
+    e.preventDefault(); try { gcv.setPointerCapture(e.pointerId); } catch (x) {}
+    var o = ov[l.id] || {};
+    drag = { mode: mode, id: l.id, p0: p, cx: l.ex, cy: l.ey, dx: o.dx || 0, dy: o.dy || 0, ds: o.ds || 1, dr: o.dr || 0, d0: Math.hypot(p.x - l.ex, p.y - l.ey) || 1, a0: Math.atan2(p.y - l.ey, p.x - l.ex), moved: false };
+    redraw();
+  }
+  function onMove(e) {
+    if (!drag) return; var p = pointer(e);
+    if (!drag.moved) { if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) < 3 / dispScale()) return; drag.moved = true; pushUndo(); }
+    setOv(drag.id, function (o) {
+      if (drag.mode === 'move') { o.dx = drag.dx + p.x - drag.p0.x; o.dy = drag.dy + p.y - drag.p0.y; }
+      else if (drag.mode === 'scale') o.ds = Math.min(8, Math.max(.1, drag.ds * Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.d0));
+      else o.dr = drag.dr + (Math.atan2(p.y - drag.cy, p.x - drag.cx) - drag.a0);
+    });
+  }
+  function onUp() { drag = null; }
+  function tool(fn) { if (!sel) return; pushUndo(); setOv(sel, fn); }
   function loadPhoto(src) { const im = new Image(); im.onload = () => { photoImg = im; redraw(); }; im.onerror = () => { photoImg = null; redraw(); }; im.src = src; }
   function copyText(text, msg) {
     const t = $('toast'); const done = ok => { t.textContent = ok ? msg : 'Select the text and copy it by hand.'; };
@@ -279,9 +392,24 @@ const GM = (() => {
   }
   function syncControls() { $('guideWrap').hidden = $('fmt').value !== 'reel'; $('lookWrap').hidden = $('type').value !== 'thumb'; }
   function wire() {
-    gcv = $('cv'); addFonts();
+    gcv = $('cv'); addFonts(); curKey = ''; ov = {}; sel = null; undo = []; pickSig = '';
     ['ep', 'city', 'venue', 'date', 'hook', 'name', 'role'].forEach(id => $(id).addEventListener('input', redraw));
-    ['type', 'fmt', 'trans', 'guide', 'look'].forEach(id => $(id).addEventListener('change', () => { if (id === 'type') $('trans').checked = ($('type').value === 'lower'); syncControls(); redraw(); }));
+    ['type', 'fmt', 'trans', 'guide', 'look'].forEach(id => $(id).addEventListener('change', () => { if (id === 'type') $('trans').checked = ($('type').value === 'lower'); if (id === 'type' || id === 'fmt') loadKey(); syncControls(); redraw(); }));
+    gcv.addEventListener('pointerdown', onDown); gcv.addEventListener('pointermove', onMove); gcv.addEventListener('pointerup', onUp); gcv.addEventListener('pointercancel', onUp);
+    $('pick').addEventListener('change', () => select($('pick').value || null));
+    $('done').addEventListener('click', () => { sel = null; syncTouch(); redraw(); });
+    document.querySelectorAll('[data-gm-nudge]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.gmNudge.split(',').map(Number); tool(o => { o.dx = (o.dx || 0) + v[0]; o.dy = (o.dy || 0) + v[1]; }); }));
+    document.querySelectorAll('[data-gm-size]').forEach(b => b.addEventListener('click', () => tool(o => { o.ds = Math.min(8, Math.max(.1, (o.ds || 1) * Number(b.dataset.gmSize))); })));
+    document.querySelectorAll('[data-gm-turn]').forEach(b => b.addEventListener('click', () => tool(o => { o.dr = (o.dr || 0) + Number(b.dataset.gmTurn) * Math.PI / 180; })));
+    $('fwd').addEventListener('click', () => tool(o => { o.z = (o.z || 0) + 1.5; }));
+    $('back').addEventListener('click', () => tool(o => { o.z = (o.z || 0) - 1.5; }));
+    $('hide').addEventListener('click', () => tool(o => { o.hide = !o.hide; }));
+    $('resetone').addEventListener('click', () => { if (!sel) return; pushUndo(); delete ov[sel]; redraw(); });
+    $('undo').addEventListener('click', () => { if (!undo.length) { $('note').textContent = 'Nothing to undo.'; return; } ov = JSON.parse(undo.pop()); syncPhotoSliders(); redraw(); });
+    $('resetall').addEventListener('click', () => { pushUndo(); ov = saved[key()] ? JSON.parse(JSON.stringify(saved[key()])) : {}; sel = null; syncPhotoSliders(); syncTouch(); redraw(); $('note').textContent = saved[key()] ? 'Back to your saved layout.' : 'Back to the original template.'; });
+    $('savedef').addEventListener('click', () => { saved[key()] = JSON.parse(JSON.stringify(ov)); $('note').textContent = storeSaved(saved) ? 'Saved. This layout is now the starting point for this kind and size on this device.' : 'This browser would not save it (private window?).'; });
+    $('forget').addEventListener('click', () => { delete saved[key()]; storeSaved(saved); pushUndo(); ov = {}; sel = null; syncPhotoSliders(); syncTouch(); redraw(); $('note').textContent = 'Forgot the saved layout. This is the original template again.'; });
+    ['pz', 'px', 'py'].forEach(id => $(id).addEventListener('input', () => { ov._photo = { z: Number($('pz').value), x: Number($('px').value), y: Number($('py').value) }; redraw(); }));
     $('site').addEventListener('change', () => { if ($('site').value) loadPhoto($('site').value); });
     $('photo').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -301,7 +429,7 @@ const GM = (() => {
       render(false);
     });
     document.querySelectorAll('[data-gm-copy]').forEach(b => b.addEventListener('click', () => copyText($(b.getAttribute('data-gm-copy')).value, 'Copied')));
-    syncControls(); loadPhoto($('site').value); render(false); texts();
+    loadKey(); syncControls(); loadPhoto($('site').value); render(false); texts(); refreshPick();
     if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Anton'), document.fonts.load('20px "Special Elite"'), document.fonts.load('30px "Permanent Marker"')]).then(redraw, () => {});
   }
   return { wire, COLORS };
@@ -327,6 +455,17 @@ function renderGraphicsMaker() {
       <label class="gmchk" id="gm_guideWrap" hidden><input type="checkbox" id="gm_guide"> Show the Instagram grid crop guide (not saved)</label>
     </div>
     <div class="gmprev"><canvas id="gm_cv" aria-label="Preview of the graphic"></canvas>
+      <p class="cs gmhelp">Tap any piece on the picture to select it. Drag to move, drag a gold corner to resize, drag the red dot to turn it. While something is selected the picture holds still for your finger, so tap Done to scroll past it again.</p>
+      <label class="sf">Piece<select class="field" id="gm_pick"></select></label>
+      <div id="gm_tools" class="gmtools" hidden>
+        <div class="gmrow"><span>Move</span><button type="button" class="pill soft" data-gm-nudge="-10,0" aria-label="Left">◀</button><button type="button" class="pill soft" data-gm-nudge="0,-10" aria-label="Up">▲</button><button type="button" class="pill soft" data-gm-nudge="0,10" aria-label="Down">▼</button><button type="button" class="pill soft" data-gm-nudge="10,0" aria-label="Right">▶</button></div>
+        <div class="gmrow"><span>Size</span><button type="button" class="pill soft" data-gm-size="0.9">Smaller</button><button type="button" class="pill soft" data-gm-size="1.1">Bigger</button><span>Turn</span><button type="button" class="pill soft" data-gm-turn="-3" aria-label="Turn left">⟲</button><button type="button" class="pill soft" data-gm-turn="3" aria-label="Turn right">⟳</button></div>
+        <div class="gmrow"><button type="button" class="pill soft" id="gm_fwd">Bring forward</button><button type="button" class="pill soft" id="gm_back">Send back</button><button type="button" class="pill soft" id="gm_hide">Hide it</button><button type="button" class="pill soft" id="gm_resetone">Reset piece</button></div>
+      </div>
+      <div class="gmrow"><button type="button" class="pill soft" id="gm_done" hidden>Done</button><button type="button" class="pill soft" id="gm_undo">Undo</button><button type="button" class="pill soft" id="gm_resetall">Reset layout</button></div>
+      <div class="gmrow"><button type="button" class="pill soft" id="gm_savedef">Save my layout as the default</button><button type="button" class="pill soft" id="gm_forget">Forget my saved layout</button></div>
+      <p class="cs gmhelp">Photo (when the template has one): zoom and position inside the frame.</p>
+      <div class="gmsl"><label>Zoom<input type="range" id="gm_pz" min="1" max="3" step="0.05" value="1"></label><label>Left / right<input type="range" id="gm_px" min="-1" max="1" step="0.05" value="0"></label><label>Up / down<input type="range" id="gm_py" min="-1" max="1" step="0.05" value="-0.3"></label></div>
       <div class="save"><button type="button" class="pill main" id="gm_make">${I.dl}Download the image</button><span class="st" id="gm_note" role="status" aria-live="polite"></span></div></div></div>
     <h2 class="vsub">Title and description</h2>
     <label class="sf">YouTube title<textarea class="field" id="gm_ttl" rows="2" readonly></textarea></label>
