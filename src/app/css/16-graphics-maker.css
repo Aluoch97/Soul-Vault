@@ -21,3 +21,39 @@
 .gmpg .gmsel { margin: 8px 0; }
 .gmpg .gmcolrow { display: flex; gap: 8px; align-items: center; }
 .gmpg input[type=color] { width: 48px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+/* cleaner controls (Dec 17) */
+.gmpg .gmcard { background: var(--card, #1b1b1d); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 10px 0; display: grid; gap: 12px; }
+.gmpg .gmhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gmpg .gmhead b { font-size: 15px; }
+.gmpg .gmlink { background: none; border: 0; color: var(--accent, #f4b13d); font: inherit; font-size: 13px; padding: 6px 4px; cursor: pointer; }
+.gmpg .gmgrp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gmpg .gmgrp > span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim, #999); min-width: 40px; }
+.gmpg .gmseg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.gmpg .gmseg button { background: transparent; border: 0; color: inherit; font: inherit; font-size: 15px; min-width: 44px; min-height: 40px; padding: 0 12px; cursor: pointer; }
+.gmpg .gmseg button + button { border-left: 1px solid var(--line); }
+.gmpg .gmseg button:active { background: rgba(255,255,255,.1); }
+.gmpg .gmseg.wide button { font-size: 14px; }
+.gmpg .gmbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.gmpg .gmib { background: transparent; border: 1px solid var(--line); border-radius: 10px; color: inherit; font: inherit; font-size: 14px; min-height: 38px; padding: 0 14px; cursor: pointer; }
+.gmpg .gmmore { position: relative; }
+.gmpg .gmmore summary, .gmpg .gmphoto summary { list-style: none; cursor: pointer; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; min-height: 38px; padding: 0 14px; display: inline-flex; align-items: center; }
+.gmpg .gmphoto { margin: 8px 0; }
+.gmpg .gmphoto summary { display: flex; }
+.gmpg .gmphoto .gmsl { margin-top: 10px; }
+.gmpg .gmmenu { margin-top: 6px; display: grid; background: var(--card, #1b1b1d); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 220px; }
+.gmpg .gmmenu button { background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-align: left; padding: 12px 14px; cursor: pointer; }
+.gmpg .gmmenu button + button { border-top: 1px solid var(--line); }
+.gmpg .gmsel { margin: 0; }
+/* page layout (Dec 17): preview first on a phone, controls in cards */
+.gmpg .gmbox { background: var(--card, #1b1b1d); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.gmpg .gmbox h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim, #999); font-weight: 600; }
+.gmpg .gmbox .sf { margin: 0; }
+.gmpg .gmbox .sf2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gmpg .gmbox .sf2 .sf { min-width: 0; }
+.gmpg .gmprev .save { margin: 10px 0 0; }
+.gmpg .gmprev .save .pill { width: 100%; justify-content: center; }
+.gmpg .gmfold { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+.gmpg .gmfold > summary { cursor: pointer; min-height: 46px; display: flex; align-items: center; font-size: 15px; list-style: none; }
+.gmpg .gmfold[open] { padding-bottom: 12px; }
+.gmpg .gmfold .sf { margin-top: 8px; }
+@media (max-width: 699px) { .gmpg .gmprev { order: -1; } }

@@ -1384,6 +1384,7 @@ await step('Settings > Graphics maker: opens from Settings, draws the flyer on a
   await page.selectOption('#gm_type', 'thumb'); await page.selectOption('#gm_fmt', 'yt'); await page.waitForTimeout(200);
   await page.evaluate(() => localStorage.removeItem('sv_gm_layout_v1'));
   assert.ok(await page.evaluate(() => document.querySelectorAll('#gm_pick option').length > 12), 'every piece is listed');
+  await page.evaluate(() => document.querySelectorAll('.gmpg details').forEach(d => { d.open = true; }));
   await page.selectOption('#gm_pick', 't_100'); assert.equal(await page.evaluate(() => document.querySelector('#gm_tools').hidden), false);
   await page.click('[data-gm-nudge="10,0"]'); await page.click('[data-gm-nudge="10,0"]'); await page.click('[data-gm-size="1.1"]'); await page.click('#gm_savedef');
   const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt'].t_100);
