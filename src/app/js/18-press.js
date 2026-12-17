@@ -15,12 +15,12 @@ function pressCard(p) {
       <div class="pfoot"><span class="pico" aria-hidden="true">${esc(p.site.charAt(0))}</span><span class="psrc">Read the story</span>${I.chev}</div></div></a>`;
 }
 function pressKitHtml() {
-  const paras = String(SITE.bio || '').split(/\n\s*\n/).filter(Boolean), photos = (SITE.photos || []).slice(0, 6);
+  const paras = String(SITE.bio || '').split(/\n\s*\n/).filter(Boolean), photos = SITE.photos || [];
   return `<div class="pkit">
     <section class="pksec" aria-label="Bio"><h3 class="pkh">Bio</h3><div class="pkbio"><p>${esc(paras[0] || '')}</p>${paras.length > 1 ? `<details><summary>Read the full bio</summary>${paras.slice(1).map(x => `<p>${esc(x)}</p>`).join('')}</details>` : ''}</div>
       <div class="pkacts"><button type="button" class="pill soft" data-press-copy="bio">Copy bio</button></div></section>
     ${photos.length ? `<section class="pksec" aria-label="Photos"><h3 class="pkh">Photos</h3><div class="pkphotos" role="list">${photos.map((n, i) => `<a role="listitem" class="pkphoto" href="/photos/${esc(n)}.jpg" download="nicolas-soul-${esc(n)}.jpg" aria-label="Download press photo ${i + 1}"><img src="/photos/${esc(n)}.jpg" alt="Press photo ${i + 1}" loading="lazy"><span>${I.dl}</span></a>`).join('')}</div>
-      <p class="cs pkfoot">Tap a photo to download it (about 1400 px wide: good for web and social). <a href="#" data-nav="lore">See all photos</a></p></section>` : ''}
+      <p class="cs pkfoot">Tap a photo to download it (about 1400 px wide: good for web and social).</p></section>` : ''}
     <section class="pksec" aria-label="Contact"><h3 class="pkh">Contact</h3><p class="pkmail">${esc(SITE.booking)}</p>
       <div class="pkacts"><a class="pill main" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Press / booking: Nicólas Soul')}">${I.mail}Email booking</a><button type="button" class="pill soft" data-press-copy="email">Copy email</button></div></section>
     <section class="pksec" aria-label="Find Soul online"><h3 class="pkh">Find Soul</h3><div class="pklinks">${(SITE.links || []).map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener noreferrer">${esc(l[0])}</a>`).join('')}</div></section></div>`;

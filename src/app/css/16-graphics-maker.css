@@ -1,0 +1,12 @@
+/* Settings > Graphics maker (js/18-graphics-maker.js) */
+.gmpg .gmgrid { display: grid; gap: 16px; margin: 14px 0 6px; }
+.gmpg .gmctl { display: grid; gap: 10px; }
+.gmpg .gmprev canvas { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); background: #24211e; }
+.gmpg .gmprev canvas.checker { background: repeating-conic-gradient(#555 0 25%, #888 0 50%) 0 / 24px 24px; }
+.gmpg .gmchk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.gmpg textarea.field { font: inherit; resize: vertical; }
+.gmpg .gmsw { display: flex; flex-wrap: wrap; gap: 10px; }
+.gmpg .gmsw1 { display: grid; grid-template-columns: 28px auto; gap: 2px 8px; align-items: center; font-size: 13px; }
+.gmpg .gmsw1 i { grid-row: span 2; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); }
+.gmpg .gmsw1 code { color: var(--dim, #999); font-size: 12px; }
+@media (min-width: 700px) { .gmpg .gmgrid { grid-template-columns: 280px 1fr; align-items: start; } .gmpg .gmprev { position: sticky; top: 12px; } }
