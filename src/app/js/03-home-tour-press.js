@@ -6,7 +6,7 @@ const SITE = {
      + "Follow his #ROADTO100SHOWS journey as he performs his way to his highest self.",
   booking: 'support@nrnszn.com',
   support: 'https://www.nrnszn.com/support',
-  photos: ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11'],   // Lore photo wall: public/photos/<name>.jpg
+  photos: ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17'],   // Lore photo wall: public/photos/<name>.jpg
   // Home "Latest": the single and project come from the Vault (newest release already out); these two are YouTube videos [id, title].
   feature: ['JcCS7z57lmc', 'Dorian Robinson - SEARCHIN (feat. Nicólas Soul & Dylan Hammock)'],
   video: ['ygF-rGp0ZYU', 'Nicólas Soul - SAIL AWAY! (feat. Aziza Latrece)'],

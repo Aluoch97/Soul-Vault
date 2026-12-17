@@ -1270,7 +1270,7 @@ await step('Press tab: two tabs, Coverage (search, years, equal cards) and Press
   await noSideways('press coverage');
   await page.click('[data-pstab="kit"]'); await page.waitForSelector('#pressKit .pkphoto', { state: 'visible', timeout: 4000 });
   const r = await page.evaluate(() => ({ covHidden: document.querySelector('#pressCoverage').hidden, photos: [...document.querySelectorAll('.pkphoto')].map((a) => [a.getAttribute('href'), a.hasAttribute('download')]), mail: document.querySelector('.pksec .pkacts a').getAttribute('href'), mailText: document.querySelector('.pkmail').textContent, links: document.querySelectorAll('.pklinks a').length, expectLinks: SITE.links.length, secs: [...document.querySelectorAll('.pkh')].map((e) => e.textContent), bio: document.querySelector('.pkbio p').textContent.slice(0, 20), more: !!document.querySelector('.pkbio details') }));
-  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos', 'Contact', 'Find Soul']); assert.equal(r.photos.length, 6); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
+  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos', 'Contact', 'Find Soul']); assert.equal(r.photos.length, await page.evaluate(() => SITE.photos.length)); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
   assert.match(r.mail, /^mailto:.+\?subject=/); assert.equal(r.mailText, await page.evaluate(() => SITE.booking)); assert.equal(r.links, r.expectLinks); assert.equal(r.bio, 'Nicólas Soul is a he'); assert.equal(r.more, true);
   await page.click('[data-press-copy="bio"]'); await page.click('[data-press-copy="email"]');
   assert.deepEqual(await page.evaluate(() => [window.__copied[0] === SITE.bio.trim(), window.__copied[1] === SITE.booking]), [true, true], 'Copy bio and Copy email put the right text on the clipboard');
@@ -1368,6 +1368,21 @@ await step('Going back from a project returns to the same spot on the Discograph
   assert.ok(Math.abs(after.x - before.x) <= 3 && after.visible, 'back to where the shelf was, with the project in view: ' + JSON.stringify([before, after, mem]));
   await page.evaluate(() => { renderLibrary(); });   // a fresh visit to the tab starts at the beginning again
   assert.equal(await page.evaluate(() => document.querySelector('#libBody .ctrack').scrollLeft), 0, 'a new visit starts at the first project');
+});
+await step('Settings > Graphics maker: opens from Settings, draws the flyer on a canvas for each kind and size, the photo list uses the site photos, and a file is offered to download', async () => {
+  await page.evaluate(() => { renderVault(); }); await page.waitForSelector('[data-nav="graphics"]'); await page.click('[data-nav="graphics"]');
+  await page.waitForSelector('#gm_cv'); await page.waitForTimeout(500);
+  const sizes = [];
+  for (const [t, f] of [['thumb', 'yt'], ['thumb', 'reel'], ['title', 'yt'], ['name', 'reel'], ['lower', 'yt'], ['bg', 'yt']]) {
+    await page.selectOption('#gm_type', t); await page.selectOption('#gm_fmt', f); await page.waitForTimeout(150);
+    sizes.push(await page.evaluate(() => { const c = document.querySelector('#gm_cv'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let on = 0; for (let i = 3; i < d.length; i += 4000) if (d[i]) on++; return [c.width, c.height, on > 10]; }));
+  }
+  assert.deepEqual(sizes.map((x) => x.slice(0, 2).join('x')), ['1280x720', '1080x1920', '1920x1080', '1080x1920', '1920x1080', '1920x1080']);
+  assert.ok(sizes.every((x) => x[2]), 'every graphic draws something');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#gm_site option').length), await page.evaluate(() => SITE.photos.length));
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#gm_make')]);
+  assert.match(dl.suggestedFilename(), /^road-to-100-bg-yt-1\.jpg$/);
+  await noSideways('graphics maker');
 });
 await step('Milestones: add in Settings (suggestions, date, story, voice note), shown on Lore oldest first with the voice note playable; fans see them but have no edit button; all text is escaped', async () => {
   await page.evaluate(() => { renderVault(); }); await page.waitForSelector('[data-nav="milestones"]'); await page.click('[data-nav="milestones"]');
