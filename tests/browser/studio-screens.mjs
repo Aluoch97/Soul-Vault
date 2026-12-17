@@ -1395,6 +1395,16 @@ await step('Settings > Graphics maker: opens from Settings, draws the flyer on a
   await page.mouse.move(bb.x + 986 / 1280 * bb.width, bb.y + 291 / 720 * bb.height); await page.mouse.down(); await page.mouse.move(bb.x + 900 / 1280 * bb.width, bb.y + 300 / 720 * bb.height, { steps: 4 }); await page.mouse.up();
   await page.click('#gm_undo'); await page.click('#gm_savedef');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt'].p_photo), undefined, 'Undo takes the drag back');
+  // letter spacing, width stretch, match width and text colour
+  await page.selectOption('#gm_pick', 't_100'); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-gm-textonly]')].every((e) => !e.hidden)), true, 'text pieces show spacing and colour');
+  await page.fill('#gm_ls', '20'); await page.dispatchEvent('#gm_ls', 'input'); await page.fill('#gm_col', '#b3231b'); await page.dispatchEvent('#gm_col', 'input');
+  await page.selectOption('#gm_match', 't_road'); await page.waitForTimeout(150);
+  await page.click('#gm_savedef');
+  const t100 = await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt'].t_100);
+  assert.equal(t100.ls, 20); assert.equal(t100.col, '#b3231b'); assert.ok(t100.sx > 0.3 && t100.sx < 3 && t100.sx !== 1, 'match width set a stretch');
+  await page.selectOption('#gm_pick', 't_paper'); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-gm-textonly]')].every((e) => e.hidden)), true, 'paper pieces have no spacing or text colour');
   await page.selectOption('#gm_type', 'title'); await page.selectOption('#gm_type', 'thumb');
   await page.selectOption('#gm_pick', 't_100'); await page.click('#gm_done'); await page.click('#gm_resetall');
   await page.click('#gm_forget'); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt']), undefined);

@@ -147,15 +147,23 @@ const GM = (() => {
   function tl(f, id, label, text, size, fam, fill, align, ax, ay, o) {
     if (!text || !String(text).trim()) return null;
     o = o || {}; mctx.font = size + 'px ' + fam;
-    var m = mctx.measureText(text), w = m.width, asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent, pad = o.pad || 0;
+    var o1 = ov[id] || {}, ls = o1.ls || 0, col = o1.col || fill, chars = Array.from(text);
+    var widths = ls ? chars.map(function (ch) { return mctx.measureText(ch).width; }) : null;
+    var m = mctx.measureText(text), w = ls ? widths.reduce(function (a, b) { return a + b; }, 0) + ls * (chars.length - 1) : m.width;
+    var asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent, pad = o.pad || 0;
     var cx = align === 'left' ? ax + w / 2 : align === 'right' ? ax - w / 2 : ax, cy = o.mid ? ay : ay + (desc - asc) / 2;
-    return mk(id, label, w + pad * 2, asc + desc + pad * 2, function (c) {
+    function put(c, x, y, stroke) {
+      if (!ls) { if (stroke) c.strokeText(text, x, y); else c.fillText(text, x, y); return; }
+      chars.forEach(function (ch, i) { if (stroke) c.strokeText(ch, x, y); else c.fillText(ch, x, y); x += widths[i] + ls; });
+    }
+    var L = mk(id, label, w + pad * 2, asc + desc + pad * 2, function (c) {
       c.font = size + 'px ' + fam; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       var x = -w / 2, y = (asc - desc) / 2;
-      if (o.shadow) { c.fillStyle = o.shadow[0]; c.fillText(text, x + o.shadow[1], y + o.shadow[1]); }
-      if (o.stroke) { c.lineJoin = 'round'; c.lineWidth = o.stroke[1]; c.strokeStyle = o.stroke[0]; c.strokeText(text, x, y); }
-      c.fillStyle = fill; c.fillText(text, x, y);
+      if (o.shadow) { c.fillStyle = o.shadow[0]; put(c, x + o.shadow[1], y + o.shadow[1]); }
+      if (o.stroke) { c.lineJoin = 'round'; c.lineWidth = o.stroke[1]; c.strokeStyle = o.stroke[0]; put(c, x, y, true); }
+      c.fillStyle = col; put(c, x, y);
     }, toWorld(f, cx, cy, o.rot));
+    L.isText = true; L.fill = col; L.pad = pad; return L;
   }
   function pl(f, id, label, w, h, color, seed, jag, ax, ay, rot) {
     return mk(id, label, w, h, function (c) { paper(c, 0, 0, w, h, 0, color, seed, jag, null, null); }, toWorld(f, ax, ay, rot));
@@ -249,14 +257,14 @@ const GM = (() => {
     L = L.filter(Boolean);
     L.forEach(function (l, i) {
       var o = ov[l.id] || {};
-      l.i = i; l.ex = l.x + (o.dx || 0); l.ey = l.y + (o.dy || 0); l.er = l.rot + (o.dr || 0); l.es = l.s * (o.ds || 1); l.hide = !!o.hide; l.key = i + (o.z || 0);
+      l.i = i; l.ex = l.x + (o.dx || 0); l.ey = l.y + (o.dy || 0); l.er = l.rot + (o.dr || 0); l.es = l.s * (o.ds || 1); l.sx = o.sx || 1; l.hide = !!o.hide; l.key = i + (o.z || 0);
     });
     return L.slice().sort(function (a, b) { return a.key - b.key || a.i - b.i; });
   }
   function layerById(id) { for (var i = 0; i < layers.length; i++) if (layers[i].id === id) return layers[i]; return null; }
   function dispScale() { return (gcv && gcv.clientWidth ? gcv.clientWidth : 500) / view.DW; }
   function corners(l) {
-    var ds = dispScale(), hw = Math.max(l.w, 30) / 2 + 6 / ds / l.es, hh = Math.max(l.h, 30) / 2 + 6 / ds / l.es, co = Math.cos(l.er), si = Math.sin(l.er);
+    var ds = dispScale(), hw = Math.max(l.w * l.sx, 30) / 2 + 6 / ds / l.es, hh = Math.max(l.h, 30) / 2 + 6 / ds / l.es, co = Math.cos(l.er), si = Math.sin(l.er);
     function w(lx, ly) { return { x: l.ex + l.es * (lx * co - ly * si), y: l.ey + l.es * (lx * si + ly * co) }; }
     return { hw: hw, hh: hh, c: [w(-hw, -hh), w(hw, -hh), w(hw, hh), w(-hw, hh)], rot: { x: l.ex + Math.sin(l.er) * (l.es * hh + 42 / ds), y: l.ey - Math.cos(l.er) * (l.es * hh + 42 / ds) } };
   }
@@ -264,7 +272,7 @@ const GM = (() => {
     for (var i = layers.length - 1; i >= 0; i--) {
       var l = layers[i]; if (l.hide) continue;
       var dx = p.x - l.ex, dy = p.y - l.ey, co = Math.cos(-l.er), si = Math.sin(-l.er), lx = (dx * co - dy * si) / l.es, ly = (dx * si + dy * co) / l.es;
-      if (Math.abs(lx) <= Math.max(l.w, 30) / 2 && Math.abs(ly) <= Math.max(l.h, 30) / 2) return l;
+      if (Math.abs(lx) <= Math.max(l.w * l.sx, 30) / 2 && Math.abs(ly) <= Math.max(l.h, 30) / 2) return l;
     }
     return null;
   }
@@ -308,7 +316,7 @@ const GM = (() => {
     c.setTransform(S, 0, 0, S, 0, 0);
     layers.forEach(function (l) {
       if (l.hide) return;
-      c.save(); c.translate(l.ex, l.ey); c.rotate(l.er); c.scale(l.es, l.es); l.draw(c); c.restore();
+      c.save(); c.translate(l.ex, l.ey); c.rotate(l.er); c.scale(l.es * l.sx, l.es); l.draw(c); c.restore();
     });
     if (!forExport && sel) drawHandles(c, layerById(sel));
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -351,9 +359,16 @@ const GM = (() => {
   }
   function syncPhotoSliders() { var p = photoSet(); $('pz').value = p.z; $('px').value = p.x; $('py').value = p.y; }
   function syncTouch() { gcv.style.touchAction = sel ? 'none' : 'pan-y'; $('tools').hidden = !sel; $('done').hidden = !sel; }
+  function hex6(c) { c = String(c || '#111111'); if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return /^#[0-9a-f]{6}$/i.test(c) ? c : '#111111'; }
+  function syncToolValues() {
+    var l = sel && layerById(sel); if (!l) return; var o = ov[sel] || {};
+    $('sx').value = o.sx || 1; $('ls').value = o.ls || 0; $('col').value = hex6(l.fill);
+    document.querySelectorAll('[data-gm-textonly]').forEach(function (e) { e.hidden = !l.isText; });
+    $('match').innerHTML = '<option value="">Choose a piece…</option>' + layers.filter(function (x) { return x.id !== sel; }).reverse().map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('');
+  }
   function pushUndo() { undo.push(JSON.stringify(ov)); if (undo.length > 40) undo.shift(); }
   function setOv(id, fn) { var o = ov[id] || (ov[id] = {}); fn(o); redraw(); }
-  function select(id) { sel = id; syncTouch(); redraw(); }
+  function select(id) { sel = id; syncTouch(); redraw(); setTimeout(syncToolValues, 0); }
   var pickSig = '';
   function refreshPick() {
     var sig = layers.map(l => l.id + (l.hide ? 'h' : '')).join('|') + '|' + sel; if (sig === pickSig) return; pickSig = sig;
@@ -368,7 +383,7 @@ const GM = (() => {
       if (Math.hypot(p.x - g.rot.x, p.y - g.rot.y) < 26 / ds) mode = 'rot';
       else for (i = 0; i < 4; i++) if (Math.hypot(p.x - g.c[i].x, p.y - g.c[i].y) < 22 / ds) mode = 'scale';
     }
-    if (!mode) { var h = hitLayer(p); if (!h) { if (sel) { sel = null; syncTouch(); redraw(); } return; } if (h.id !== sel) { sel = h.id; syncTouch(); } l = h; mode = 'move'; }
+    if (!mode) { var h = hitLayer(p); if (!h) { if (sel) { sel = null; syncTouch(); redraw(); } return; } if (h.id !== sel) { sel = h.id; syncTouch(); setTimeout(syncToolValues, 0); } l = h; mode = 'move'; }
     e.preventDefault(); try { gcv.setPointerCapture(e.pointerId); } catch (x) {}
     var o = ov[l.id] || {};
     drag = { mode: mode, id: l.id, p0: p, cx: l.ex, cy: l.ey, dx: o.dx || 0, dy: o.dy || 0, ds: o.ds || 1, dr: o.dr || 0, d0: Math.hypot(p.x - l.ex, p.y - l.ey) || 1, a0: Math.atan2(p.y - l.ey, p.x - l.ex), moved: false };
@@ -401,11 +416,19 @@ const GM = (() => {
     document.querySelectorAll('[data-gm-nudge]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.gmNudge.split(',').map(Number); tool(o => { o.dx = (o.dx || 0) + v[0]; o.dy = (o.dy || 0) + v[1]; }); }));
     document.querySelectorAll('[data-gm-size]').forEach(b => b.addEventListener('click', () => tool(o => { o.ds = Math.min(8, Math.max(.1, (o.ds || 1) * Number(b.dataset.gmSize))); })));
     document.querySelectorAll('[data-gm-turn]').forEach(b => b.addEventListener('click', () => tool(o => { o.dr = (o.dr || 0) + Number(b.dataset.gmTurn) * Math.PI / 180; })));
+    ['sx', 'ls', 'col'].forEach(id => { $(id).addEventListener('pointerdown', pushUndo); $(id).addEventListener('input', () => { if (!sel) return; setOv(sel, o => { if (id === 'sx') o.sx = Number($('sx').value); else if (id === 'ls') o.ls = Number($('ls').value); else o.col = $('col').value; }); }); });
+    $('colreset').addEventListener('click', () => { if (!sel) return; pushUndo(); setOv(sel, o => { delete o.col; }); setTimeout(syncToolValues, 30); });
+    $('match').addEventListener('change', () => {
+      const t = layerById($('match').value), l = sel && layerById(sel); if (!t || !l) return;
+      pushUndo(); const tw = (t.w - 2 * (t.pad || 0)) * t.sx * t.es, sx = Math.min(3, Math.max(.3, tw / ((l.w - 2 * (l.pad || 0)) * l.es)));
+      setOv(sel, o => { o.sx = sx; o.dx = (o.dx || 0) + (t.ex - l.ex); });
+      $('match').value = ''; setTimeout(syncToolValues, 30);
+    });
     $('fwd').addEventListener('click', () => tool(o => { o.z = (o.z || 0) + 1.5; }));
     $('back').addEventListener('click', () => tool(o => { o.z = (o.z || 0) - 1.5; }));
     $('hide').addEventListener('click', () => tool(o => { o.hide = !o.hide; }));
-    $('resetone').addEventListener('click', () => { if (!sel) return; pushUndo(); delete ov[sel]; redraw(); });
-    $('undo').addEventListener('click', () => { if (!undo.length) { $('note').textContent = 'Nothing to undo.'; return; } ov = JSON.parse(undo.pop()); syncPhotoSliders(); redraw(); });
+    $('resetone').addEventListener('click', () => { if (!sel) return; pushUndo(); delete ov[sel]; redraw(); setTimeout(syncToolValues, 30); });
+    $('undo').addEventListener('click', () => { if (!undo.length) { $('note').textContent = 'Nothing to undo.'; return; } ov = JSON.parse(undo.pop()); syncPhotoSliders(); redraw(); setTimeout(syncToolValues, 0); });
     $('resetall').addEventListener('click', () => { pushUndo(); ov = saved[key()] ? JSON.parse(JSON.stringify(saved[key()])) : {}; sel = null; syncPhotoSliders(); syncTouch(); redraw(); $('note').textContent = saved[key()] ? 'Back to your saved layout.' : 'Back to the original template.'; });
     $('savedef').addEventListener('click', () => { saved[key()] = JSON.parse(JSON.stringify(ov)); $('note').textContent = storeSaved(saved) ? 'Saved. This layout is now the starting point for this kind and size on this device.' : 'This browser would not save it (private window?).'; });
     $('forget').addEventListener('click', () => { delete saved[key()]; storeSaved(saved); pushUndo(); ov = {}; sel = null; syncPhotoSliders(); syncTouch(); redraw(); $('note').textContent = 'Forgot the saved layout. This is the original template again.'; });
@@ -460,6 +483,12 @@ function renderGraphicsMaker() {
       <div id="gm_tools" class="gmtools" hidden>
         <div class="gmrow"><span>Move</span><button type="button" class="pill soft" data-gm-nudge="-10,0" aria-label="Left">◀</button><button type="button" class="pill soft" data-gm-nudge="0,-10" aria-label="Up">▲</button><button type="button" class="pill soft" data-gm-nudge="0,10" aria-label="Down">▼</button><button type="button" class="pill soft" data-gm-nudge="10,0" aria-label="Right">▶</button></div>
         <div class="gmrow"><span>Size</span><button type="button" class="pill soft" data-gm-size="0.9">Smaller</button><button type="button" class="pill soft" data-gm-size="1.1">Bigger</button><span>Turn</span><button type="button" class="pill soft" data-gm-turn="-3" aria-label="Turn left">⟲</button><button type="button" class="pill soft" data-gm-turn="3" aria-label="Turn right">⟳</button></div>
+        <div class="gmsl gmsel">
+          <label>Width<input type="range" id="gm_sx" min="0.3" max="3" step="0.02" value="1"></label>
+          <label data-gm-textonly>Spacing<input type="range" id="gm_ls" min="-6" max="60" step="1" value="0"></label>
+          <label data-gm-textonly>Colour<span class="gmcolrow"><input type="color" id="gm_col" value="#111111"><button type="button" class="pill soft" id="gm_colreset">Original</button></span></label>
+          <label>Match width to<select class="field" id="gm_match"></select></label>
+        </div>
         <div class="gmrow"><button type="button" class="pill soft" id="gm_fwd">Bring forward</button><button type="button" class="pill soft" id="gm_back">Send back</button><button type="button" class="pill soft" id="gm_hide">Hide it</button><button type="button" class="pill soft" id="gm_resetone">Reset piece</button></div>
       </div>
       <div class="gmrow"><button type="button" class="pill soft" id="gm_done" hidden>Done</button><button type="button" class="pill soft" id="gm_undo">Undo</button><button type="button" class="pill soft" id="gm_resetall">Reset layout</button></div>

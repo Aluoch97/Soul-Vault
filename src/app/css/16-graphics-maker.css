@@ -15,6 +15,9 @@
 .gmpg .gmrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .gmpg .gmrow > span { font-size: 13px; color: var(--dim, #999); min-width: 40px; }
 .gmpg .gmrow .pill { min-height: 38px; padding: 6px 12px; }
-.gmpg .gmtools[hidden], .gmpg [hidden] { display: none; }
+.gmpg .gmtools[hidden], .gmpg [hidden] { display: none !important; }
 .gmpg .gmsl { display: grid; gap: 8px; }
 .gmpg .gmsl label { display: grid; grid-template-columns: 90px 1fr; align-items: center; font-size: 13px; }
+.gmpg .gmsel { margin: 8px 0; }
+.gmpg .gmcolrow { display: flex; gap: 8px; align-items: center; }
+.gmpg input[type=color] { width: 48px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
