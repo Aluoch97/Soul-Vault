@@ -143,20 +143,21 @@ const GM = (() => {
       c2.save(); c2.scale(s, s); c2.textBaseline = 'alphabetic'; c2.textAlign = 'left'; c2.fillStyle = '#111';
       c2.font = '26px ' + F.T; c2.fillText('NICÓLAS SOUL PRESENTS', -340, -268);
       // ROAD TO across the top as one line that is fitted to the flyer, then the big 100 under it
-      var rs = fit(c2, 'ROAD TO', 640, 136, F.A); c2.font = rs + 'px ' + F.A; c2.fillStyle = '#111'; c2.fillText('ROAD TO', -338, -124);
-      var s2 = fit(c2, '100', 380, 225, F.A); c2.font = s2 + 'px ' + F.A;
-      c2.fillStyle = PAL.red; c2.fillText('100', -334 + 10, 96 + 10);
-      c2.lineJoin = 'round'; c2.lineWidth = 12; c2.strokeStyle = '#111'; c2.strokeText('100', -334, 96);
-      c2.fillStyle = PAL.gold; c2.fillText('100', -334, 96);
+      var rs = fit(c2, 'ROAD TO', 640, 136, F.A); c2.font = rs + 'px ' + F.A; c2.fillStyle = '#111'; c2.fillText('ROAD TO', -338, -108);
+      var s2 = fit(c2, '100', 300, 180, F.A); c2.font = s2 + 'px ' + F.A;
+      c2.fillStyle = PAL.red; c2.fillText('100', -334 + 10, 92 + 10);
+      c2.lineJoin = 'round'; c2.lineWidth = 12; c2.strokeStyle = '#111'; c2.strokeText('100', -334, 92);
+      c2.fillStyle = PAL.gold; c2.fillText('100', -334, 92);
       c2.fillStyle = '#111'; c2.fillRect(-350, 108, 700, 70);
       c2.fillStyle = PAL.paper; c2.font = '60px ' + F.A; c2.fillText('SHOWS', -326, 161);
       c2.font = '22px ' + F.T; c2.textAlign = 'right'; c2.fillText('A HEAL HOP VOYAGE', 336, 154);
       c2.save(); c2.rotate(.02); torn(c2, -330, 198, 660, 66, 8, 3); c2.fillStyle = PAL.gold; c2.fill();
       c2.fillStyle = '#111'; c2.textAlign = 'center'; var cs = fit(c2, d.city, 600, 46, F.A); c2.font = cs + 'px ' + F.A; c2.fillText(d.city, 0, 198 + 33 + cs * .36); c2.restore();
       c2.textAlign = 'center'; c2.fillStyle = '#111'; var ss = fit(c2, d.sub || ' ', 640, 24, F.T); c2.font = ss + 'px ' + F.T; c2.fillText(d.sub, 0, 294);
-      if (d.hook) { c2.save(); c2.translate(190, -4); c2.rotate(-.06); c2.fillStyle = PAL.red; c2.textAlign = 'center'; var hs = fit(c2, d.hook, 250, 38, F.M); c2.font = hs + 'px ' + F.M; c2.fillText(d.hook, 0, 0); c2.restore(); }
+      if (d.hook) { c2.save(); c2.translate(225, -190); c2.rotate(-.06); c2.fillStyle = PAL.red; c2.textAlign = 'center'; var hs = fit(c2, d.hook, 230, 34, F.M); c2.font = hs + 'px ' + F.M; c2.fillText(d.hook, 0, 0); c2.restore(); }
       c2.restore();
-    }, function (c2) { tape(c2, -w / 2 + 70, -h / 2 + 8, -.5); tape(c2, w / 2 - 70, -h / 2 + 8, .5); });
+      c2.save(); c2.scale(s, s); c2.globalAlpha = .95; c2.translate(122, 4); c2.rotate(-.2); c2.drawImage(stampImg(d.ep), -105, -105, 210, 210); c2.restore();
+    }, function (c2) { tape(c2, w / 2 - 70, -h / 2 + 8, .5); });
   }
   function photoFlyer(c, cx, cy, s, rot, d) {
     var w = 440 * s, h = 560 * s;
@@ -165,8 +166,8 @@ const GM = (() => {
       if ($('look').value === 'dots') halftone(c2, photoImg, -190, -250, 380, 392, 7, '#111'); else colorPhoto(c2, photoImg, -190, -250, 380, 392);
       c2.strokeStyle = '#111'; c2.lineWidth = 6; c2.strokeRect(-190, -250, 380, 392);
       c2.fillStyle = '#111'; c2.textAlign = 'center'; c2.textBaseline = 'alphabetic';
-      var fs = fit(c2, d.name, 380, 64, F.A); c2.font = fs + 'px ' + F.A; c2.fillText(d.name, 0, 204);
-      c2.font = '23px ' + F.T; c2.fillText('HEAL HOP · LIVE ON THE ROAD', 0, 248);
+      var fs = fit(c2, d.name, 380, 64, F.A); c2.font = fs + 'px ' + F.A; c2.fillText(d.name, 0, 222);
+      c2.font = '23px ' + F.T; c2.fillText('HEAL HOP · LIVE ON THE ROAD', 0, 262);
       c2.restore();
     }, function (c2) { tape(c2, -w / 2 + 56, -h / 2 + 8, -.6); tape(c2, w / 2 - 56, -h / 2 + 8, .6); });
   }
@@ -220,17 +221,15 @@ const GM = (() => {
       if (yt) {
         titleFlyer(c, 410, 360, 1, -.03, d);
         photoFlyer(c, 988, 345, 1, .035, d);
-        stamp(c, 768, 128, 235, -.22, ep);
         if (!tr) flagTape(c, 640, 700, 1500, -.012);
       } else {
         titleFlyer(c, 540, 520, 1.2, -.025, d);
         photoFlyer(c, 540, 1400, 1.45, .03, d);
-        stamp(c, 900, 930, 300, -.2, ep);
         if (!tr) flagTape(c, 540, 1868, 1300, -.012);
       }
     } else if (type === 'title') {
-      if (yt) { titleFlyer(c, 640, 355, 1.08, -.02, d); stamp(c, 1040, 150, 250, -.2, ep); if (!tr) flagTape(c, 640, 700, 1500, -.012); }
-      else { titleFlyer(c, 540, 930, 1.3, -.02, d); stamp(c, 900, 520, 320, -.2, ep); if (!tr) flagTape(c, 540, 1868, 1300, -.012); }
+      if (yt) { titleFlyer(c, 640, 355, 1.08, -.02, d); if (!tr) flagTape(c, 640, 700, 1500, -.012); }
+      else { titleFlyer(c, 540, 930, 1.3, -.02, d); if (!tr) flagTape(c, 540, 1868, 1300, -.012); }
     } else if (type === 'name') {
       if (yt) nameCard(c, 640, 350, 1, d); else nameCard(c, 540, 960, 1.1, d);
       if (!tr) flagTape(c, DW / 2, DH - 20, DW * 1.2, -.012);
