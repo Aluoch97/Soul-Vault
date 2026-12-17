@@ -5,7 +5,7 @@ The newest version is on top, and it is the number shown to the owner at the bot
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
 ## 5.23 · Dec 17, 2026
-Graphics maker: tidier controls. The tools for a piece sit in one card with its name, Move and Size and Turn as small grouped buttons, Order as one row, Undo and Done on a slim bar, and the layout options and photo sliders tucked away until you open them.
+Graphics maker: tidier page. The preview and Download button are at the top (first on a phone), the form is in three cards (What to make, Words, Photo), and the YouTube title/description and brand colours fold away. Tidier controls: the tools for a piece sit in one card with its name, Move and Size and Turn as small grouped buttons, Order as one row, Undo and Done on a slim bar, and the layout options and photo sliders tucked away until you open them.
 
 ## 5.22 · Dec 17, 2026
 Graphics maker: every piece can be stretched wider or narrower, matched to the width of another piece, and text pieces have letter spacing and a colour picker.

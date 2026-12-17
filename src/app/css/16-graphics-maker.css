@@ -44,3 +44,16 @@
 .gmpg .gmmenu button { background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-align: left; padding: 12px 14px; cursor: pointer; }
 .gmpg .gmmenu button + button { border-top: 1px solid var(--line); }
 .gmpg .gmsel { margin: 0; }
+/* page layout (Dec 17): preview first on a phone, controls in cards */
+.gmpg .gmbox { background: var(--card, #1b1b1d); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.gmpg .gmbox h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim, #999); font-weight: 600; }
+.gmpg .gmbox .sf { margin: 0; }
+.gmpg .gmbox .sf2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gmpg .gmbox .sf2 .sf { min-width: 0; }
+.gmpg .gmprev .save { margin: 10px 0 0; }
+.gmpg .gmprev .save .pill { width: 100%; justify-content: center; }
+.gmpg .gmfold { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+.gmpg .gmfold > summary { cursor: pointer; min-height: 46px; display: flex; align-items: center; font-size: 15px; list-style: none; }
+.gmpg .gmfold[open] { padding-bottom: 12px; }
+.gmpg .gmfold .sf { margin-top: 8px; }
+@media (max-width: 699px) { .gmpg .gmprev { order: -1; } }

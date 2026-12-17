@@ -464,20 +464,20 @@ function renderGraphicsMaker() {
   const photos = (SITE.photos || []).map((n, i) => `<option value="/photos/${esc(n)}.jpg"${n === 'p13' ? ' selected' : ''}>Site photo ${i + 1}</option>`).join('');
   $('#main').innerHTML = `<div class="wrap studio shoppg gmpg">${head}
     <p class="cs">Road to 100 Shows flyers for YouTube and Instagram Reels: thumbnails, title cards, name cards, lower thirds and backgrounds. Made on this device, nothing is uploaded.</p>
-    <div class="gmgrid"><div class="gmctl">
-      <label class="sf">What to make<select class="field" id="gm_type"><option value="thumb">Thumbnail / cover (with your photo)</option><option value="title">Title card</option><option value="name">Name card</option><option value="lower">Lower third</option><option value="bg">Background only</option></select></label>
+    <div class="gmgrid"><div class="gmctl"><section class="gmbox"><h3>What to make</h3>
+      <label class="sf">Kind<select class="field" id="gm_type"><option value="thumb">Thumbnail / cover (with your photo)</option><option value="title">Title card</option><option value="name">Name card</option><option value="lower">Lower third</option><option value="bg">Background only</option></select></label>
       <label class="sf">Size<select class="field" id="gm_fmt"><option value="yt">YouTube (16:9)</option><option value="reel">Instagram Reel cover (9:16)</option></select></label>
-      <div class="sf2"><label class="sf">Show number<input class="field" id="gm_ep" inputmode="numeric" maxlength="3" value="1"></label><label class="sf">City<input class="field" id="gm_city" maxlength="30" value="Nashville"></label></div>
+      </section><section class="gmbox"><h3>Words</h3><div class="sf2"><label class="sf">Show number<input class="field" id="gm_ep" inputmode="numeric" maxlength="3" value="1"></label><label class="sf">City<input class="field" id="gm_city" maxlength="30" value="Nashville"></label></div>
       <div class="sf2"><label class="sf">Venue<input class="field" id="gm_venue" maxlength="40" placeholder="The Venue"></label><label class="sf">Date<input class="field" id="gm_date" maxlength="24" placeholder="Dec 20, 2026"></label></div>
-      <label class="sf">Red note on the flyer (optional, short)<input class="field" id="gm_hook" maxlength="24" placeholder="first full band set"></label>
-      <div class="sf2"><label class="sf">Name card or lower third: name<input class="field" id="gm_name" maxlength="30" value="Nicólas Soul"></label><label class="sf">Role / line<input class="field" id="gm_role" maxlength="50" value="Rapper · Heal hop · Nashville"></label></div>
-      <label class="sf">Photo<select class="field" id="gm_site">${photos}</select></label>
-      <label class="sf">Or add a photo from this device<input class="field" id="gm_photo" type="file" accept="image/*"></label>
+      <label class="sf">Red note (optional)<input class="field" id="gm_hook" maxlength="24" placeholder="first full band set"></label>
+      <div class="sf2"><label class="sf">Name (name and lower cards)<input class="field" id="gm_name" maxlength="30" value="Nicólas Soul"></label><label class="sf">Role / line<input class="field" id="gm_role" maxlength="50" value="Rapper · Heal hop · Nashville"></label></div>
+      </section><section class="gmbox"><h3>Photo</h3><label class="sf">Site photo<select class="field" id="gm_site">${photos}</select></label>
+      <label class="sf">Or use a photo from this device<input class="field" id="gm_photo" type="file" accept="image/*"></label>
       <label class="sf" id="gm_lookWrap">Photo look<select class="field" id="gm_look"><option value="photo">Full colour (easiest to see)</option><option value="dots">Halftone dots (poster look)</option></select></label>
       <label class="gmchk"><input type="checkbox" id="gm_trans"> See-through background (for laying over video)</label>
       <label class="gmchk" id="gm_guideWrap" hidden><input type="checkbox" id="gm_guide"> Show the Instagram grid crop guide (not saved)</label>
-    </div>
-    <div class="gmprev"><canvas id="gm_cv" aria-label="Preview of the graphic"></canvas>
+    </section></div>
+    <div class="gmprev"><canvas id="gm_cv" aria-label="Preview of the graphic"></canvas><div class="save"><button type="button" class="pill main" id="gm_make">${I.dl}Download the image</button><span class="st" id="gm_note" role="status" aria-live="polite"></span></div>
       <p class="cs gmhelp">Tap a piece to edit it. Drag to move, gold corners resize, the red dot turns it.</p>
       <label class="sf">Piece<select class="field" id="gm_pick"></select></label>
       <div id="gm_tools" class="gmcard" hidden>
@@ -496,14 +496,13 @@ function renderGraphicsMaker() {
       <div class="gmbar"><button type="button" class="gmib" id="gm_undo">Undo</button><button type="button" class="gmib" id="gm_done" hidden>Done</button>
         <details class="gmmore"><summary>Layout</summary><div class="gmmenu"><button type="button" id="gm_savedef">Save as my default</button><button type="button" id="gm_resetall">Reset layout</button><button type="button" id="gm_forget">Forget my saved layout</button></div></details></div>
       <details class="gmphoto"><summary>Photo zoom and position</summary>
-        <div class="gmsl"><label>Zoom<input type="range" id="gm_pz" min="1" max="3" step="0.05" value="1"></label><label>Left / right<input type="range" id="gm_px" min="-1" max="1" step="0.05" value="0"></label><label>Up / down<input type="range" id="gm_py" min="-1" max="1" step="0.05" value="-0.3"></label></div></details>
-      <div class="save"><button type="button" class="pill main" id="gm_make">${I.dl}Download the image</button><span class="st" id="gm_note" role="status" aria-live="polite"></span></div></div></div>
-    <h2 class="vsub">Title and description</h2>
+        <div class="gmsl"><label>Zoom<input type="range" id="gm_pz" min="1" max="3" step="0.05" value="1"></label><label>Left / right<input type="range" id="gm_px" min="-1" max="1" step="0.05" value="0"></label><label>Up / down<input type="range" id="gm_py" min="-1" max="1" step="0.05" value="-0.3"></label></div></details></div></div>
+    <details class="gmfold"><summary>YouTube title and description</summary>
     <label class="sf">YouTube title<textarea class="field" id="gm_ttl" rows="2" readonly></textarea></label>
     <div class="save"><button type="button" class="pill soft" data-gm-copy="ttl">Copy title</button></div>
     <label class="sf">YouTube description<textarea class="field" id="gm_desc" rows="10" readonly></textarea></label>
     <div class="save"><button type="button" class="pill soft" data-gm-copy="desc">Copy description</button><span class="st" id="gm_toast" role="status" aria-live="polite"></span></div>
-    <h2 class="vsub">Colours</h2><div class="gmsw">${GM.COLORS.map(c => `<span class="gmsw1"><i style="background:${c[1]}"></i><b>${esc(c[0])}</b><code>${c[1]}</code></span>`).join('')}</div>
+    </details><details class="gmfold"><summary>Brand colours</summary><div class="gmsw">${GM.COLORS.map(c => `<span class="gmsw1"><i style="background:${c[1]}"></i><b>${esc(c[0])}</b><code>${c[1]}</code></span>`).join('')}</div></details>
   </div>`;
   GM.wire();
 }
