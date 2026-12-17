@@ -10,3 +10,11 @@
 .gmpg .gmsw1 i { grid-row: span 2; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); }
 .gmpg .gmsw1 code { color: var(--dim, #999); font-size: 12px; }
 @media (min-width: 700px) { .gmpg .gmgrid { grid-template-columns: 280px 1fr; align-items: start; } .gmpg .gmprev { position: sticky; top: 12px; } }
+.gmpg .gmhelp { font-size: 13px; margin: 8px 0 4px; }
+.gmpg .gmprev canvas { touch-action: pan-y; cursor: pointer; }
+.gmpg .gmrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.gmpg .gmrow > span { font-size: 13px; color: var(--dim, #999); min-width: 40px; }
+.gmpg .gmrow .pill { min-height: 38px; padding: 6px 12px; }
+.gmpg .gmtools[hidden], .gmpg [hidden] { display: none; }
+.gmpg .gmsl { display: grid; gap: 8px; }
+.gmpg .gmsl label { display: grid; grid-template-columns: 90px 1fr; align-items: center; font-size: 13px; }

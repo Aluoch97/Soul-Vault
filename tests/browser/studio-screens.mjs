@@ -1380,8 +1380,26 @@ await step('Settings > Graphics maker: opens from Settings, draws the flyer on a
   assert.deepEqual(sizes.map((x) => x.slice(0, 2).join('x')), ['1280x720', '1080x1920', '1920x1080', '1080x1920', '1920x1080', '1920x1080']);
   assert.ok(sizes.every((x) => x[2]), 'every graphic draws something');
   assert.equal(await page.evaluate(() => document.querySelectorAll('#gm_site option').length), await page.evaluate(() => SITE.photos.length));
+  // free transform: pick a piece, move it, resize it, save it as the default, and it comes back next time
+  await page.selectOption('#gm_type', 'thumb'); await page.selectOption('#gm_fmt', 'yt'); await page.waitForTimeout(200);
+  await page.evaluate(() => localStorage.removeItem('sv_gm_layout_v1'));
+  assert.ok(await page.evaluate(() => document.querySelectorAll('#gm_pick option').length > 12), 'every piece is listed');
+  await page.selectOption('#gm_pick', 't_100'); assert.equal(await page.evaluate(() => document.querySelector('#gm_tools').hidden), false);
+  await page.click('[data-gm-nudge="10,0"]'); await page.click('[data-gm-nudge="10,0"]'); await page.click('[data-gm-size="1.1"]'); await page.click('#gm_savedef');
+  const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt'].t_100);
+  assert.equal(sv.dx, 20); assert.ok(Math.abs(sv.ds - 1.1) < 1e-9);
+  await page.locator('#gm_cv').scrollIntoViewIfNeeded(); const bb = await page.locator('#gm_cv').boundingBox();
+  await page.mouse.click(bb.x + 986 / 1280 * bb.width, bb.y + 291 / 720 * bb.height);
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.querySelector('#gm_pick').value), 'p_photo', 'tapping the picture selects the piece under the finger');
+  await page.mouse.move(bb.x + 986 / 1280 * bb.width, bb.y + 291 / 720 * bb.height); await page.mouse.down(); await page.mouse.move(bb.x + 900 / 1280 * bb.width, bb.y + 300 / 720 * bb.height, { steps: 4 }); await page.mouse.up();
+  await page.click('#gm_undo'); await page.click('#gm_savedef');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt'].p_photo), undefined, 'Undo takes the drag back');
+  await page.selectOption('#gm_type', 'title'); await page.selectOption('#gm_type', 'thumb');
+  await page.selectOption('#gm_pick', 't_100'); await page.click('#gm_done'); await page.click('#gm_resetall');
+  await page.click('#gm_forget'); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sv_gm_layout_v1'))['thumb:yt']), undefined);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#gm_make')]);
-  assert.match(dl.suggestedFilename(), /^road-to-100-bg-yt-1\.jpg$/);
+  assert.match(dl.suggestedFilename(), /^road-to-100-thumb-yt-1\.jpg$/);
   await noSideways('graphics maker');
 });
 await step('Milestones: add in Settings (suggestions, date, story, voice note), shown on Lore oldest first with the voice note playable; fans see them but have no edit button; all text is escaped', async () => {
