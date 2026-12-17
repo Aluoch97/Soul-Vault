@@ -36,7 +36,7 @@ async function offSave(items, onStep) {
     if (!(await cache.match(it.url))) {
       let res; try { res = await fetch(it.url, { mode: 'cors', credentials: 'omit' }); } catch (e) { throw new Error('The connection dropped. Saved ' + done + ' of ' + items.length + '; tap Save offline again to finish.'); }
       if (!res.ok) throw new Error('"' + (it.t.title || 'A song') + '" could not be downloaded (' + res.status + ').');
-      try { await cache.put(it.url, res); } catch (e) { throw new Error("There isn't enough room on this device for more saved music. Remove some in Offline music (Home footer), then try again."); }
+      try { await cache.put(it.url, res); } catch (e) { throw new Error("There isn't enough room on this device for more saved music. Remove some in Offline music (App info at the bottom of Home), then try again."); }
     }
     done++; if (onStep) onStep(done, items.length);
   }

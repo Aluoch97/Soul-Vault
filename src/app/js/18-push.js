@@ -27,7 +27,7 @@ async function openPushSheet() {
   const msg = $('#pushMsg'), btn = $('#pushBtn');
   const show = (text, label, state) => { msg.textContent = text; btn.hidden = !label; btn.textContent = label || ''; btn.dataset.state = state || ''; btn.disabled = false; };
   async function refresh() {
-    if (!pushCan()) return show(pushIsIos() && !pushStandalone() ? 'On iPhone, first add Soul Vault to your Home Screen (Home footer > Add to Home Screen), then open it from there to turn notifications on.' : 'This browser cannot show notifications.', '', 'none');
+    if (!pushCan()) return show(pushIsIos() && !pushStandalone() ? 'On iPhone, first add Soul Vault to your Home Screen (App info at the bottom of Home > Add to Home Screen), then open it from there to turn notifications on.' : 'This browser cannot show notifications.', '', 'none');
     if (Notification.permission === 'denied') return show('Notifications are blocked for Soul Vault. Allow them for this app in your phone or browser settings, then come back.', '', 'blocked');
     const on = !!(await pushMine()) && Notification.permission === 'granted';
     show(on ? "You're on. You'll hear about new music and shows." : 'Get a notification on your phone for new music and show announcements.', on ? 'Turn off notifications' : 'Turn on notifications', on ? 'on' : 'off');
