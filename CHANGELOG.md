@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.25 · Dec 18, 2026
+The short description of the site that Google and link previews use now reads "Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist…".
+
 ## 5.24 · Dec 17, 2026
 Graphics maker: type over any text to change it, Remove (and Bring back) works on every piece, and the show number now has its own size slider and colour.
 
