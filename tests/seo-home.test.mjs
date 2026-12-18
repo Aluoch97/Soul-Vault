@@ -9,7 +9,7 @@ execFileSync('node', ['build.js'], { stdio: 'pipe' });
 const home = fs.readFileSync('dist/index.html', 'utf8');
 const tag = (h, re) => { const m = re.exec(h); return m ? m[1] : null; };
 const TITLE = 'Nicólas Soul | Kenyan Heal Hop Artist';
-const DESC = 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&amp;B and hip-hop about healing, self-work and reinvention.';
+const DESC = 'Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist making R&amp;B and hip-hop about healing, self-work and reinvention.';
 const BIO = 'Nick Aluoch, known as Nicólas Soul, is a Kenyan heal hop artist blending R&amp;B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.';
 const LINKS = [['YouTube', 'https://www.youtube.com/@NicolasSoul'], ['Spotify', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH'],
   ['Apple Music', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995'], ['Instagram', 'https://www.instagram.com/soulnicolas'], ['Bandsintown', 'https://www.bandsintown.com/a/15507350-nicolas-soul']];
@@ -41,7 +41,7 @@ test('the homepage has ONE JSON-LD block: the requested MusicGroup fields exactl
   assert.deepEqual({ ...ld, sameAs: undefined, foundingLocation: undefined }, {
     '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': 'https://soulnicolas.com/#artist', name: 'Nicólas Soul', alternateName: 'Nicolas Soul',
     url: 'https://soulnicolas.com/', image: 'https://soulnicolas.com/og-image.png',
-    description: 'Nicólas Soul (Nicolas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.',
+    description: 'Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.',
     genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: undefined, foundingLocation: undefined,
   });
   assert.deepEqual(ld.foundingLocation, { '@type': 'Place', name: 'Nashville, TN' });
