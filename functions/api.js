@@ -842,6 +842,16 @@ export async function onRequestPost(ctx) {
         const r = await tribeEarly({ db: env.DB, env, lib, base: SITE, makeShare: async o => { const m = await AC.createShare(env.DB, o, SITE); mem.lib = null; await forgetCached(lib); return m; } }, args[1]);
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (env.DB && fn === 'fansRead') {   // read-only list for the nrnszn.com admin: its own key (FANS_READ_KEY), opens this one list only
+      const want = String(env.FANS_READ_KEY || ''), got = String(args[0] || '');
+      if (want.length < 32) return json({ ok: false, error: 'not-set-up' }, 503);
+      if (request.headers.get('origin')) return json({ ok: false, error: 'Not allowed.' }, 403);   // only a server may ask, never a web page
+      let diff = want.length ^ got.length; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (got.charCodeAt(i) || 0);
+      if (diff !== 0) return json({ ok: false, error: 'Not allowed.' }, 401);
+      try {
+        const rows = (await FN.getFans(env.DB)).slice(0, 5000).map(f => ({ email: f.email, name: [f.first_name, f.last_name].filter(Boolean).join(' '), city: f.city || '', since: f.at ? new Date(f.at).toISOString() : '', consent: !!f.consent, news: !!f.news, source: f.source || '' }));
+        return json({ ok: true, rows });
+      } catch (e) { return json({ ok: false, error: 'Could not read the list.' }, 500); }
     } else if (env.DB && (fn === 'getFans' || fn === 'updateFan' || fn === 'deleteFan')) {
       if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
       try { return json({ ok: true, result: fn === 'getFans' ? await FN.getFans(env.DB) : fn === 'updateFan' ? await FN.updateFan(env.DB, args[1], args[2]) : await FN.deleteFan(env.DB, args[1]) }); }
