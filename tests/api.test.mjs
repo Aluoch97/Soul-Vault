@@ -1036,6 +1036,20 @@ test('fan list: the owner sees everything a fan submitted, can edit it (with che
   assert.match((await w.owner('deleteFan', bo.id)).error, /not found/);
 }));
 
+test('fansRead: the nrnszn.com admin can read the fan list with its own key, and nothing else opens it', () => withWorld(async (w) => {
+  await w.call('joinSubmit', [{ firstName: 'Ana', lastName: 'Lee', email: 'ana@example.com', emailConsent: true, city: 'Nashville, TN' }], { ip: '5.5.5.5' });
+  const KEY = 'k'.repeat(40);
+  assert.equal((await w.call('fansRead', [KEY])).error, 'not-set-up', 'off until the secret exists');
+  w.env.FANS_READ_KEY = KEY;
+  assert.equal((await w.call('fansRead', ['wrong'])).ok, false); assert.equal((await w.call('fansRead', [])).ok, false);
+  assert.equal((await w.call('fansRead', [w.env.OWNER_KEY])).ok, false, 'the owner key is not the read key');
+  const r = await w.call('fansRead', [KEY]); assert.equal(r.ok, true);
+  assert.deepEqual(r.rows.map(x => [x.email, x.name, x.news, x.consent, x.city]), [['ana@example.com', 'Ana Lee', true, true, 'Nashville, TN']]);
+  assert.equal(JSON.stringify(r).includes('ip_hash'), false, 'no address hashes leave');
+  const web = new Request('https://soulnicolas.com/api', { method: 'POST', body: JSON.stringify({ fn: 'fansRead', args: [KEY] }), headers: { origin: 'https://evil.example' } });
+  assert.equal((await (await w.t.onRequestPost(w.ctx(web))).json()).ok, false, 'a web page cannot ask');
+}));
+
 test('file list for an offsite copy: owner only, every file with its size and the public address', () => withWorld(async (w) => {
   await w.media.put('rise/01-song.m4a', Buffer.from('AAAA')); await w.media.put('img/c1/400', Buffer.from('BB'));
   assert.equal((await w.call('mediaManifest', ['wrong'])).ok, false); assert.equal((await w.call('mediaManifest', [])).ok, false);
