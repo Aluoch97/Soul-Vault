@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.28 · Dec 19, 2026
+Took out the read-only fan-list call that was added in 5.27 for nrnszn.com's admin: the Soul Tribe list is read in Soul Vault's own admin only (Settings > Soul Tribe fan list). The privacy policy wording is adjusted to match; nothing changes for fans.
+
 ## 5.27 · Dec 19, 2026
 The privacy policy now says you can join the Soul Tribe from the NuCommunity sign-up on nrnszn.com, and that the list can be read on a private admin page on nrnszn.com. Behind the scenes, nrnszn.com's admin can now read the Soul Tribe list with its own read-only key (nothing is shown to fans).
 
