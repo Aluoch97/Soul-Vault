@@ -123,6 +123,10 @@ export async function harness({ lib = fixtureLib(), seed = true, bucket = true, 
       if (body && failApps.includes(body.fn)) return reply({ ok: false, error: 'Apps Script said no' });
       return reply({ ok: true, result: true });
     }
+    if (/^https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/[^/]+\/email\/sending\/send$/.test(u)) {   // a fake Cloudflare Email Sending: h.cfMail = accepted; h.cfDown = it refuses
+      if (h.cfDown) return new Response(JSON.stringify({ success: false }), { status: 500 });
+      h.cfMail.push({ ...JSON.parse(init.body), url: u, auth: init.headers && init.headers.authorization }); return reply({ success: true });
+    }
     if (u.startsWith('https://api.resend.com/emails')) {                  // a fake Resend: h.mail = every message accepted; h.mailFail = addresses it refuses; h.mailDown = it is down
       const m = JSON.parse(init.body);
       if (h.mailDown || h.mailFail.includes(m.to[0])) return new Response('refused', { status: h.mailDown ? 500 : 422 });
@@ -152,7 +156,7 @@ export async function harness({ lib = fixtureLib(), seed = true, bucket = true, 
   const h = {
     t, db, env, media, log, lib, youtube: { videos: {}, playlists: {} }, ytCalls: [], ytImages: {},
     pushed: [], pushStatus: {},
-    mail: [], mailFail: [], mailDown: false, feed: SAMPLE_FEED, shows: [], tracker: null,
+    mail: [], mailFail: [], mailDown: false, cfMail: [], cfDown: false, feed: SAMPLE_FEED, shows: [], tracker: null,
     ctx(request) { return { request, env, waitUntil: p => { pending.push(Promise.resolve(p).catch(() => {})); } }; },
     async settle() { await Promise.all(pending.splice(0)); },
     /** POST /api { fn, args } -> the parsed JSON answer */

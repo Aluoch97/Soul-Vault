@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
-import { withWorld, OWNER_KEY } from './_helpers.mjs';
+import { withWorld, OWNER_KEY, SAMPLE_FEED } from './_helpers.mjs';
 
 // ---------------------------------------------------------------- the old script as a reference
 function oldScript(stubs = {}) {
@@ -303,4 +303,23 @@ test('GET /news with nothing to do is a 404, and with no secret configured it sa
   assert.equal((await w.t.newsGet(req(w, 'GET', '/news'))).status, 404);
   delete w.env.NEWSLETTER_SECRET;
   const r = await w.t.newsGet(req(w, 'GET', '/news?unsub=a%40b.com&token=x')); assert.match(await r.text(), /not set up/);
+}));
+
+test('notes to you are branded, and go through Cloudflare when it is set up; fan newsletters never do', () => withWorld(async (w) => {
+  await join(w, 1); w.feed = null; w.shows = [];
+  await sendNow(w);
+  assert.match(w.mail[0].html, /Inside the Tribe · for you/); assert.match(w.mail[0].html, /Newsletter draft is empty, nothing sent today/);
+  assert.match(w.mail[0].text, /scheduled newsletter send day/);
+  w.mail.length = 0; Object.assign(w.env, { CF_EMAIL_TOKEN: 'cft', CF_ACCOUNT_ID: 'acc' });
+  w.feed = SAMPLE_FEED;
+  await sendNow(w, new Date(FRIDAY_9AM.getTime() + 7 * 864e5 * 2));                       // a later send day: the fan copy
+  assert.ok(w.mail.some((m) => m.to[0] === 'fan1@example.com')); assert.equal(w.cfMail.length, 0, 'the newsletter itself stays on Resend');
+  const NL = await import('../functions/_lib/newsletter.js');
+  await NL.sendMail(w.env, { to: 'support@nrnszn.com', subject: 'Note', text: 'Hi https://soulnicolas.com/news.', direct: true });
+  assert.equal(w.cfMail.length, 1); assert.equal(w.cfMail[0].url, 'https://api.cloudflare.com/client/v4/accounts/acc/email/sending/send');
+  assert.equal(w.cfMail[0].auth, 'Bearer cft'); assert.deepEqual(w.cfMail[0].from, { address: 'vault@nrnszn.com', name: 'Soul Vault' });
+  assert.match(w.cfMail[0].html, /<a href="https:\/\/soulnicolas.com\/news"/);
+  const before = w.mail.length; w.cfDown = true;
+  await NL.sendMail(w.env, { to: 'support@nrnszn.com', subject: 'Note 2', text: 'x', direct: true });
+  assert.equal(w.mail.length, before + 1, 'Cloudflare refused it, so Resend sent it');
 }));

@@ -891,11 +891,28 @@ function notifyComment_(versionId, name, t, text, token) {
     const tr = v && readTable_('Tracks').filter(function (x) { return x.track_id === v.track_id; })[0];
     const title = tr ? tr.title : 'a song';
     const at = Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
-    MailApp.sendEmail(to, 'Soul Vault: ' + name + ' commented on ' + title,
-      name + ' left a note at ' + at + ' on ' + title + (v ? ' (' + v.label + ')' : '') + ':\n\n' + text +
+    var subject = 'Soul Vault: ' + name + ' commented on ' + title;
+    var body = name + ' left a note at ' + at + ' on ' + title + (v ? ' (' + v.label + ')' : '') + ':\n\n' + text +
       (held ? '\n\n(' + held + ' more comment' + (held === 1 ? '' : 's') + ' arrived on this link since your last alert.)' : '') +
-      '\n\nOpen Soul Vault to reply or resolve it.');
+      '\n\nOpen Soul Vault to reply or resolve it.';
+    MailApp.sendEmail(to, subject, body, { htmlBody: noteHtml_(subject, body) });
   } catch (e) { console.error('Comment email failed: ' + e.message); }
+}
+
+// Dec 19, 2026 (Nick: every e-mail branded, not bare): the comment alert in the cream "Inside the Tribe" look that the
+// newsletter uses (functions/_lib/newsletter.js buildOwnerNoteHtml), same words as the plain text beside it, everything escaped.
+function noteHtml_(subject, text) {
+  var esc = function (v) { return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var marks = ''; for (var i = 0; i < 16; i++) marks += '<span style="color:' + (i % 2 === 0 ? '#e8392e' : '#00a82a') + ';">' + (i % 2 === 0 ? '\u25B2' : '\u25BD') + '</span> ';
+  var trim = function (m) { return '<p style="text-align:center; font-size:10px; line-height:1; margin:' + m + ';">' + marks + '</p>'; };
+  var paras = String(text).split(/\n\s*\n/).map(function (p) { return '<p style="margin:0 0 16px;">' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7f1e3" style="background-color:#f7f1e3; padding:32px 0;"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background-color:#f7f1e3;"><tr><td style="padding:0 20px; font-family:Georgia, serif; color:#241c12; line-height:1.6;">' +
+    trim('0 0 20px') +
+    '<p style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#a8241c; margin:0 0 16px;">Soul Vault \u00b7 new comment</p>' +
+    '<p style="margin:0 0 20px; font-size:20px; font-weight:bold; line-height:1.3;">' + esc(subject) + '</p>' + paras +
+    '<p style="margin:16px 0 0; font-size:13px; color:#6f6349; border-top:1px solid #ddd0b0; padding-top:16px;">Sent to you by Soul Vault.</p>' +
+    trim('20px 0 0') + '</td></tr></table></td></tr></table>';
 }
 
 function resolveComment(key, id, resolved) {
