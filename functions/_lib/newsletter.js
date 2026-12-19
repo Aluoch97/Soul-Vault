@@ -282,16 +282,64 @@ export async function buildAutoContent(env, parts) {
   return { subject: video ? 'Inside the Tribe: ' + video.title : "Inside the Tribe: Here's what's next", body, video, show, showCount };
 }
 
-// ---------------------------------------------------------------- sending (Resend)
-export async function sendMail(env, { to, subject, html, text, unsub }) {
-  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set.');
+// ---------------------------------------------------------------- your notes in the Tribe look (Dec 19, 2026)
+/** A text-only note to you (empty draft, too many fans, a failed send, an empty preview) in the cream "Inside the Tribe" look,
+ *  same words: blank lines split paragraphs, https links are clickable, everything escaped. No unsubscribe line: it only goes to you. */
+export function buildOwnerNoteHtml(subject, text) {
+  const link = t => t.replace(/https:\/\/[^\s<>"]+?(?=[.,)]?(?:\s|$))/g, u => '<a href="' + u + '" style="color:#a8241c;">' + u + '</a>');
+  const paragraphs = String(text || '').replace(/\r/g, '').split(/\n\s*\n/).filter(p => p.trim())
+    .map(p => '<p style="margin:0 0 16px;">' + link(escapeHtml(p.trim())).replace(/\n/g, '<br>') + '</p>').join('');
+  return '' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7f1e3" style="background-color:#f7f1e3; padding:32px 0;">' +
+    '<tr><td align="center">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background-color:#f7f1e3;">' +
+    '<tr><td style="padding:0 20px; font-family:Georgia, serif; color:#241c12; line-height:1.6;">' +
+    buildTrimLine('0 0 20px') +
+    '<p style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#a8241c; margin:0 0 16px;">Inside the Tribe · for you</p>' +
+    '<p style="margin:0 0 20px; font-size:20px; font-weight:bold; line-height:1.3;">' + escapeHtml(subject) + '</p>' +
+    paragraphs +
+    '<p style="margin:16px 0 0; font-size:13px; color:#6f6349; border-top:1px solid #ddd0b0; padding-top:16px;">Sent to you by Soul Vault (soulnicolas.com).</p>' +
+    buildTrimLine('20px 0 0') +
+    '</td></tr>' +
+    '</table></td></tr></table>';
+}
+
+// ---------------------------------------------------------------- sending
+// Fan e-mails (the newsletter, early listens) are newsletters, so they stay on Resend: Cloudflare Email Sending allows one-to-one mail only.
+// Mail to you alone (`direct: true`: previews and notes) goes through Cloudflare first (Dec 19, 2026, Nick: "make all the emails that can be are
+// on Cloudflare") when CF_EMAIL_TOKEN + CF_ACCOUNT_ID are set, from CF_MAIL_FROM or vault@nrnszn.com (the domain onboarded there); Resend
+// takes it when those aren't set or Cloudflare refuses it. A text-only message always gets the branded note (buildOwnerNoteHtml).
+export const CF_DEFAULT_FROM = 'Soul Vault <vault@nrnszn.com>';
+const cfReady = env => !!(String(env.CF_EMAIL_TOKEN || '').trim() && String(env.CF_ACCOUNT_ID || '').trim());
+function cfAddress(s) {
+  const m = /^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/.exec(String(s).trim());
+  if (!m) return String(s).trim();
+  const name = m[1].replace(/^"|"$/g, '').trim();
+  return name ? { address: m[2], name } : m[2];
+}
+async function viaCloudflare(env, msg) {
+  const body = { from: cfAddress(env.CF_MAIL_FROM || CF_DEFAULT_FROM), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.reply_to };
+  const res = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(String(env.CF_ACCOUNT_ID).trim()) + '/email/sending/send', {
+    method: 'POST', headers: { authorization: 'Bearer ' + String(env.CF_EMAIL_TOKEN).trim(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const raw = await res.text().catch(() => '');
+  let ok = res.ok; try { if (JSON.parse(raw).success === false) ok = false; } catch (e) { /* not JSON: go by the status */ }
+  if (!ok) throw new Error('Cloudflare ' + res.status + ': ' + raw.slice(0, 200));
+}
+export async function sendMail(env, { to, subject, html, text, unsub, direct }) {
+  if (!html && text) html = buildOwnerNoteHtml(subject, text);
   const msg = { from: env.NEWSLETTER_FROM || 'Nicólas Soul <news@mail.nrnszn.com>', to: [to], subject, reply_to: env.NEWSLETTER_REPLY_TO || NOTIFY_EMAIL };
-  if (html) msg.html = html; else msg.text = text || '';
+  if (html) msg.html = html;
+  if (text) msg.text = text;
+  if (direct && cfReady(env)) {
+    try { await viaCloudflare(env, msg); return; }
+    catch (e) { if (!env.RESEND_API_KEY) throw e; console.log('Soul Vault mail: Cloudflare failed, using Resend: ' + e.message); }
+  }
+  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set.');
   if (unsub) msg.headers = { 'List-Unsubscribe': '<' + unsub + '>' };
   const res = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify(msg) });
   if (!res.ok) throw new Error('Resend ' + res.status + ': ' + String(await res.text().catch(() => '')).slice(0, 200));
 }
-const notifyOwner = (env, subject, text) => sendMail(env, { to: env.NEWSLETTER_NOTIFY_TO || NOTIFY_EMAIL, subject, text }).catch(() => {});
+const notifyOwner = (env, subject, text) => sendMail(env, { to: env.NEWSLETTER_NOTIFY_TO || NOTIFY_EMAIL, subject, text, direct: true }).catch(() => {});
 
 // ---------------------------------------------------------------- the draft (replaces the Subject/Body cells of the old sheet)
 export async function getDraft(db) { const r = await db.prepare("SELECT v FROM kv WHERE k = 'news_draft'").first(); try { return r ? JSON.parse(r.v) : { subject: '', body: '' }; } catch (e) { return { subject: '', body: '' }; } }
@@ -314,11 +362,11 @@ export async function preview(env, { base } = {}) {
   if (d.subject && d.body) { html = buildPlainEmailHtml(d.body, 'Nick', await linksFor(secret, to, null, base)); }
   else {
     const a = await buildAutoContent(env);
-    if (!a) { await sendMail(env, { to, subject: 'Newsletter preview: nothing to send yet', text: 'No hand-written draft is saved, and there is no video or upcoming show to build one from. Check that your YouTube channel or Bandsintown has something current, then try again.' }); return { ok: true, nothing: true }; }
+    if (!a) { await sendMail(env, { to, direct: true, subject: 'Newsletter preview: nothing to send yet', text: 'No hand-written draft is saved, and there is no video or upcoming show to build one from. Check that your YouTube channel or Bandsintown has something current, then try again.' }); return { ok: true, nothing: true }; }
     subject = a.subject; html = buildAutoEmailHtml(a.video, a.show, 'Nick', await linksFor(secret, to, a.video, base), false, a.showCount);
   }
   const links = await linksFor(secret, to, null, base);
-  await sendMail(env, { to, subject: '[PREVIEW] ' + subject, html, unsub: links.unsub });
+  await sendMail(env, { to, subject: '[PREVIEW] ' + subject, html, unsub: links.unsub, direct: true });
   return { ok: true, to };
 }
 
