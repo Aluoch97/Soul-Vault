@@ -9,19 +9,20 @@ function npSubHtml(n) {
 /* ── playlists ── */
 const plOf = id => (S.lib.playlists || []).find(p => p.playlist_id === id);
 const plTracks = p => (p.tracks || []).map(trk).filter(t => t && primaryOf(t) && (OWNER || !hidden(t)));
-function mosaic(ts, cls) {
+function mosaic(ts, cls, cover) {
+  if (cover) return `<div class="mosaic one custom ${cls || ''}"><img class="art" data-cover="${esc(cover)}" alt=""></div>`;   // the playlist's own picture
   const arts = [...new Set(ts.map(artFor).filter(Boolean))].slice(0, 4);
   if (arts.length < 4) return `<div class="mosaic one ${cls || ''}">${arts[0] ? `<img class="art" data-cover="${esc(arts[0])}" alt="">` : ''}</div>`;
   return `<div class="mosaic ${cls || ''}">${arts.map(a => `<img class="art" data-cover="${esc(a)}" alt="">`).join('')}</div>`;
 }
 const plCard = p => { const ts = plTracks(p); return `<button class="plcard" data-pl="${esc(p.playlist_id)}" aria-label="Playlist: ${esc(p.title)}, ${ts.length} songs">
-      ${mosaic(ts)}<span class="nm">${esc(p.title)}</span><span class="cs">${songs(ts.length)}${OWNER ? ' · ' + (p.fans ? 'fan club' : 'private') : ''}</span></button>`; };
+      ${mosaic(ts, '', p.cover)}<span class="nm">${esc(p.title)}</span><span class="cs">${songs(ts.length)}${OWNER ? ' · ' + (p.fans ? 'fan club' : 'private') : ''}</span></button>`; };
 // (Soul's Picks is a tab of the Extras area on the Music tab: Unreleased, Features, Series, Soul's Picks; extrasSection in 09 draws it, so it has no heading of its own.)
 // Soul's Picks: playlists I designed myself (my hardest verses, my best singing), shown like editorial picks: framed gold section, big cards, a badge.
 // Fans see the ones shared with the fan club.
 const pickCard = p => { const ts = plTracks(p), rt = fmtRuntime(runtimeOf(ts));
   return `<button class="pickcard" data-pl="${esc(p.playlist_id)}" aria-label="Soul's Pick: ${esc(p.title)}, ${ts.length} songs">
-    <span class="pickart">${mosaic(ts)}<span class="pickbadge">${I.star}Soul's Pick</span></span>
+    <span class="pickart">${mosaic(ts, '', p.cover)}<span class="pickbadge">${I.star}Soul's Pick</span></span>
     <span class="picktitle">${esc(p.title)}</span>${p.description ? `<span class="pickdesc">${esc(p.description)}</span>` : ''}
     <span class="pickmeta">${songs(ts.length)}${rt ? ' · ' + rt : ''}${OWNER ? ' · ' + (p.fans ? 'fan club' : 'private') : ''}</span></button>`; };
 function picksRow() {
@@ -37,7 +38,7 @@ function playlistsRow() {
   if (!ps.length && !OWNER) return '';
   return `<h2 class="sh"><span><b>Playlists</b></span></h2><div class="hrow">
     ${ps.map(p => { const ts = plTracks(p); return `<button class="plcard" data-pl="${esc(p.playlist_id)}" aria-label="Playlist: ${esc(p.title)}, ${ts.length} songs">
-      ${mosaic(ts)}<span class="nm">${esc(p.title)}</span><span class="cs">${songs(ts.length)}${OWNER ? ' · ' + (p.fans ? 'fan club' : 'private') : ''}</span></button>`; }).join('')}
+      ${mosaic(ts, '', p.cover)}<span class="nm">${esc(p.title)}</span><span class="cs">${songs(ts.length)}${OWNER ? ' · ' + (p.fans ? 'fan club' : 'private') : ''}</span></button>`; }).join('')}
     ${OWNER ? `<button class="plcard new" data-pl-new>${I.plus}<span>New playlist</span></button>` : ''}</div>`;
 }
 function plQueue(p) { return plTracks(p).map(t => primaryOf(t).version_id); }
@@ -45,10 +46,10 @@ function renderPlaylist(id) {
   const p = plOf(id); if (!p) return renderLibrary();
   clearPageBg(); S.view = 'playlist'; S.plId = id; renderChrome();
   const ts = plTracks(p), ed = OWNER && S.plEditing;
-  if (ed && !S.pldraft) S.pldraft = { title: p.title, description: p.description, fans: p.fans, pick: !!p.pick, tracks: ts.map(t => t.track_id) };
+  if (ed && !S.pldraft) S.pldraft = { title: p.title, description: p.description, fans: p.fans, pick: !!p.pick, cover: p.cover || '', tracks: ts.map(t => t.track_id) };
   $('#main').innerHTML = `<div class="wrap">
     <button class="back" data-nav="library">${I.back}Music</button>
-    <header class="plhead${p.pick ? ' ispick' : ''}">${mosaic(ts)}<div><div class="kick${p.pick ? ' pickkick' : ''}">${p.pick ? I.star + "Soul's Pick · Curated by Nicólas Soul" : 'Playlist'}${OWNER ? ' · ' + (p.fans ? 'shared with the fan club' : 'private') : ''}</div>
+    <header class="plhead${p.pick ? ' ispick' : ''}">${mosaic(ts, '', p.cover)}<div><div class="kick${p.pick ? ' pickkick' : ''}">${p.pick ? I.star + "Soul's Pick · Curated by Nicólas Soul" : 'Playlist'}${OWNER ? ' · ' + (p.fans ? 'shared with the fan club' : 'private') : ''}</div>
       <h1>${esc(p.title)}</h1>${p.description ? `<p class="cs" style="margin:0 0 4px;white-space:pre-line">${esc(p.description)}</p>` : ''}
       <div class="cs">${songs(ts.length)}${fmtRuntime(runtimeOf(ts)) ? ' · ' + fmtRuntime(runtimeOf(ts)) : ''}</div>
       <div class="acts">${ts.length ? `<button class="pill main" data-pl-play>${I.play}Play</button><button class="pill soft" data-pl-shuffle>${I.shuffle || ''}Shuffle</button><button class="pill soft" data-pl-queue>${I.queue}Add to queue</button><button class="pill soft" data-off="pl:${esc(id)}" hidden>${I.dl}<span>Save offline</span></button>` : ''}
@@ -65,6 +66,7 @@ function plEditor() {
   return `<div class="pledit">
     <label>Name<input class="field" id="plTitle" maxlength="120" value="${esc(d.title)}"></label>
     <label>Description<textarea class="field" id="plDesc" rows="3" maxlength="1000">${esc(d.description)}</textarea></label>
+    ${plCoverBox(d)}
     <label class="row2"><input type="checkbox" id="plPick"${d.pick ? ' checked' : ''}> Soul's Pick: show it in its own "Soul's Picks" section on the Music tab (fans only see it if it is also shared with the fan club)</label>
     <label class="row2"><input type="checkbox" id="plFans"${d.fans ? ' checked' : ''}> Share with the fan club (fans only see songs they already have access to)</label>
   </div>
@@ -86,7 +88,7 @@ function plReadForm() { const d = S.pldraft; d.title = $('#plTitle').value; d.de
 async function plSave(btn) {
   const d = plReadForm(); btn.disabled = true;
   try {
-    const out = await run('savePlaylist', BOOT.key, { id: S.plId, title: d.title, description: d.description, tracks: d.tracks, fans: d.fans, pick: d.pick });
+    const out = await run('savePlaylist', BOOT.key, { id: S.plId, title: d.title, description: d.description, tracks: d.tracks, fans: d.fans, pick: d.pick, cover: d.cover || '' });
     Object.assign(plOf(S.plId), out); S.plEditing = false; S.pldraft = null; renderPlaylist(S.plId); toast('Playlist saved');
   } catch (e) { btn.disabled = false; const er = $('#plErr'); er.hidden = false; er.textContent = e.message || 'Could not save.'; }
 }
