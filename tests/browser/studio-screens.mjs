@@ -1798,6 +1798,31 @@ await step('Lyric cards: "Share a line" appears in the lyrics view, up to four l
   assert.equal(await page.evaluate(() => document.querySelectorAll('#lyHead [data-lyric-card]').length), 0, 'unreleased: no button');
   await page.evaluate(() => { rel(S.now.t.release_id).unreleased = false; trk('trk_sg').lyrics = ''; audio.pause(); setLyrMode(false); S.now = null; });
 });
+await step('Playlist covers: upload, make one in the cover maker, remove; Soul\'s Picks show it; Start here: pick, order, note, shown first on the Music tab', async () => {
+  const id = await page.evaluate(() => (S.lib.playlists.find((p) => p.title === 'Hardest verses') || {}).playlist_id); assert.ok(id);
+  await page.evaluate((i) => { S.plEditing = true; S.pldraft = null; renderPlaylist(i); }, id); await page.waitForSelector('#plCoverBox');
+  await page.setInputFiles('[data-plc-file]', { name: 'c.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await page.waitForFunction(() => /Cover ready/.test(document.querySelector('#plCoverSt').textContent), null, { timeout: 15000 });
+  await page.evaluate(() => document.querySelector('[data-plc-make]').click()); await page.waitForSelector('#plcCv'); await page.click('[data-plc-style="sunset"]'); await page.fill('#plcTitle', 'My <b>best</b> bars');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-plc-style="sunset"]').getAttribute('aria-checked')), 'true');
+  await page.click('#plcUse'); await page.waitForFunction(() => /Cover ready/.test(document.querySelector('#plCoverSt').textContent) && !document.querySelector('#plcCv'), null, { timeout: 15000 });
+  await noSideways('playlist editor with cover box');
+  const cov = await page.evaluate(() => S.pldraft.cover); assert.match(cov, /^c[0-9a-f]{20}$/);
+  await page.evaluate(() => document.querySelector('[data-pl-save]').click()); await page.waitForFunction((c) => (S.lib.playlists.find((p) => p.cover === c)), cov, { timeout: 8000 });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.plhead .mosaic.custom').length), 1, 'the header shows the one cover');
+  await page.evaluate(() => { renderLibrary(); }); await page.waitForSelector('[data-extab]'); await page.evaluate(() => { const b = document.querySelector('[data-extab="picks"]'); if (b) b.click(); });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#picks .pickcard .mosaic.custom').length), 1, "Soul's Picks card shows it");
+  await page.evaluate((i) => { S.plEditing = true; S.pldraft = null; renderPlaylist(i); }, id); await page.evaluate(() => document.querySelector('[data-plc-rm]').click());
+  assert.equal(await page.evaluate(() => S.pldraft.cover), ''); await page.evaluate(() => document.querySelector('[data-pl-save]').click()); await page.waitForFunction(() => !S.lib.playlists.find((p) => p.title === 'Hardest verses').cover, null, { timeout: 8000 });
+  // Start here
+  await page.evaluate(() => { renderVault(); }); await page.waitForSelector('[data-nav="starthere"]'); await page.evaluate(() => document.querySelector('[data-nav="starthere"]').click()); await page.waitForSelector('#shAdd');
+  await page.selectOption('#shAdd', 'rel_pub'); await page.fill('[data-sh-note]', 'Begin <i>here</i>'); await page.evaluate(() => document.querySelector('#shSave').click()); await page.waitForFunction(() => document.querySelector('#shSt').textContent === 'Saved', null, { timeout: 8000 });
+  await noSideways('start here editor');
+  await page.evaluate(() => { renderLibrary(); }); await page.waitForSelector('#starthere .shcard');
+  const sh = await page.evaluate(() => ({ first: document.querySelector('#libBody').firstElementChild.id, n: document.querySelector('#starthere .shnum').textContent, note: document.querySelector('#starthere .vsub2').textContent, inj: !!document.querySelector('#starthere i') }));
+  assert.deepEqual(sh, { first: 'starthere', n: '1', note: 'Begin <i>here</i>', inj: false }, JSON.stringify(sh));
+  await page.evaluate(async () => { await run('saveStartHere', BOOT.key, []); S.startHere = []; S.startP = Promise.resolve([]); renderLibrary(); });
+});
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');

@@ -47,6 +47,7 @@ export function savePlaylist(o, ow, lib, now) {
   (o.tracks || []).slice(0, 500).forEach(t => { t = String(t); if (known.has(t) && !seen.has(t)) { seen.add(t); tracks.push(t); } });
   const vals = { title, description: cut(o.description, 1000), tracks, fans: !!o.fans, updated: now };
   if (o.pick !== undefined) vals.pick = o.pick === true || o.pick === 'true';   // "Soul's Pick": shown in its own section; left alone when a save does not mention it
+  if (o.cover !== undefined) { const c = cut(o.cover, 64); if (c && !/^[A-Za-z0-9_-]{1,64}$/.test(c)) throw new Error('That cover picture is not valid. Pick it again.'); vals.cover = c; }   // the playlist's own cover picture (img/<id>/...); '' goes back to the song mosaic
   const i = o.id ? ow.playlists.findIndex(p => p.playlist_id === o.id) : -1;
   if (i >= 0) ow.playlists[i] = Object.assign({}, ow.playlists[i], vals);
   else ow.playlists.push(Object.assign({ playlist_id: 'pl_' + hex(6) }, vals));

@@ -1083,6 +1083,29 @@ test('milestones: anyone can read them, only the owner saves them, dates, voice-
   assert.equal((await w.owner('saveMilestones', [])).ok, true); assert.deepEqual((await w.call('getMilestones', [])).result, []);
 }));
 
+test('playlist cover: saved only as a plain picture id, kept when a save does not mention it, cleared with an empty string', () => withWorld(async (w) => {
+  await w.owner('adoptDomain', 'playlists');
+  const made = (await w.owner('savePlaylist', { title: 'Picks', tracks: ['trk_a1'], fans: true, pick: true, cover: 'c0123abcd' })).result;
+  assert.equal(made.cover, 'c0123abcd');
+  const again = (await w.owner('savePlaylist', { id: made.playlist_id, title: 'Picks', tracks: ['trk_a1'], fans: true })).result;
+  assert.equal(again.cover, 'c0123abcd', 'a save that does not mention the cover keeps it');
+  assert.equal((await w.owner('savePlaylist', { id: made.playlist_id, title: 'Picks', tracks: ['trk_a1'], fans: true, cover: '../../etc' })).ok, false, 'an odd picture id is refused');
+  assert.equal((await w.owner('savePlaylist', { id: made.playlist_id, title: 'Picks', tracks: ['trk_a1'], fans: true, cover: '' })).result.cover, '', 'empty goes back to the song mosaic');
+}));
+
+test('Start here: anyone can read it, only the owner saves it, ids are checked, repeats dropped, max 12', () => withWorld(async (w) => {
+  assert.deepEqual((await w.call('getStartHere', [])).result, []);
+  assert.equal((await w.call('saveStartHere', ['wrong', [{ release_id: 'rel_pub' }]])).ok, false);
+  assert.deepEqual((await w.call('getStartHere', [])).result, [], 'a refused save changes nothing');
+  const saved = await w.owner('saveStartHere', [{ release_id: 'rel_pub', note: 'Begin here' }, { release_id: 'rel_pub', note: 'again' }, { release_id: 'rel_x' }]);
+  assert.equal(saved.ok, true); assert.deepEqual(saved.result.map((x) => x.release_id), ['rel_pub', 'rel_x'], 'a project is listed once');
+  assert.equal((await w.call('getStartHere', [])).result[0].note, 'Begin here');
+  for (const bad of [{ release_id: '' }, { release_id: '../x' }, { release_id: 'a b' }]) assert.equal((await w.owner('saveStartHere', [bad])).ok, false, JSON.stringify(bad));
+  assert.equal((await w.owner('saveStartHere', Array.from({ length: 13 }, (_, i) => ({ release_id: 'r' + i })))).ok, false);
+  assert.equal((await w.call('getStartHere', [])).result.length, 2, 'still the last good save');
+  assert.equal((await w.owner('saveStartHere', [])).ok, true); assert.deepEqual((await w.call('getStartHere', [])).result, []);
+}));
+
 test('Studio: one song can have its own streaming links, checked, shown to visitors (smart links), and cleared by saving nothing', () => withWorld(async (w) => {
   assert.match((await w.owner('studioSaveTrackLinks', 'trk_a1', { links: [['Spotify', 'javascript:alert(1)']] })).error, /https:\/\//);
   assert.match((await w.owner('studioSaveTrackLinks', 'ghost', { links: [] })).error, /not found/);

@@ -20,6 +20,7 @@ import * as AP from './_lib/autopush.js';
 import { getNextBandsintownShow } from './_lib/newsletter.js';
 import * as SH from './_lib/shop.js';
 import * as MILE from './_lib/milestones.js';
+import * as START from './_lib/starthere.js';
 import * as WHERE from './_lib/where.js';
 import * as LSYNC from './_lib/lyricsync.js';
 import * as TOUR from './_lib/tour.js';
@@ -803,6 +804,11 @@ export async function onRequestPost(ctx) {
     } else if (fn === 'saveMilestones' && env.DB) {
       if (!isOwner(env, args[0])) return json({ ok: false, error: 'This link is missing its owner key. Open the app from your owner link.' });
       try { return json({ ok: true, result: await MILE.saveMilestones(env.DB, args[1]) }); } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (fn === 'getStartHere' && env.DB) {   // the Music tab's "Start here" list: public to read
+      return json({ ok: true, result: await START.getStart(env.DB) });
+    } else if (fn === 'saveStartHere' && env.DB) {
+      if (!isOwner(env, args[0])) return json({ ok: false, error: 'This link is missing its owner key. Open the app from your owner link.' });
+      try { return json({ ok: true, result: await START.saveStart(env.DB, args[1]) }); } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (fn === 'planMilestoneAudio') {   // a new key for a milestone's voice note (the file then goes to /upload)
       if (!isOwner(env, args[0])) return json({ ok: false, error: 'This link is missing its owner key. Open the app from your owner link.' });
       try { return json({ ok: true, result: MILE.planAudio((args[1] || {}).ext) }); } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }

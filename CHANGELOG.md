@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.26 · Dec 19, 2026
+Playlists can have their own cover (Soul's Picks too): in the playlist editor, upload a picture, make one in the new cover maker (pick a look, type the words, optionally blur the song covers behind it) or remove it to go back to the four song covers. New "Start here" shelf at the top of the Music tab: you pick up to 12 projects in order, each with a short note (Settings > Start here); it only shows once you have picked some.
+
 ## 5.25 · Dec 18, 2026
 The short description of the site that Google and link previews use now reads "Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist…".
 
