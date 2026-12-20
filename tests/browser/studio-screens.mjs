@@ -1841,6 +1841,11 @@ await step('Mini player has shuffle, previous, play, next and repeat; the mini b
   assert.deepEqual(r.ctls, ['shuffle', 'prev', 'toggle', 'next', 'repeat']); assert.deepEqual(r.sh, ['true', 'true']); assert.deepEqual(r.rp, ['Repeat: all songs', 'Repeat: all songs']);
   await page.evaluate(() => { S.shuffle = false; S.repeat = 'off'; syncModes(); document.querySelector('#mini').hidden = !S.now; });
 });
+await step('Owner-only Hidden / Sealed tag: shown on shelf and Unreleased cards for projects fans cannot see, never on a normal project', async () => {
+  const r = await page.evaluate(() => { const h = S.lib.releases.find((x) => x.hidden === true || x.hidden === 'TRUE'), v = S.lib.releases.find((x) => !(x.hidden === true || x.hidden === 'TRUE') && !x.locked);
+    return { hid: /vadm[^>]*>Hidden</.test(shelf([h])), ok: /vadm/.test(shelf([v])), sealed: adminTag({ locked: true }), none: adminTag({}) }; });
+  assert.equal(r.hid, true, 'hidden project is tagged'); assert.equal(r.ok, false, 'normal project is not'); assert.match(r.sealed, />Sealed</); assert.equal(r.none, '');
+});
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');

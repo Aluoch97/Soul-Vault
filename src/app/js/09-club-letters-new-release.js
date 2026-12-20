@@ -95,12 +95,14 @@ function groupArt(g) {
   if (yt) return `<img class="art" src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'art vph',textContent:'${'\u266A'}'}))">`;
   return `<span class="art vph" aria-hidden="true">&#9834;</span>`;
 }
+// Owner only: says why fans do not see a project (Hidden, or Sealed until a date). Fans never get this tag, because they never get those projects.
+const adminTag = r => !OWNER ? '' : hidden(r) ? '<span class="vadm" title="Fans cannot see this. Turn off Hide in Studio to show it.">Hidden</span>' : r.locked ? '<span class="vadm" title="Sealed until its unlock date. Fans cannot see it yet.">Sealed</span>' : '';
 function vaultSection(cfg) {
   const st = secState(cfg.id);
   if (!cfg.chips.some(c => c[0] === st.chip)) st.chip = 'all';
   const list = st.chip === 'all' ? cfg.songs : cfg.songs.filter(t => cfg.inChip(t, st.chip)), groups = projectsOf(list);
   const card = g => `<button type="button" class="agc vsc" data-rel="${esc(g.r.release_id)}" aria-label="Open ${esc(g.r.title)}">
-    <span class="vart">${groupArt(g)}<span class="vtag">${esc(cfg.tagOfGroup(g))}</span></span>
+    <span class="vart">${groupArt(g)}<span class="vtag">${esc(cfg.tagOfGroup(g))}</span>${adminTag(g.r)}</span>
     <span class="agt">${esc(g.r.title)}</span><span class="cs vsub2">${esc(cfg.subOfGroup(g))}</span>${songLines(g)}</button>`;
   const songLines = g => cfg.songLine ? `<span class="vsongs">${g.songs.slice(0, 3).map(t => `<span class="vsong"><b>${esc(cfg.songLine(t).t)}</b></span>`).join('')}${g.songs.length > 3 ? `<span class="vsong more">+${g.songs.length - 3} more</span>` : ''}</span>` : '';
   const body = !groups.length ? '<p class="cs">Nothing here yet.</p>' : `<div class="hrow vrow" aria-label="${esc(cfg.label)}">${groups.map(card).join('')}</div>`;
