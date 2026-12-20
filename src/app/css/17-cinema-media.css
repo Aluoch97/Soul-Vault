@@ -1,0 +1,27 @@
+/* Media tab in the NuCinema layout (Dec 20, 2026, Nick): marquee bulbs, a gold title, a wide Feature with the title on the picture,
+   section pills, and a poster wall. Colours stay Soul Vault's. */
+.videopg { --cgold: #e0b865; --cgold-d: #c99a44; }
+.videopg .cbulbs { display: flex; justify-content: center; gap: 12px; padding: 10px 0 2px; }
+.videopg .cbulbs i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, rgba(224,184,101,.95) 0%, rgba(201,154,68,.5) 38%, transparent 72%); opacity: .3; animation: cchase 2.4s infinite ease-in-out; }
+.videopg .cbulbs i:nth-child(2n) { animation-delay: .6s; } .videopg .cbulbs i:nth-child(3n) { animation-delay: 1.2s; }
+@keyframes cchase { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .videopg .cbulbs i { animation: none; opacity: .7; } }
+.videopg .vidhead { text-align: center; padding: 10px 0 6px; }
+.videopg .vidh1 { text-transform: uppercase; letter-spacing: .03em; font-weight: 800; font-size: clamp(30px, 8vw, 48px); background: linear-gradient(180deg, #f6f3ef 45%, var(--cgold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.videopg .vidh1 span { -webkit-text-fill-color: transparent; }
+.videopg .vidtabs button { border: 1px solid rgba(201,154,68,.35); background: rgba(201,154,68,.08); color: var(--cgold); }
+.videopg .vidtabs button[aria-selected="true"] { background: var(--cgold-d); border-color: var(--cgold); color: #140f05; }
+/* Feature: the title sits on the picture, like the cinema's hero */
+.videopg .vidhero { position: relative; border-radius: 10px; border: 1px solid rgba(201,154,68,.3); background: #000; }
+.videopg .vidstage::after { background: linear-gradient(0deg, rgba(10,7,20,.97) 0%, rgba(10,7,20,.8) 32%, rgba(10,7,20,.35) 60%, transparent 85%); }
+.videopg .vidhero:not(:has(.latplayer)) .vidmeta { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 4vw 4vw 4.5vw; pointer-events: none; }
+.videopg .vidhero:not(:has(.latplayer)) .vidmeta a, .videopg .vidhero:not(:has(.latplayer)) .vidmeta button { pointer-events: auto; }
+.videopg .vidhero:not(:has(.latplayer)) .vidplay { display: none; }
+.videopg .vidtag { background: none; color: var(--cgold); padding: 0; letter-spacing: .24em; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.videopg .vidhero:not(:has(.latplayer)) .vidtitle { text-transform: uppercase; font-size: clamp(19px, 4.6vw, 40px); line-height: 1.05; text-shadow: 0 1px 4px #000, 0 4px 22px #000; }
+.videopg .vidhero:not(:has(.latplayer)) .vidstat, .videopg .vidhero:not(:has(.latplayer)) .vidyt { color: rgba(246,243,239,.8); text-shadow: 0 1px 3px #000; }
+.videopg .vidstage { cursor: pointer; }
+.videopg .vidmore { text-transform: uppercase; letter-spacing: .04em; color: var(--cgold); }
+.videopg .vidpost { border-radius: 8px; border: 1px solid rgba(201,154,68,.25); }
+.videopg .vidcard:hover .vidpost, .videopg .vidcard:focus-visible .vidpost { border-color: var(--cgold); box-shadow: 0 14px 30px -12px rgba(201,154,68,.5); }
+.videopg .vidplay { background: var(--cgold-d); color: #140f05; }

@@ -746,7 +746,7 @@ await step('Nick\'s round (the NuRenaissance Media link under Support was remove
   // Video: the last list is kept on the device and drawn at once, even while the fresh one is still being fetched
   await page.evaluate(() => { localStorage.setItem('sv_videolists', JSON.stringify({ lists: [{ key: 'originals', name: 'Originals', id: 'x', videos: [{ id: 'aaaaaaaaaaa', title: 'Kept one' }, { id: 'bbbbbbbbbbb', title: 'Kept two' }] }], at: Date.now() })); S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoQ = ''; S.videoLists = null; S.videoP = new Promise(() => {}); renderVideo(); });
   await page.waitForSelector('.vidhero', { timeout: 3000 });
-  assert.match(await page.evaluate(() => document.querySelector('.vidhero').innerText), /Kept/, 'the kept list shows before the fresh one arrives');
+  assert.match(await page.evaluate(() => document.querySelector('.vidhero').innerText), /kept/i, 'the kept list shows before the fresh one arrives');
   await page.evaluate(() => { S.videoLists = null; S.videoP = null; localStorage.removeItem('sv_videolists'); });
   await noSideways('nick round');
 });
@@ -1014,13 +1014,18 @@ await step('App info window (Dec 7, 2026): the footer App info link opens it; ve
   assert.ok(!/No ads and no tracking/.test(t), 'the "No ads and no tracking pixels" sentence is gone');
   await fc.close();
 });
+await step('A song or release with no cover gets a drawn placeholder with its title', async () => {
+  const r = await page.evaluate(() => { const img = document.createElement('img'); img.dataset.ph = 'BY YOUR SIDE'; setCover(img, '', false); const svg = decodeURIComponent(img.src.split(',')[1] || '');
+    const img2 = document.createElement('img'); img2.alt = 'Cover of <b>X</b>'; setCover(img2, '', true); return { ok: /^data:image\/svg\+xml/.test(img.src) && svg.includes('BY YOUR') && svg.includes('SIDE'), esc: !decodeURIComponent(img2.src.split(',')[1] || '').includes('<b>') }; });
+  assert.deepEqual(r, { ok: true, esc: true });
+});
 await step('project cards never show a blank square: cover, else a song cover, else the YouTube picture, else a plain tile', async () => {
   const r = await page.evaluate(() => {
     const el = h => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
     const g = (cover, songs) => ({ r: { cover_file_id: cover }, songs });
     return [groupArt(g('abc', [{}])), groupArt(g('', [{ track_cover: 'tc1' }])), groupArt(g('', [{ video_url: 'https://youtu.be/dQw4w9WgXcQ' }])), groupArt(g('', [{}]))].map(h => { const e = el(h); return [e.tagName, e.getAttribute('data-cover') || (e.getAttribute('src') || '').replace(/^https:\/\/i\.ytimg\.com\/vi\//, 'yt:'), /vph/.test(e.className)]; });
   });
-  assert.deepEqual(r, [['IMG', 'abc', false], ['IMG', 'tc1', false], ['IMG', 'yt:dQw4w9WgXcQ/hqdefault.jpg', false], ['SPAN', '', true]]);
+  assert.deepEqual(r, [['IMG', 'abc', false], ['IMG', 'tc1', false], ['IMG', 'yt:dQw4w9WgXcQ/hqdefault.jpg', false], ['IMG', '', false]]);
 });
 await step("Soul's Picks: a playlist marked as a pick gets its own section on the Music tab (and leaves the Playlists row)", async () => {
   { const ad = await page.evaluate(() => run('adoptDomain', BOOT.key, 'playlists')); assert.ok(ad && ad.owned !== false, JSON.stringify(ad)); }

@@ -312,7 +312,7 @@ function recentRow() {
   if (!ts.length) return '';
   return `<section id="recent"><h2 class="sh"><span><b>Recently</b> played</span></h2><div class="recent hrow">${ts.map(t => {
     const r = rel(t.release_id) || {};
-    return `<button class="rc" data-track-play="${esc(t.track_id)}"><img class="art" data-cover="${esc(r.cover_file_id)}" alt="">
+    return `<button class="rc" data-track-play="${esc(t.track_id)}"><img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(t.title)}" alt="">
       <span class="ct">${esc(t.title)}</span><span class="cs">${esc(r.title)}</span></button>`;
   }).join('')}</div></section>`;
 }

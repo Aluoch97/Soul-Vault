@@ -69,8 +69,18 @@ function markPlaying() {
 
 /* ── covers + tint ── */
 function loadCovers() { $$('img[data-cover]').forEach(img => setCover(img, img.dataset.cover, false)); }
+/* A song or release with no cover gets a drawn one with its title (Dec 20, 2026, Nick). A picture made here, never uploaded. */
+function phCover(title) {
+  const t = String(title || '').trim(); let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = h % 360, words = t.toUpperCase().split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  words.forEach(w => { if (cur && (cur + ' ' + w).length > 12) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if (cur) lines.push(cur);
+  const L = lines.slice(0, 5), longest = Math.max(1, ...L.map(x => x.length)), fs = Math.max(26, Math.min(64, Math.floor(330 / (longest * 0.62)))), lh = fs * 1.12, y0 = 200 - (L.length - 1) * lh / 2 + fs * 0.34;
+  const x = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},55%,34%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360},60%,14%)"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><rect x="14" y="14" width="372" height="372" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>${L.map((l, i) => `<text x="200" y="${(y0 + i * lh).toFixed(1)}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${x(l)}</text>`).join('')}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 function setCover(img, id, full, done) {
-  if (!id) { img.removeAttribute('src'); return; }
+  if (!id) { const t = img.dataset.ph || (img.getAttribute('alt') || '').replace(/^Cover of /i, '').trim(); if (t) img.src = phCover(t); else img.removeAttribute('src'); return; }
   const k = id + (full ? '|f' : '');
   if (!S.coverP[k]) S.coverP[k] = (S.xcov && S.xcov[id] ? photoP(id, full ? 1600 : 400, S.xcov[id]) : run('getCover', id, BOOT.key, BOOT.token, !!full)).then(u => (S.covers[k] = u));
   const small = S.covers[id];
@@ -158,11 +168,11 @@ function updateNowUI() {
   const sub = [n.v.label !== 'Original' ? n.v.label : '', artistOf(n.t), n.r.title].filter(Boolean).join(', ');
   $('#mT').textContent = n.t.title; $('#mS').textContent = sub;
   $('#npT').textContent = n.t.title; $('#npS').innerHTML = npSubHtml(n);
-  setCover($('#mArt'), artFor(n.t, n.v), false);
+  $('#mArt').dataset.ph = n.t.title; setCover($('#mArt'), artFor(n.t, n.v), false);
   const npArt = $('#npArt');
   const relBg = !(!OWNER && n.r.locked) && n.r.bg_file_id || '';
   S.npRelBg = relBg;
-  setCover(npArt, artFor(n.t, n.v), true, () => { if (!S.npRelBg) $('#npBg').style.backgroundImage = `url("${npArt.src}")`; if (S.lyrMode) syncLyHead(); });
+  npArt.dataset.ph = n.t.title; setCover(npArt, artFor(n.t, n.v), true, () => { if (!S.npRelBg) $('#npBg').style.backgroundImage = `url("${npArt.src}")`; if (S.lyrMode) syncLyHead(); });
   paintNpBg(n.r);
   const vs = versionsOf(n.t.track_id);
   $('#npVers').innerHTML = vs.length > 1 ? `<div class="chips npv" role="group" aria-label="Versions">${vs.map(v => `<button class="chip${isExclusive(v) ? ' excl' : ''}" data-play="${esc(v.version_id)}"${isExclusive(v) ? ' title="Vault exclusive"' : ''}>${isExclusive(v) ? I.star : ''}${esc(v.label)}</button>`).join('')}</div>` : '';
