@@ -93,7 +93,7 @@ function groupArt(g) {
   if (cid) return `<img class="art" data-cover="${esc(cid)}" alt="">`;
   const yt = g.songs.map(t => ytId(t.video_url)).find(Boolean);
   if (yt) return `<img class="art" src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'art vph',textContent:'${'\u266A'}'}))">`;
-  return `<span class="art vph" aria-hidden="true">&#9834;</span>`;
+  return `<img class="art" data-cover="" data-ph="${esc(g.r.title || (g.songs[0] || {}).title || '')}" alt="">`;
 }
 // Owner only: says why fans do not see a project (Hidden, or Sealed until a date). Fans never get this tag, because they never get those projects.
 const adminTag = r => !OWNER ? '' : hidden(r) ? '<span class="vadm" title="Fans cannot see this. Turn off Hide in Studio to show it.">Hidden</span>' : r.locked ? '<span class="vadm" title="Sealed until its unlock date. Fans cannot see it yet.">Sealed</span>' : '';
@@ -160,7 +160,7 @@ function dropsRow() {
   if (!ds.length) return '';
   return `<h2 class="sh"><span><b>Coming</b> attractions</span></h2>
     <div class="hrow">${ds.map(r => `<button class="drop" data-rel="${esc(r.release_id)}" aria-label="${esc(r.title)}, unlocks ${esc(whenLabel(r.unlock_at))}">
-      <span class="dimg"><img class="art" data-cover="${esc(r.cover_file_id)}" alt=""><span class="lock" aria-hidden="true">${I.lock}</span></span>
+      <span class="dimg"><img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="lock" aria-hidden="true">${I.lock}</span></span>
       <span class="dtxt"><span class="ct">${esc(r.title)}</span>
         <span class="dcount" data-unlock="${esc(r.unlock_at)}">${until(new Date(r.unlock_at) - Date.now())}</span>
         <span class="cs">${esc(whenLabel(r.unlock_at))}</span></span></button>`).join('')}</div>`;

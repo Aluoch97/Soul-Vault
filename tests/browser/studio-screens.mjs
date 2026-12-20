@@ -746,7 +746,7 @@ await step('Nick\'s round (the NuRenaissance Media link under Support was remove
   // Video: the last list is kept on the device and drawn at once, even while the fresh one is still being fetched
   await page.evaluate(() => { localStorage.setItem('sv_videolists', JSON.stringify({ lists: [{ key: 'originals', name: 'Originals', id: 'x', videos: [{ id: 'aaaaaaaaaaa', title: 'Kept one' }, { id: 'bbbbbbbbbbb', title: 'Kept two' }] }], at: Date.now() })); S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoQ = ''; S.videoLists = null; S.videoP = new Promise(() => {}); renderVideo(); });
   await page.waitForSelector('.vidhero', { timeout: 3000 });
-  assert.match(await page.evaluate(() => document.querySelector('.vidhero').innerText), /Kept/, 'the kept list shows before the fresh one arrives');
+  assert.match(await page.evaluate(() => document.querySelector('.vidhero').innerText), /kept/i, 'the kept list shows before the fresh one arrives');
   await page.evaluate(() => { S.videoLists = null; S.videoP = null; localStorage.removeItem('sv_videolists'); });
   await noSideways('nick round');
 });
@@ -1014,13 +1014,18 @@ await step('App info window (Dec 7, 2026): the footer App info link opens it; ve
   assert.ok(!/No ads and no tracking/.test(t), 'the "No ads and no tracking pixels" sentence is gone');
   await fc.close();
 });
+await step('A song or release with no cover gets a drawn placeholder with its title', async () => {
+  const r = await page.evaluate(() => { const img = document.createElement('img'); img.dataset.ph = 'BY YOUR SIDE'; setCover(img, '', false); const svg = decodeURIComponent(img.src.split(',')[1] || '');
+    const img2 = document.createElement('img'); img2.alt = 'Cover of <b>X</b>'; setCover(img2, '', true); return { ok: /^data:image\/svg\+xml/.test(img.src) && svg.includes('BY YOUR') && svg.includes('SIDE'), esc: !decodeURIComponent(img2.src.split(',')[1] || '').includes('<b>') }; });
+  assert.deepEqual(r, { ok: true, esc: true });
+});
 await step('project cards never show a blank square: cover, else a song cover, else the YouTube picture, else a plain tile', async () => {
   const r = await page.evaluate(() => {
     const el = h => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
     const g = (cover, songs) => ({ r: { cover_file_id: cover }, songs });
     return [groupArt(g('abc', [{}])), groupArt(g('', [{ track_cover: 'tc1' }])), groupArt(g('', [{ video_url: 'https://youtu.be/dQw4w9WgXcQ' }])), groupArt(g('', [{}]))].map(h => { const e = el(h); return [e.tagName, e.getAttribute('data-cover') || (e.getAttribute('src') || '').replace(/^https:\/\/i\.ytimg\.com\/vi\//, 'yt:'), /vph/.test(e.className)]; });
   });
-  assert.deepEqual(r, [['IMG', 'abc', false], ['IMG', 'tc1', false], ['IMG', 'yt:dQw4w9WgXcQ/hqdefault.jpg', false], ['SPAN', '', true]]);
+  assert.deepEqual(r, [['IMG', 'abc', false], ['IMG', 'tc1', false], ['IMG', 'yt:dQw4w9WgXcQ/hqdefault.jpg', false], ['IMG', '', false]]);
 });
 await step("Soul's Picks: a playlist marked as a pick gets its own section on the Music tab (and leaves the Playlists row)", async () => {
   { const ad = await page.evaluate(() => run('adoptDomain', BOOT.key, 'playlists')); assert.ok(ad && ad.owned !== false, JSON.stringify(ad)); }
@@ -1270,8 +1275,8 @@ await step('Press tab: two tabs, Coverage (search, years, equal cards) and Press
   await noSideways('press coverage');
   await page.click('[data-pstab="kit"]'); await page.waitForSelector('#pressKit .pkphoto', { state: 'visible', timeout: 4000 });
   const r = await page.evaluate(() => ({ covHidden: document.querySelector('#pressCoverage').hidden, photos: [...document.querySelectorAll('.pkphoto')].map((a) => [a.getAttribute('href'), a.hasAttribute('download')]), mail: document.querySelector('.pksec .pkacts a').getAttribute('href'), mailText: document.querySelector('.pkmail').textContent, links: document.querySelectorAll('.pklinks a').length, expectLinks: SITE.links.length, secs: [...document.querySelectorAll('.pkh')].map((e) => e.textContent), bio: document.querySelector('.pkbio p').textContent.slice(0, 20), more: !!document.querySelector('.pkbio details') }));
-  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos', 'Contact', 'Find Soul']); assert.equal(r.photos.length, await page.evaluate(() => SITE.photos.length)); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
-  assert.match(r.mail, /^mailto:.+\?subject=/); assert.equal(r.mailText, await page.evaluate(() => SITE.booking)); assert.equal(r.links, r.expectLinks); assert.equal(r.bio, 'Nicólas Soul is a he'); assert.equal(r.more, true);
+  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos', 'Contact']); assert.equal(r.photos.length, await page.evaluate(() => SITE.photos.length)); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
+  assert.match(r.mail, /^mailto:.+\?subject=/); assert.equal(r.mailText, await page.evaluate(() => SITE.booking)); assert.equal(r.links, 0, "no Find Soul links on the Press kit"); assert.equal(r.bio, 'Nicólas Soul is a he'); assert.equal(r.more, true);
   await page.click('[data-press-copy="bio"]'); await page.click('[data-press-copy="email"]');
   assert.deepEqual(await page.evaluate(() => [window.__copied[0] === SITE.bio.trim(), window.__copied[1] === SITE.booking]), [true, true], 'Copy bio and Copy email put the right text on the clipboard');
   await noSideways('press kit');
@@ -1586,6 +1591,18 @@ await step('Missing files > Where your songs play from: Upload file puts a song 
   const b2 = await where(); assert.equal(b2.songs.length, b1.songs.length - 1, 'the song is gone on the server'); assert.ok(!b2.songs.some((s) => s.id === gone.id));
   assert.equal(await page.evaluate((id) => !!trk(id), gone.id), false, 'and from the app library');
   await noSideways('missing files upload remove'); await page.evaluate(() => closeModal());
+});
+await step('Release page: owner edits the title, tagline and a song name in place (no Edit mode); the change is saved and kept', async () => {
+  const rid = await page.evaluate(() => { const r = S.lib.releases.find((x) => tracksOf(x.release_id, true).length); S.releaseId = r.release_id; renderRelease(r.release_id); return r.release_id; });
+  await page.waitForSelector('#relhead h1[data-inl="title"]');
+  const type = async (sel, text) => { await page.evaluate((q) => { const el = document.querySelector(q); el.focus(); const rg = document.createRange(); rg.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }, sel); await page.keyboard.type(text); await page.keyboard.press('Enter'); await page.waitForTimeout(700); };
+  await type('#relhead h1[data-inl]', 'Inline Title Test'); await type('#relhead [data-inl="tag"]', 'Inline tagline test');
+  const tid = await page.evaluate(() => document.querySelector('.row[data-track] [data-inl-song]').dataset.inlSong);
+  await page.evaluate((id) => document.querySelector('[data-inl-song="' + id + '"]').click(), tid); await page.waitForTimeout(200);
+  await page.keyboard.type('Inline Song Test'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+  const got = await page.evaluate(([r, t]) => ({ title: rel(r).title, tag: rel(r).world_tagline, song: trk(t).title }), [rid, tid]);
+  assert.deepEqual(got, { title: 'Inline Title Test', tag: 'Inline tagline test', song: 'Inline Song Test' });
+  const back = await page.evaluate(async (id) => { const g = await run('studioGet', BOOT.key); return g.releases.find((r) => r.release_id === id).title; }, rid); assert.equal(back, 'Inline Title Test', 'saved on the server');
 });
 await step('Release page: every song row has a Replace file button (owner only); picking a file saves it to Cloudflare and the song then plays from there', async () => {
   const where = async () => (await w.call('missingWhere', [KEY])).result;

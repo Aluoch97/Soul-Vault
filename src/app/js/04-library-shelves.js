@@ -121,9 +121,9 @@ function viewMenu(cur) {
 // Every release at once, in rows (newest first): large covers, small covers or a plain list.
 function allGrid(rs, view) {
   if (view === 'list') return `<section class="alllist" aria-label="All releases">${rs.map(r => `<button class="alr" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
-    <img class="art" data-cover="${esc(r.cover_file_id)}" alt=""><span class="alt"><b>${esc(r.title)}</b><span class="cs">${esc([r.year, typeOf(r), songs(tracksOf(r.release_id).filter(t => !hidden(t)).length)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</section>`;
+    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="alt"><b>${esc(r.title)}</b><span class="cs">${esc([r.year, typeOf(r), songs(tracksOf(r.release_id).filter(t => !hidden(t)).length)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</section>`;
   return `<section class="allgrid ${view === 'small' ? 'small' : 'large'}" aria-label="All releases">${rs.map(r => `<button class="agc" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
-    <img class="art" data-cover="${esc(r.cover_file_id)}" alt=""><span class="agt">${esc(r.title)}</span><span class="cs">${esc([r.year, typeOf(r)].filter(Boolean).join(' · '))}</span></button>`).join('')}</section>`;
+    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="agt">${esc(r.title)}</span><span class="cs">${esc([r.year, typeOf(r)].filter(Boolean).join(' · '))}</span></button>`).join('')}</section>`;
 }
 document.addEventListener('click', e => {
   const m = e.target.closest && e.target.closest('[data-libmenu]');

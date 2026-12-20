@@ -71,7 +71,7 @@ function plEditor() {
     <label class="row2"><input type="checkbox" id="plFans"${d.fans ? ' checked' : ''}> Share with the fan club (fans only see songs they already have access to)</label>
   </div>
   <ol class="pllist" id="plList">${d.tracks.map((tid, i) => { const t = trk(tid); return t ? `<li class="plrow sortrow">
-    <img class="art" data-cover="${esc(artFor(t))}" alt=""><div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="cs">${esc((rel(t.release_id) || {}).title || '')}</div></div>
+    <img class="art" data-cover="${esc(artFor(t))}" data-ph="${esc(t.title)}" alt=""><div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="cs">${esc((rel(t.release_id) || {}).title || '')}</div></div>
     <button class="ib" type="button" data-pl-rm="${i}" aria-label="Remove ${esc(t.title)} from the playlist">${I.trash}</button>
     <button class="grip" type="button" data-grip="${i}" aria-label="Reorder ${esc(t.title)}, position ${i + 1} of ${d.tracks.length}. Drag, or use the up and down arrow keys." title="Drag to reorder">${I.grip}</button></li>` : ''; }).join('')}</ol>
   <p class="err" id="plErr" hidden></p>
