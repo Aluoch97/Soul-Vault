@@ -5,7 +5,7 @@ The newest version is on top, and it is the number shown to the owner at the bot
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
 ## 5.37 · Dec 20, 2026
-Media > Videos now opens like NuCinema: a wide Feature with a Watch now button, then a tile for Freestyles, Music Videos and Press. Tap a tile to see that list (with a Back button). Song titles on drawn placeholder covers are smaller.
+Media > Videos now looks like NuCinema. It opens on a wide Feature with a Watch now button and a tile for Freestyles, Music Videos and Press. A tile shows rows of tall posters (Freestyles has an Originals row and a Remixes row), with search and sort. Tap a poster and the video plays in a pop-up player with its title, buttons, an Autoplay switch and the list of the other videos. Songs with no cover now show their title on the scrolling shelf too, and the title text on drawn covers is smaller.
 
 ## 5.36 · Dec 20, 2026
 The What's new page now ends with "Every change, by day": the full list of every update ever made to Soul Vault (276 changes since the start), newest first. A song that only lives in our own storage (made in Studio) now tries its file again if the first try fails, and the problem log says why it failed.
