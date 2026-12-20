@@ -34,9 +34,11 @@
     <span style="min-width:0"><span class="mt" id="mT" style="display:block"></span><span class="ms" id="mS" style="display:block"></span></span>
   </button>
   <div class="ctl">
+    <button class="tog mtog" data-ctl="shuffle" aria-pressed="false" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
     <button class="ib prev" data-ctl="prev" aria-label="Previous"></button>
     <button class="pp" data-ctl="toggle" aria-label="Pause"></button>
     <button class="ib next" data-ctl="next" aria-label="Next"></button>
+    <button class="tog mtog" data-ctl="repeat" aria-pressed="false" aria-label="Repeat: off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="one" hidden>1</span></button>
   </div>
   <div class="scrub"><span data-cur>0:00</span><input type="range" min="0" max="1000" value="0" data-seek aria-label="Position in song"><span data-dur>0:00</span></div>
   <div class="msg" id="msg" role="status" aria-live="polite" hidden></div>

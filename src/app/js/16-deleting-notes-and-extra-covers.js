@@ -420,3 +420,11 @@ async function removeMoreCover(id) {
   catch (e) { toast(e.message || 'Could not remove it'); }
 }
 
+
+// Trash icon on a shelf card (owner only, Dec 20, 2026): the same "type the name to confirm" sheet as Edit > Delete release, then back to the Music tab.
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-del-rel-open]'); if (!b || !OWNER) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!rel(b.dataset.delRelOpen)) return;
+  S.releaseId = b.dataset.delRelOpen; openDeleteRelease();
+}, true);
