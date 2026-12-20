@@ -72,3 +72,10 @@ button.support { border: 0; cursor: pointer; font-family: inherit; }
 .editbar.savebar .pill { flex: 0 1 auto; }
 .erow .numin { width: 44px; text-align: center; }
 .erow > input[data-draft] { font-weight: 700; }
+
+/* Edit in place on a release page (Dec 20, 2026) */
+#relhead [data-inl] { cursor: text; border-radius: 6px; outline: none; -webkit-user-select: text; user-select: text; }
+#relhead [data-inl]:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+#relhead [data-inl]:focus { box-shadow: 0 0 0 2px #f5c542; background: rgba(0,0,0,.25); }
+#relhead [data-inl].inl-empty:empty::before, #relhead [data-inl][data-ph]:empty::before { content: attr(data-ph); opacity: .55; font-style: italic; }
+.inl-song { width: 100%; min-width: 0; font: inherit; font-weight: 700; color: var(--text); background: var(--raise); border: 2px solid #f5c542; border-radius: 8px; padding: 6px 8px; }

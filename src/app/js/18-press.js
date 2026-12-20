@@ -23,7 +23,7 @@ function pressKitHtml() {
       <p class="cs pkfoot">Tap a photo to download it (about 1400 px wide: good for web and social).</p></section>` : ''}
     <section class="pksec" aria-label="Contact"><h3 class="pkh">Contact</h3><p class="pkmail">${esc(SITE.booking)}</p>
       <div class="pkacts"><a class="pill main" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Press / booking: Nicólas Soul')}">${I.mail}Email booking</a><button type="button" class="pill soft" data-press-copy="email">Copy email</button></div></section>
-    <section class="pksec" aria-label="Find Soul online"><h3 class="pkh">Find Soul</h3><div class="pklinks">${(SITE.links || []).map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener noreferrer">${esc(l[0])}</a>`).join('')}</div></section></div>`;
+    </div>`;
 }
 function drawPressList() {
   const q = lyNorm($('#pq') ? $('#pq').value : ''), yr = $('#pyear') ? $('#pyear').value : '';

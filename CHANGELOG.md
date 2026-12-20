@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.34 · Dec 20, 2026
+On a release page you can now tap the title or tagline and type, and tap the pencil on a song to rename it, with no Edit mode. The Press kit no longer has a "Find Soul" links block (the links are on Home).
+
 ## 5.33 · Dec 20, 2026
 The Edit screen on a release page is cleaner: the song list comes first, the details come after it, and there is one Save bar that stays on the screen while you scroll (Lyrics, Cancel, Save changes).
 
