@@ -221,8 +221,12 @@ await step('the page reports each page view with the time on it, from a phone, w
   await bot.close();
 });
 await step('Video tab: Freestyles (originals + remixes together), Music Videos and Press; sorting; tap to play; own addresses; no sideways scroll', async () => {
+  await page.evaluate(() => { S.videoHome = true; });
   await page.click('#tabs [data-nav="video"]');
-  await page.waitForSelector('.videopg .vidhero');
+  await page.waitForSelector('.videopg .vhhero');
+  assert.deepEqual(await page.evaluate(() => [location.pathname, [...document.querySelectorAll('.vhtile b')].map((b) => b.textContent), document.querySelector('.vhtitle').textContent, !!document.querySelector('[data-vh-watch]'), document.querySelectorAll('.vidtabs').length]), ['/media/videos', ['Freestyles', 'Music Videos', 'Press'], 'Music Vid A', true, 0], 'Media > Videos opens on the NuCinema landing: a Feature and a tile per section');
+  await page.click('[data-vh-go="freestyles"].vhtile'); await page.waitForSelector('.videopg .vidhero [data-yt]');
+  assert.equal(await page.evaluate(() => [location.pathname, !!document.querySelector('[data-vidback]')].join()), '/media/videos/freestyles,true', 'a tile opens its section with a Back button');
   assert.equal(await page.evaluate(() => document.querySelectorAll('#tabs [data-nav]').length), 6, 'six tabs');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => b.dataset.nav)), ['home', 'library', 'video', 'tour', 'press', 'lore'], 'Video sits right next to Music');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => [b.tagName, b.getAttribute('href')])), [['A', '/'], ['A', '/vault'], ['A', '/media/videos'], ['A', '/tour'], ['A', '/press'], ['A', '/lore']], 'the menu is real links with an address');
@@ -233,7 +237,7 @@ await step('Video tab: Freestyles (originals + remixes together), Music Videos a
   const sortBtns = () => page.evaluate(() => [...document.querySelectorAll('[data-vidsortsel] option')].map((o) => o.textContent + (o.selected ? '*' : '')));
   let h = await hero();
   assert.deepEqual(await sortBtns(), ['Newest*', 'A–Z', 'Most viewed', 'Most liked'], 'one Sort dropdown, newest first by default');
-  assert.deepEqual([h.title, h.tag, h.wall, h.path], ['Zeta <i>Two</i>', 'Original', ['Original One', 'Remix One'], '/media/videos'], 'originals and remixes in one list; the newest is featured; titles tidied and shown as plain text: ' + JSON.stringify(h));
+  assert.deepEqual([h.title, h.tag, h.wall, h.path], ['Zeta <i>Two</i>', 'Original', ['Original One', 'Remix One'], '/media/videos/freestyles'], 'originals and remixes in one list; the newest is featured; titles tidied and shown as plain text: ' + JSON.stringify(h));
   assert.match(await page.textContent('.vidhero .vidstat'), /90 views · Jun 2025/, 'views and month uploaded');
   const subs = () => page.evaluate(() => [...document.querySelectorAll('[data-vidsub]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')));
   const bar = await page.evaluate(() => { const q = (x) => document.querySelector(x).getBoundingClientRect(); return { sameRow: Math.abs((q('.vidsub').top + q('.vidsub').height / 2) - (q('.vidsort').top + q('.vidsort').height / 2)) < 12, noPills: getComputedStyle(document.querySelector('[data-vidsub]')).borderTopWidth === '0px', rows: document.querySelectorAll('.vidhead, .vidtabs, .vidbar').length, selectFont: parseFloat(getComputedStyle(document.querySelector('[data-vidsortsel]')).fontSize) }; });
@@ -243,7 +247,7 @@ await step('Video tab: Freestyles (originals + remixes together), Music Videos a
   assert.deepEqual(await subs(), ['All', 'Originals', 'Remixes*']);
   await page.click('[data-vidsub="originals"]'); await page.waitForFunction(() => document.querySelectorAll('.vidwall .vidcard').length === 1 && /Original One|Zeta/.test(document.querySelector('.vidhero .vidtitle').textContent) && location.pathname === '/media/videos/originals', null, { timeout: 5000 });
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('.vidtag, .vidwall .vidname')].some((e) => /Remix One/.test(e.textContent))), false, 'no remixes among the originals');
-  await page.click('[data-vidsub="all"]'); await page.waitForFunction(() => document.querySelectorAll('.vidwall .vidcard').length === 2 && location.pathname === '/media/videos', null, { timeout: 5000 });
+  await page.click('[data-vidsub="all"]'); await page.waitForFunction(() => document.querySelectorAll('.vidwall .vidcard').length === 2 && location.pathname === '/media/videos/freestyles', null, { timeout: 5000 });
   for (const [btn, expect] of [['A–Z', 'Original One'], ['Most viewed', 'Original One'], ['Most liked', 'Zeta <i>Two</i>'], ['Newest', 'Zeta <i>Two</i>']]) {
     await page.selectOption('[data-vidsortsel]', { label: btn }); await page.waitForFunction((t) => document.querySelector('.vidhero .vidtitle').textContent === t, expect, { timeout: 5000 });
   }
@@ -1284,7 +1288,7 @@ await step('Press tab: two tabs, Coverage (search, years, equal cards) and Press
   await page.evaluate(() => { S.pressTab = 'coverage'; });
 });
 await step('Video tab: search, Up next, Play the song for a video that is a song, and autoplay-next when YouTube says the clip ended (only from the featured clip)', async () => {
-  await page.evaluate(() => { trk('trk_a1').video_url = 'https://youtu.be/dQw4w9WgXcQ'; S.videoQ = ''; S.videoAuto = true; ls.set('sv_vidauto', true); S.videoSort = 'az'; S.videoTab = 'freestyles'; S.videoSub = 'all';
+  await page.evaluate(() => { trk('trk_a1').video_url = 'https://youtu.be/dQw4w9WgXcQ'; S.videoQ = ''; S.videoAuto = true; ls.set('sv_vidauto', true); S.videoSort = 'az'; S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoHome = false;
     S.videoLists = [{ key: 'originals', videos: [{ id: 'dQw4w9WgXcQ', title: 'Alpha one' }, { id: 'bbbbbbbbbbb', title: 'Bravo <b>two</b>' }, { id: 'ccccccccccc', title: 'Charlie three' }] }, { key: 'remixes', videos: [] }]; S.videoP = new Promise(() => {}); renderVideo(); });
   await page.waitForSelector('.vidhero .vidtitle', { timeout: 8000 });
   const r = await page.evaluate(() => ({ hero: document.querySelector('.vidtitle').textContent, song: !!document.querySelector('[data-vid-song]'), next: (document.querySelector('.vidnext') || {}).textContent, nextOn: (document.querySelector('.vidnext') || { closest: () => null }).closest('.vidcard') && document.querySelector('.vidnext').closest('.vidcard').getAttribute('aria-label'), auto: document.querySelector('#vauto').checked, cards: document.querySelectorAll('.vidcard').length, html: document.querySelector('#videoBody').innerHTML }));
@@ -1326,7 +1330,7 @@ await step('Header buttons: Studio, Share links and a Settings gear (no "NS" let
   if (process.env.SHOT_HDR) { await page.evaluate(() => renderLore()); await page.waitForSelector('.home-h-bar'); await page.locator('.home-h-bar').screenshot({ path: process.env.SHOT_HDR }); }
 });
 await step('Media tab: Videos and Photos (the photos moved here from Lore); /media addresses; the older /video address still opens Videos', async () => {
-  await page.evaluate(() => { S.mediaTab = 'videos'; renderVideo(); }); await page.waitForSelector('.mediasw');
+  await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; renderVideo(); }); await page.waitForSelector('.mediasw');
   const m = await page.evaluate(() => ({ tab: document.querySelector('#tabs [data-nav="video"]').textContent.trim(), sw: [...document.querySelectorAll('[data-mtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), path: location.pathname, h1: document.querySelector('.vidh1').textContent }));
   assert.deepEqual([m.tab, m.sw, m.path, m.h1], ['Media', ['Videos*', 'Photos'], '/media/videos', 'Soul Media'], JSON.stringify(m));
   await page.click('[data-mtab="photos"]'); await page.waitForSelector('.mphgrid .mph1');
@@ -1334,10 +1338,19 @@ await step('Media tab: Videos and Photos (the photos moved here from Lore); /med
   assert.deepEqual([p.sw, p.path], [['Videos', 'Photos*'], '/media/photos'], JSON.stringify(p)); assert.ok(p.n >= 6, 'the six photos: ' + p.n); assert.match(p.title, /^Media \|/);
   await noSideways('media photos grid');
   await page.click('.mphgrid [data-lphoto="1"]'); await page.waitForSelector('#lbStage'); await page.evaluate(() => document.querySelector('#lbX').click());
-  await page.click('[data-mtab="videos"]'); await page.waitForSelector('.vidhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos');
+  await page.click('[data-mtab="videos"]'); await page.waitForSelector('.vhhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos');
   const routes = await page.evaluate(() => ['/video', '/video/music-videos', '/media', '/media/photos', '/media/videos/remixes'].map((u) => { history.pushState(null, '', u); const r = parseRoute(); return [u, r.v, r.mtab, r.tab, r.sub]; }));
   assert.deepEqual(routes, [['/video', 'video', 'videos', 'freestyles', 'all'], ['/video/music-videos', 'video', 'videos', 'music', 'all'], ['/media', 'video', 'videos', 'freestyles', 'all'], ['/media/photos', 'video', 'photos', 'freestyles', 'all'], ['/media/videos/remixes', 'video', 'videos', 'freestyles', 'remixes']]);
   await page.evaluate(() => history.pushState(null, '', '/media/videos'));
+});
+await step('Media > Videos landing (NuCinema layout): Feature with Watch now, a tile per section, Back returns', async () => {
+  await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; S.videoLists = [{ key: 'originals', videos: [{ id: 'aaaaaaaaaaa', title: 'Alpha' }] }, { key: 'remixes', videos: [] }, { key: 'music', videos: [{ id: 'mmmmmmmmmmm', title: 'Nicólas Soul - Moon <b>x</b> (Official Music Video)' }] }]; S.videoP = new Promise(() => {}); renderVideo(); });
+  await page.waitForSelector('.vhhero');
+  const l = await page.evaluate(() => ({ kick: document.querySelector('.vhkick').textContent, title: document.querySelector('.vhtitle').textContent, tiles: [...document.querySelectorAll('.vhtile')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()), bulbs: document.querySelectorAll('.cbulbs i').length, bold: document.querySelectorAll('.vhtitle b').length, sw: document.documentElement.scrollWidth <= innerWidth }));
+  assert.deepEqual([l.kick, l.title, l.tiles, l.bulbs, l.bold, l.sw], ['Feature', 'Moon <b>x</b>', ['FREESTYLES 1 video', 'MUSIC VIDEOS 1 video', 'PRESS ' + (await page.evaluate(() => SITE.videos.length)) + ' videos'], 9, 0, true], JSON.stringify(l));
+  await page.click('[data-vh-watch]'); await page.waitForSelector('.vidhero iframe, .vidhero .latplayer', { timeout: 5000 });
+  assert.equal(await page.evaluate(() => location.pathname), '/media/videos/music-videos', 'Watch now opens the Music Videos section and starts the clip');
+  await page.click('[data-vidback]'); await page.waitForSelector('.vhhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos', 'Back returns to the landing');
 });
 await step('Media > Photos has the same View menu as the Music tab: scrolling shelf, large, small and list; the choice is kept', async () => {
   await page.evaluate(() => { S.mediaTab = 'photos'; S.photoView = 'large'; localStorage.removeItem('sv_photoview2'); renderVideo(); }); await page.waitForSelector('.mphgrid .mph1');

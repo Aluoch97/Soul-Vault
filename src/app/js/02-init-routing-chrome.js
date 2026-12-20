@@ -70,7 +70,7 @@ function parseRoute() {
   if (p[0] === 'media' && p[1] === 'photos') return { v: 'video', mtab: 'photos', tab: 'freestyles', sub: 'all' };
   if (p[0] === 'media' || p[0] === 'video') {   // the Media tab: Videos and Photos (/video/... is the older address and still works)
     const q = p[0] === 'media' && p[1] === 'videos' ? p.slice(2) : p.slice(1);
-    return { v: 'video', mtab: 'videos', tab: q[0] === 'music-videos' ? 'music' : q[0] === 'press' ? 'press' : 'freestyles', sub: q[0] === 'originals' || q[0] === 'remixes' ? q[0] : 'all' };   // (originals and remixes are the one Freestyles list now)
+    return { v: 'video', mtab: 'videos', tab: q[0] === 'music-videos' ? 'music' : q[0] === 'press' ? 'press' : 'freestyles', sub: q[0] === 'originals' || q[0] === 'remixes' ? q[0] : 'all', home: !q.length };   // (originals and remixes are the one Freestyles list now)
   }
   if (p[0] === 'link' && p[1]) return { v: 'link', slug: p[1], track: p[2] || '' };   // a smart link: /link/<release> or /link/<release>/<song id>
   if (p[0] === 'lore') return { v: 'lore' };
@@ -85,7 +85,8 @@ function pathFor() {
   if (v === 'press') return '/press';
   if (v === 'video') {
     if (S.mediaTab === 'photos') return '/media/photos';
-    return '/media/videos' + (S.videoTab === 'music' ? '/music-videos' : S.videoTab === 'press' ? '/press' : S.videoSub === 'originals' || S.videoSub === 'remixes' ? '/' + S.videoSub : '');
+    if (S.videoHome !== false) return '/media/videos';
+    return '/media/videos' + (S.videoTab === 'music' ? '/music-videos' : S.videoTab === 'press' ? '/press' : S.videoSub === 'originals' || S.videoSub === 'remixes' ? '/' + S.videoSub : '/freestyles');
   }
   if (v === 'lore') return '/lore';
   if (v === 'link' && S.releaseId) return '/link/' + relSlug(S.releaseId) + (S.linkTrack ? '/' + encodeURIComponent(String(S.linkTrack).toLowerCase()) : '');
@@ -123,7 +124,7 @@ function routeTo(r) {
   try {
     if (r.v === 'tour') { S.tourTab = r.tab; renderTour(); }
     else if (r.v === 'press') { S.pressTab = r.tab; renderPress(); }
-    else if (r.v === 'video') { S.mediaTab = r.mtab || 'videos'; S.videoTab = r.tab; S.videoSub = r.sub || 'all'; renderVideo(); }
+    else if (r.v === 'video') { S.mediaTab = r.mtab || 'videos'; S.videoTab = r.tab; S.videoSub = r.sub || 'all'; S.videoHome = !!r.home; renderVideo(); }
     else if (r.v === 'lore' && (OWNER || CLUB())) renderLore();
     else if (r.v === 'link' && S.lib) renderSmartLink(r.slug, r.track);
     else if (r.v === 'library' && S.lib) renderLibrary();
