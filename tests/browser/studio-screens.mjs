@@ -221,41 +221,36 @@ await step('the page reports each page view with the time on it, from a phone, w
   await bot.close();
 });
 await step('Video tab: Freestyles (originals + remixes together), Music Videos and Press; sorting; tap to play; own addresses; no sideways scroll', async () => {
+  await page.evaluate(() => { S.videoHome = true; });
   await page.click('#tabs [data-nav="video"]');
-  await page.waitForSelector('.videopg .vidhero');
+  await page.waitForSelector('.videopg .vhhero');
+  assert.deepEqual(await page.evaluate(() => [location.pathname, [...document.querySelectorAll('.vhtile b')].map((b) => b.textContent), document.querySelector('.vhtitle').textContent, !!document.querySelector('[data-vh-watch]'), document.querySelectorAll('.vidtabs').length]), ['/media/videos', ['Freestyles', 'Music Videos', 'Press'], 'Music Vid A', true, 0], 'Media > Videos opens on the NuCinema landing: a Feature and a tile per section');
+  await page.click('[data-vh-go="freestyles"].vhtile'); await page.waitForSelector('.videopg .vcrow .vpost');
+  assert.equal(await page.evaluate(() => [location.pathname, !!document.querySelector('[data-vidback]')].join()), '/media/videos/freestyles,true', 'a tile opens its section with a Back button');
   assert.equal(await page.evaluate(() => document.querySelectorAll('#tabs [data-nav]').length), 6, 'six tabs');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => b.dataset.nav)), ['home', 'library', 'video', 'tour', 'press', 'lore'], 'Video sits right next to Music');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => [b.tagName, b.getAttribute('href')])), [['A', '/'], ['A', '/vault'], ['A', '/media/videos'], ['A', '/tour'], ['A', '/press'], ['A', '/lore']], 'the menu is real links with an address');
-  const look = await page.evaluate(() => ({ bar: getComputedStyle(document.querySelector('.vidtabs')).backgroundColor, h1: getComputedStyle(document.querySelector('.vidh1')).textAlign, sub: getComputedStyle(document.querySelector('.vidhead .cs')).textAlign, tabs: [...document.querySelectorAll('[data-vidtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')) }));
-  assert.equal(look.bar, 'rgba(0, 0, 0, 0)', 'no black bar behind the section buttons'); assert.deepEqual([look.h1, look.sub], ['center', 'center'], 'the title and the line under it are centred');
-  assert.deepEqual(look.tabs, ['Freestyles*', 'Music Videos', 'Press']);
-  const hero = () => page.evaluate(() => ({ title: (document.querySelector('.vidhero .vidtitle') || {}).textContent, tag: (document.querySelector('.vidhero .vidtag') || {}).textContent, wall: [...document.querySelectorAll('.vidwall .vidname')].map((e) => e.textContent), path: location.pathname }));
+  const look = await page.evaluate(() => ({ h1: getComputedStyle(document.querySelector('.vidh1')).textAlign, sub: getComputedStyle(document.querySelector('.vidhead .cs')).textAlign, tabs: document.querySelectorAll('.vidtabs, [data-vidtab]').length, rows: [...document.querySelectorAll('.vcrh h3')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()) }));
+  assert.deepEqual([look.h1, look.sub, look.tabs, look.rows], ['center', 'center', 0, ['Originals 2', 'Remixes 1']], 'the title is centred; a section shows rows of posters (Freestyles: Originals and Remixes): ' + JSON.stringify(look));
+  const posters = () => page.evaluate(() => [...document.querySelectorAll('.vpost')].map((e) => [e.querySelector('.vptitle').textContent, e.querySelector('.vpbadge').textContent]));
   const sortBtns = () => page.evaluate(() => [...document.querySelectorAll('[data-vidsortsel] option')].map((o) => o.textContent + (o.selected ? '*' : '')));
-  let h = await hero();
   assert.deepEqual(await sortBtns(), ['Newest*', 'A–Z', 'Most viewed', 'Most liked'], 'one Sort dropdown, newest first by default');
-  assert.deepEqual([h.title, h.tag, h.wall, h.path], ['Zeta <i>Two</i>', 'Original', ['Original One', 'Remix One'], '/media/videos'], 'originals and remixes in one list; the newest is featured; titles tidied and shown as plain text: ' + JSON.stringify(h));
-  assert.match(await page.textContent('.vidhero .vidstat'), /90 views · Jun 2025/, 'views and month uploaded');
-  const subs = () => page.evaluate(() => [...document.querySelectorAll('[data-vidsub]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')));
-  const bar = await page.evaluate(() => { const q = (x) => document.querySelector(x).getBoundingClientRect(); return { sameRow: Math.abs((q('.vidsub').top + q('.vidsub').height / 2) - (q('.vidsort').top + q('.vidsort').height / 2)) < 12, noPills: getComputedStyle(document.querySelector('[data-vidsub]')).borderTopWidth === '0px', rows: document.querySelectorAll('.vidhead, .vidtabs, .vidbar').length, selectFont: parseFloat(getComputedStyle(document.querySelector('[data-vidsortsel]')).fontSize) }; });
-  assert.deepEqual([bar.sameRow, bar.noPills, bar.rows], [true, true, 3], 'less clutter: section buttons, then one toolbar with All/Originals/Remixes and the Sort dropdown on the same row: ' + JSON.stringify(bar)); assert.ok(bar.selectFont >= 16, 'the dropdown text is 16px+ so iPhones do not zoom');
-  assert.deepEqual(await subs(), ['All*', 'Originals', 'Remixes'], 'Freestyles has tabs to separate the originals from the remixes');
-  await page.click('[data-vidsub="remixes"]'); await page.waitForFunction(() => /Remix One/.test(document.querySelector('.vidhero .vidtitle').textContent) && location.pathname === '/media/videos/remixes' && !document.querySelector('.vidwall'), null, { timeout: 5000 });
-  assert.deepEqual(await subs(), ['All', 'Originals', 'Remixes*']);
-  await page.click('[data-vidsub="originals"]'); await page.waitForFunction(() => document.querySelectorAll('.vidwall .vidcard').length === 1 && /Original One|Zeta/.test(document.querySelector('.vidhero .vidtitle').textContent) && location.pathname === '/media/videos/originals', null, { timeout: 5000 });
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.vidtag, .vidwall .vidname')].some((e) => /Remix One/.test(e.textContent))), false, 'no remixes among the originals');
-  await page.click('[data-vidsub="all"]'); await page.waitForFunction(() => document.querySelectorAll('.vidwall .vidcard').length === 2 && location.pathname === '/media/videos', null, { timeout: 5000 });
+  assert.deepEqual(await posters(), [['Zeta <i>Two</i>', 'Original'], ['Original One', 'Original'], ['Remix One', 'Remix']], 'titles tidied and shown as plain text, tagged Original / Remix');
+  assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-vidsortsel]')).fontSize) >= 16), 'the dropdown text is 16px+ so iPhones do not zoom');
   for (const [btn, expect] of [['A–Z', 'Original One'], ['Most viewed', 'Original One'], ['Most liked', 'Zeta <i>Two</i>'], ['Newest', 'Zeta <i>Two</i>']]) {
-    await page.selectOption('[data-vidsortsel]', { label: btn }); await page.waitForFunction((t) => document.querySelector('.vidhero .vidtitle').textContent === t, expect, { timeout: 5000 });
+    await page.selectOption('[data-vidsortsel]', { label: btn }); await page.waitForFunction((t) => document.querySelector('.vpost .vptitle').textContent === t, expect, { timeout: 5000 });
   }
-  await noSideways('video'); await tapAt('.vidstage');
-  await page.waitForSelector('.vidhero iframe[src*="youtube-nocookie.com/embed/orig2222222"]');
-  await page.click('.vidwall .vidcard:has-text("Remix One")');                                                  // a poster loads into the featured spot and plays
-  await page.waitForSelector('.vidhero iframe[src*="youtube-nocookie.com/embed/remx1111111"]', { timeout: 5000 });
-  h = await hero(); assert.deepEqual([h.title, h.tag], ['Remix One', 'Remix'], 'a remix says so');
-  await page.click('[data-vidtab="music"]'); await page.waitForFunction(() => /Music Vid A/.test((document.querySelector('.vidhero .vidtitle') || {}).textContent || '') && location.pathname === '/media/videos/music-videos', null, { timeout: 5000 });
-  h = await hero(); assert.deepEqual([h.tag, h.wall], ['Music video', ['Music Vid B']]); await noSideways('music videos');
-  await page.click('[data-vidtab="press"]'); await page.waitForFunction(() => location.pathname === '/media/videos/press' && /Press/.test((document.querySelector('.vidhero .vidtag') || {}).textContent || ''), null, { timeout: 5000 });
-  h = await hero(); assert.equal(h.wall.length, 3, 'the four press interviews: one featured, three below'); assert.deepEqual(await sortBtns(), [], 'no dates or counts for press videos, so no sort dropdown');
+  await page.fill('#vq', 'remix'); await page.waitForFunction(() => document.querySelectorAll('.vpost').length === 1); await page.fill('#vq', ''); await page.waitForFunction(() => document.querySelectorAll('.vpost').length === 3);
+  await noSideways('video');
+  await page.click('.vpost:has-text("Remix One")');                                                  // a poster opens the pop-up player and plays it
+  await page.waitForSelector('.vblb iframe[src*="youtube-nocookie.com/embed/remx1111111"]', { timeout: 5000 });
+  const pb = await page.evaluate(() => ({ title: document.querySelector('#vbTitle').textContent, badge: document.querySelector('#vbBadge').textContent, eps: document.querySelectorAll('.vbep').length, active: document.querySelector('.vbep.active b').textContent, lock: document.body.classList.contains('vb-open'), fits: document.documentElement.scrollWidth <= innerWidth }));
+  assert.deepEqual(pb, { title: 'Remix One', badge: 'Remix', eps: 3, active: 'Remix One', lock: true, fits: true }, 'the pop-up shows the video, its tag and the list: ' + JSON.stringify(pb));
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.vblb') && !document.body.classList.contains('vb-open'));
+  await page.click('[data-vidback]'); await page.waitForSelector('.vhhero'); await page.click('[data-vh-go="music"]'); await page.waitForFunction(() => location.pathname === '/media/videos/music-videos' && document.querySelectorAll('.vpost').length === 2, null, { timeout: 5000 });
+  assert.deepEqual((await posters()).map((x) => x[1]), ['Music video', 'Music video']); await noSideways('music videos');
+  await page.click('[data-vidback]'); await page.waitForSelector('.vhhero'); await page.click('[data-vh-go="press"]'); await page.waitForFunction(() => location.pathname === '/media/videos/press' && document.querySelectorAll('.vpost').length === 4, null, { timeout: 5000 });
+  assert.deepEqual(await sortBtns(), [], 'no dates or counts for press videos, so no sort dropdown');
   await noSideways('press videos');
   assert.deepEqual(await page.evaluate(() => { history.pushState(null, '', '/press/video'); const r = parseRoute(); history.pushState(null, '', '/media/videos/press'); return r; }), { v: 'video', tab: 'press' }, 'the old /press/video address opens the Video tab');
   await page.click('#tabs [data-nav="press"]'); await page.waitForSelector('.presspg .pcards');
@@ -744,9 +739,9 @@ await step('Nick\'s round (the NuRenaissance Media link under Support was remove
   assert.ok(/^data:audio\/wav/.test(vnr.early) && vnr.bar, 'the voice player starts inside the tap: ' + JSON.stringify(vnr));
   await page.evaluate(() => { vn.pause(); document.getElementById('voicebar').hidden = true; });
   // Video: the last list is kept on the device and drawn at once, even while the fresh one is still being fetched
-  await page.evaluate(() => { localStorage.setItem('sv_videolists', JSON.stringify({ lists: [{ key: 'originals', name: 'Originals', id: 'x', videos: [{ id: 'aaaaaaaaaaa', title: 'Kept one' }, { id: 'bbbbbbbbbbb', title: 'Kept two' }] }], at: Date.now() })); S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoQ = ''; S.videoLists = null; S.videoP = new Promise(() => {}); renderVideo(); });
-  await page.waitForSelector('.vidhero', { timeout: 3000 });
-  assert.match(await page.evaluate(() => document.querySelector('.vidhero').innerText), /kept/i, 'the kept list shows before the fresh one arrives');
+  await page.evaluate(() => { localStorage.setItem('sv_videolists', JSON.stringify({ lists: [{ key: 'originals', name: 'Originals', id: 'x', videos: [{ id: 'aaaaaaaaaaa', title: 'Kept one' }, { id: 'bbbbbbbbbbb', title: 'Kept two' }] }], at: Date.now() })); S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoQ = ''; S.videoHome = true; S.videoLists = null; S.videoP = new Promise(() => {}); renderVideo(); });
+  await page.waitForSelector('.vhhero', { timeout: 3000 });
+  assert.match(await page.evaluate(() => document.querySelector('.vhhero').innerText), /kept/i, 'the kept list shows before the fresh one arrives');
   await page.evaluate(() => { S.videoLists = null; S.videoP = null; localStorage.removeItem('sv_videolists'); });
   await noSideways('nick round');
 });
@@ -1018,6 +1013,8 @@ await step('A song or release with no cover gets a drawn placeholder with its ti
   const r = await page.evaluate(() => { const img = document.createElement('img'); img.dataset.ph = 'BY YOUR SIDE'; setCover(img, '', false); const svg = decodeURIComponent(img.src.split(',')[1] || '');
     const img2 = document.createElement('img'); img2.alt = 'Cover of <b>X</b>'; setCover(img2, '', true); return { ok: /^data:image\/svg\+xml/.test(img.src) && svg.includes('BY YOUR') && svg.includes('SIDE'), esc: !decodeURIComponent(img2.src.split(',')[1] || '').includes('<b>') }; });
   assert.deepEqual(r, { ok: true, esc: true });
+  const sh = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = shelf([{ release_id: 'rel_x', title: 'No Cover Song', year: '2024', type: 'Single', cover_file_id: '' }]); const img = d.querySelector('img[data-shelf-cover]'); setCover(img, img.dataset.shelfCover, false); return { ph: img.dataset.ph, svg: /^data:image\/svg\+xml/.test(img.src) && decodeURIComponent(img.src).includes('NO COVER') }; });
+  assert.deepEqual(sh, { ph: 'No Cover Song', svg: true }, 'the scrolling shelf draws the title cover too');
 });
 await step('project cards never show a blank square: cover, else a song cover, else the YouTube picture, else a plain tile', async () => {
   const r = await page.evaluate(() => {
@@ -1284,29 +1281,27 @@ await step('Press tab: two tabs, Coverage (search, years, equal cards) and Press
   await page.evaluate(() => { S.pressTab = 'coverage'; });
 });
 await step('Video tab: search, Up next, Play the song for a video that is a song, and autoplay-next when YouTube says the clip ended (only from the featured clip)', async () => {
-  await page.evaluate(() => { trk('trk_a1').video_url = 'https://youtu.be/dQw4w9WgXcQ'; S.videoQ = ''; S.videoAuto = true; ls.set('sv_vidauto', true); S.videoSort = 'az'; S.videoTab = 'freestyles'; S.videoSub = 'all';
+  await page.evaluate(() => { trk('trk_a1').video_url = 'https://youtu.be/dQw4w9WgXcQ'; S.videoQ = ''; S.videoAuto = true; ls.set('sv_vidauto', true); S.videoSort = 'az'; S.videoTab = 'freestyles'; S.videoSub = 'all'; S.videoHome = false;
     S.videoLists = [{ key: 'originals', videos: [{ id: 'dQw4w9WgXcQ', title: 'Alpha one' }, { id: 'bbbbbbbbbbb', title: 'Bravo <b>two</b>' }, { id: 'ccccccccccc', title: 'Charlie three' }] }, { key: 'remixes', videos: [] }]; S.videoP = new Promise(() => {}); renderVideo(); });
-  await page.waitForSelector('.vidhero .vidtitle', { timeout: 8000 });
-  const r = await page.evaluate(() => ({ hero: document.querySelector('.vidtitle').textContent, song: !!document.querySelector('[data-vid-song]'), next: (document.querySelector('.vidnext') || {}).textContent, nextOn: (document.querySelector('.vidnext') || { closest: () => null }).closest('.vidcard') && document.querySelector('.vidnext').closest('.vidcard').getAttribute('aria-label'), auto: document.querySelector('#vauto').checked, cards: document.querySelectorAll('.vidcard').length, html: document.querySelector('#videoBody').innerHTML }));
-  assert.deepEqual([r.hero, r.song, r.next, r.auto, r.cards], ['Alpha one', true, 'Up next', true, 2]); assert.match(r.nextOn, /Bravo/); assert.ok(!r.html.includes('<b>two'), 'titles are escaped');
+  await page.waitForSelector('.vpost', { timeout: 8000 });
+  assert.deepEqual(await page.evaluate(() => [[...document.querySelectorAll('.vpost .vptitle')].map((e) => e.textContent), document.querySelector('#vhBody').innerHTML.includes('<b>two')]), [['Alpha one', 'Bravo <b>two</b>', 'Charlie three'], false], 'titles are escaped');
   // search
-  await page.fill('#vq', 'char'); await page.waitForFunction(() => document.querySelector('.vidtitle') && document.querySelector('.vidtitle').textContent === 'Charlie three', null, { timeout: 4000 });
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.vidcard').length), 0);
-  await page.fill('#vq', 'zzzz'); await page.waitForFunction(() => /No videos match/.test(document.querySelector('#videoBody').innerText), null, { timeout: 4000 });
-  await page.fill('#vq', ''); await page.waitForFunction(() => document.querySelector('.vidtitle') && document.querySelector('.vidtitle').textContent === 'Alpha one', null, { timeout: 4000 });
-  // autoplay next
-  await page.click('.vidstage'); await page.waitForSelector('.vidhero iframe', { timeout: 4000 });
-  const msg = (origin, own, state) => page.evaluate(([o, own, st]) => { const fr = document.querySelector('.vidhero iframe'); window.dispatchEvent(new MessageEvent('message', { origin: o, source: own ? fr.contentWindow : window, data: JSON.stringify({ event: 'onStateChange', info: st }) })); return document.querySelector('.vidtitle').textContent; }, [origin, own, state]);
+  await page.fill('#vq', 'char'); await page.waitForFunction(() => document.querySelectorAll('.vpost').length === 1 && document.querySelector('.vptitle').textContent === 'Charlie three', null, { timeout: 4000 });
+  await page.fill('#vq', 'zzzz'); await page.waitForFunction(() => /No videos match/.test(document.querySelector('#vhBody').innerText), null, { timeout: 4000 });
+  await page.fill('#vq', ''); await page.waitForFunction(() => document.querySelectorAll('.vpost').length === 3, null, { timeout: 4000 });
+  // the pop-up: Up next, Play the song, autoplay next
+  await page.click('.vpost:has-text("Alpha one")'); await page.waitForSelector('.vblb iframe', { timeout: 4000 });
+  const r = await page.evaluate(() => ({ title: document.querySelector('#vbTitle').textContent, song: !!document.querySelector('[data-vb-song]'), next: (document.querySelector('.vbep .vidnext') || {}).textContent, nextOn: (document.querySelector('.vidnext') || { closest: () => null }).closest('.vbep') && document.querySelector('.vidnext').closest('.vbep').textContent, auto: document.querySelector('#vbAuto').checked }));
+  assert.deepEqual([r.title, r.song, r.next, r.auto], ['Alpha one', true, 'Up next', true]); assert.match(r.nextOn, /Bravo/);
+  const msg = (origin, own, state) => page.evaluate(([o, own, st]) => { const fr = document.querySelector('.vblb iframe'); window.dispatchEvent(new MessageEvent('message', { origin: o, source: own ? fr.contentWindow : window, data: JSON.stringify({ event: 'onStateChange', info: st }) })); return document.querySelector('#vbTitle').textContent; }, [origin, own, state]);
   assert.equal(await msg('https://evil.example', true, 0), 'Alpha one', 'a wrong origin is ignored');
-  assert.equal(await msg('https://www.youtube-nocookie.com', false, 0), 'Alpha one', 'a message from anything but the featured clip is ignored');
+  assert.equal(await msg('https://www.youtube-nocookie.com', false, 0), 'Alpha one', 'a message from anything but the pop-up player is ignored');
   assert.equal(await msg('https://www.youtube-nocookie.com', true, 1), 'Alpha one', 'playing (state 1) does not skip');
-  assert.equal(await msg('https://www.youtube-nocookie.com', true, 0), 'Bravo <b>two</b>', 'ended: the next clip is featured (and starts)');
-  await page.waitForSelector('.vidhero iframe', { timeout: 4000 });   // it started playing
-  await page.uncheck('#vauto'); assert.equal(await page.evaluate(() => S.videoNext), null, 'switched off: nothing plays next');
-  // Play the song: back to the poster, and the song plays
-  await page.check('#vauto'); await page.evaluate(() => { S.videoAuto = true; renderVideo(); }); await page.waitForSelector('.vidhero .vidtitle');
-  await page.click('[data-vid-song]'); await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_a1', null, { timeout: 6000 });
-  assert.equal(await page.evaluate(() => !document.querySelector('.vidhero iframe')), true, 'the video stopped');
+  assert.equal(await msg('https://www.youtube-nocookie.com', true, 0), 'Bravo <b>two</b>', 'ended: the next clip plays');
+  await page.uncheck('#vbAuto'); assert.equal(await page.evaluate(() => S.videoNext), null, 'switched off: nothing plays next');
+  await page.check('#vbAuto'); assert.equal(await page.evaluate(() => typeof S.videoNext), 'function', 'switched on again');
+  await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
+  await page.click('[data-vb-song]'); await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_a1' && !document.querySelector('.vblb'), null, { timeout: 6000 });   // the pop-up closes and the song plays
   await noSideways('video tab'); await page.evaluate(() => { audio.pause(); trk('trk_a1').video_url = ''; S.videoLists = null; });
 });
 await step('Header buttons: Studio, Share links and a Settings gear (no "NS" letters); Studio and Shop pages have the gear too', async () => {
@@ -1326,7 +1321,7 @@ await step('Header buttons: Studio, Share links and a Settings gear (no "NS" let
   if (process.env.SHOT_HDR) { await page.evaluate(() => renderLore()); await page.waitForSelector('.home-h-bar'); await page.locator('.home-h-bar').screenshot({ path: process.env.SHOT_HDR }); }
 });
 await step('Media tab: Videos and Photos (the photos moved here from Lore); /media addresses; the older /video address still opens Videos', async () => {
-  await page.evaluate(() => { S.mediaTab = 'videos'; renderVideo(); }); await page.waitForSelector('.mediasw');
+  await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; renderVideo(); }); await page.waitForSelector('.mediasw');
   const m = await page.evaluate(() => ({ tab: document.querySelector('#tabs [data-nav="video"]').textContent.trim(), sw: [...document.querySelectorAll('[data-mtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), path: location.pathname, h1: document.querySelector('.vidh1').textContent }));
   assert.deepEqual([m.tab, m.sw, m.path, m.h1], ['Media', ['Videos*', 'Photos'], '/media/videos', 'Soul Media'], JSON.stringify(m));
   await page.click('[data-mtab="photos"]'); await page.waitForSelector('.mphgrid .mph1');
@@ -1334,10 +1329,20 @@ await step('Media tab: Videos and Photos (the photos moved here from Lore); /med
   assert.deepEqual([p.sw, p.path], [['Videos', 'Photos*'], '/media/photos'], JSON.stringify(p)); assert.ok(p.n >= 6, 'the six photos: ' + p.n); assert.match(p.title, /^Media \|/);
   await noSideways('media photos grid');
   await page.click('.mphgrid [data-lphoto="1"]'); await page.waitForSelector('#lbStage'); await page.evaluate(() => document.querySelector('#lbX').click());
-  await page.click('[data-mtab="videos"]'); await page.waitForSelector('.vidhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos');
+  await page.click('[data-mtab="videos"]'); await page.waitForSelector('.vhhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos');
   const routes = await page.evaluate(() => ['/video', '/video/music-videos', '/media', '/media/photos', '/media/videos/remixes'].map((u) => { history.pushState(null, '', u); const r = parseRoute(); return [u, r.v, r.mtab, r.tab, r.sub]; }));
   assert.deepEqual(routes, [['/video', 'video', 'videos', 'freestyles', 'all'], ['/video/music-videos', 'video', 'videos', 'music', 'all'], ['/media', 'video', 'videos', 'freestyles', 'all'], ['/media/photos', 'video', 'photos', 'freestyles', 'all'], ['/media/videos/remixes', 'video', 'videos', 'freestyles', 'remixes']]);
   await page.evaluate(() => history.pushState(null, '', '/media/videos'));
+});
+await step('Media > Videos landing (NuCinema layout): Feature with Watch now, a tile per section, Back returns', async () => {
+  await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; S.videoLists = [{ key: 'originals', videos: [{ id: 'aaaaaaaaaaa', title: 'Alpha' }] }, { key: 'remixes', videos: [] }, { key: 'music', videos: [{ id: 'mmmmmmmmmmm', title: 'Nicólas Soul - Moon <b>x</b> (Official Music Video)' }] }]; S.videoP = new Promise(() => {}); renderVideo(); });
+  await page.waitForSelector('.vhhero');
+  const l = await page.evaluate(() => ({ kick: document.querySelector('.vhkick').textContent, title: document.querySelector('.vhtitle').textContent, tiles: [...document.querySelectorAll('.vhtile')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()), bulbs: document.querySelectorAll('.cbulbs i').length, bold: document.querySelectorAll('.vhtitle b').length, sw: document.documentElement.scrollWidth <= innerWidth }));
+  assert.deepEqual([l.kick, l.title, l.tiles, l.bulbs, l.bold, l.sw], ['Feature', 'Moon <b>x</b>', ['FREESTYLES 1 video', 'MUSIC VIDEOS 1 video', 'PRESS ' + (await page.evaluate(() => SITE.videos.length)) + ' videos'], 9, 0, true], JSON.stringify(l));
+  await page.click('[data-vh-watch]'); await page.waitForSelector('.vblb iframe[src*="mmmmmmmmmmm"]', { timeout: 5000 });
+  assert.equal(await page.evaluate(() => [location.pathname, document.querySelector('#vbTitle').textContent].join()), '/media/videos,Moon <b>x</b>', 'Watch now opens the pop-up player on the Feature');
+  await page.click('#vbX'); await page.waitForFunction(() => !document.querySelector('.vblb'));
+  await page.click('[data-vh-go="music"]'); await page.waitForSelector('.vpost'); await page.click('[data-vidback]'); await page.waitForSelector('.vhhero'); assert.equal(await page.evaluate(() => location.pathname), '/media/videos', 'Back returns to the landing');
 });
 await step('Media > Photos has the same View menu as the Music tab: scrolling shelf, large, small and list; the choice is kept', async () => {
   await page.evaluate(() => { S.mediaTab = 'photos'; S.photoView = 'large'; localStorage.removeItem('sv_photoview2'); renderVideo(); }); await page.waitForSelector('.mphgrid .mph1');

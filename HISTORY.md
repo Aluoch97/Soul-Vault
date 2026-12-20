@@ -3,6 +3,7 @@
 Made by tools/make-history.py from the project log. Newest first.
 
 ### 2026-12-20
+- What's new full history, retry own-storage songs, smaller placeholder text
 - Edit in place, placeholder covers, Media cinema skin, Press kit tidy (5.34-5.35)
 - Cleaner release editor: tracklist first, one sticky Save bar
 - Owner-only Hidden/Sealed tag on Music tab project cards
