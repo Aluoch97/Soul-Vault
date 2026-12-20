@@ -20,8 +20,8 @@
     .mini { left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0,1fr) auto;
             gap: 8px; padding: 8px 8px 10px; }
     .share-mode .mini { bottom: calc(10px + env(safe-area-inset-bottom)); }
-    .mini .scrub, .mini .prev { display: none; }
-    .mini .ib { width: 44px; height: 44px; }
+    .mini .scrub { display: none; }
+    .mini .ib, .mini .mtog { width: 36px; height: 36px; }
     .mini .ctl { gap: 2px; }
     .mprog { display: block; }
     main { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }

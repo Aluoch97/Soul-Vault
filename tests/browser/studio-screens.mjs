@@ -1823,6 +1823,24 @@ await step('Playlist covers: upload, make one in the cover maker, remove; Soul\'
   assert.deepEqual(sh, { first: 'starthere', n: '1', note: 'Begin <i>here</i>', inj: false }, JSON.stringify(sh));
   await page.evaluate(async () => { await run('saveStartHere', BOOT.key, []); S.startHere = []; S.startP = Promise.resolve([]); renderLibrary(); });
 });
+await step('Music tab shelf: the owner has a trash icon on each release; it asks for the name, Cancel changes nothing, and typing the name deletes the release for good', async () => {
+  const id = await page.evaluate(async () => { const r = await run('studioNewRelease', BOOT.key, { title: 'Trash Me EP', type: 'EP', year: '2026', coverId: '', artist_name: '' }); (S.lib.releases = S.lib.releases || []).push(r); S.libView = 'scroll'; S.filter = 'All'; renderLibrary(); return r.release_id; });
+  await page.waitForSelector(`[data-del-rel-open="${id}"]`, { state: 'attached' });
+  await page.evaluate((i) => document.querySelector(`[data-del-rel-open="${i}"]`).click(), id);
+  await page.waitForSelector('#delConfirm'); assert.equal(await page.evaluate(() => document.querySelector('[data-del-release-go]').disabled), true, 'Delete forever is off until the name is typed');
+  await page.evaluate(() => document.querySelector('#modal [data-close]').click());
+  assert.ok(await page.evaluate((i) => !!rel(i), id), 'Cancel deletes nothing');
+  await page.evaluate((i) => document.querySelector(`[data-del-rel-open="${i}"]`).click(), id); await page.waitForSelector('#delConfirm');
+  await page.fill('#delConfirm', 'trash me ep'); await page.evaluate(() => document.querySelector('[data-del-release-go]').click());
+  await page.waitForFunction((i) => !rel(i) && !document.querySelector(`[data-del-rel-open="${i}"]`), id, { timeout: 8000 });
+});
+await step('Mini player has shuffle, previous, play, next and repeat; the mini buttons and Now Playing stay in step', async () => {
+  const r = await page.evaluate(() => { S.shuffle = false; S.repeat = 'off'; document.querySelector('#mini').hidden = false; document.querySelector('#mini [data-ctl="shuffle"]').click(); document.querySelector('#mini [data-ctl="repeat"]').click();
+    const m = c => document.querySelector(`#mini [data-ctl="${c}"]`), n = c => document.querySelector(`#np [data-ctl="${c}"]`);
+    return { ctls: [...document.querySelectorAll('#mini .ctl [data-ctl]')].map(b => b.dataset.ctl), sh: [m('shuffle').getAttribute('aria-pressed'), n('shuffle').getAttribute('aria-pressed')], rp: [m('repeat').getAttribute('aria-label'), n('repeat').getAttribute('aria-label')] }; });
+  assert.deepEqual(r.ctls, ['shuffle', 'prev', 'toggle', 'next', 'repeat']); assert.deepEqual(r.sh, ['true', 'true']); assert.deepEqual(r.rp, ['Repeat: all songs', 'Repeat: all songs']);
+  await page.evaluate(() => { S.shuffle = false; S.repeat = 'off'; syncModes(); document.querySelector('#mini').hidden = !S.now; });
+});
 await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');

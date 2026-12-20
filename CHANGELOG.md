@@ -4,6 +4,11 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.31 · Dec 20, 2026
+The small player bar now has shuffle, previous, play, next and repeat.
+
+Owner only: each release on the Music tab's scrolling shelf has a trash icon. It asks you to type the name before it deletes the project and its songs.
+
 ## 5.30 · Dec 20, 2026
 The privacy policy now says the old Google copy of the library is no longer read by the site. Nothing else changed.
 

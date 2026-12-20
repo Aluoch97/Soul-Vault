@@ -151,10 +151,9 @@ function initVolume() {
 /* ── shuffle + repeat ── */
 S.repeat = 'off'; S.shuffle = false;
 function syncModes() {
-  const sh = $('[data-ctl="shuffle"]'), rp = $('[data-ctl="repeat"]');
-  if (sh) sh.setAttribute('aria-pressed', String(S.shuffle));
-  if (rp) { rp.setAttribute('aria-pressed', String(S.repeat !== 'off')); rp.setAttribute('aria-label', 'Repeat: ' + ({ off: 'off', all: 'all songs', one: 'this song' })[S.repeat]);
-            const o = rp.querySelector('.one'); if (o) o.hidden = S.repeat !== 'one'; }
+  $$('[data-ctl="shuffle"]').forEach(sh => sh.setAttribute('aria-pressed', String(S.shuffle)));   // (Now Playing and the mini player each have one)
+  $$('[data-ctl="repeat"]').forEach(rp => { rp.setAttribute('aria-pressed', String(S.repeat !== 'off')); rp.setAttribute('aria-label', 'Repeat: ' + ({ off: 'off', all: 'all songs', one: 'this song' })[S.repeat]);
+    const o = rp.querySelector('.one'); if (o) o.hidden = S.repeat !== 'one'; });
 }
 function toggleShuffle() {
   if (!S.queue || !S.queue.length) { S.shuffle = !S.shuffle; syncModes(); return; }

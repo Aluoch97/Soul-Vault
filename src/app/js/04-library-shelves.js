@@ -182,6 +182,7 @@ function shelf(rs) {
         <span class="cap"><span class="yr">${esc(r.year)}</span><span class="ttl">${esc(r.title)}</span>${isHomeName(relArtist(r)) ? '' : `<span class="as">as ${esc(relArtist(r))}</span>`}${seriesTag(r)}</span>
         <button class="card slidelink" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}, ${esc(typeOf(r))}, ${esc(r.year)}"></button>
         <button class="go" data-play-rel="${esc(r.release_id)}" aria-label="Play ${esc(r.title)}">${I.play}</button>
+        ${OWNER ? `<button type="button" class="slidedel" data-del-rel-open="${esc(r.release_id)}" aria-label="Delete ${esc(r.title)} from the vault" title="Delete from the vault">${I.trash}</button>` : ''}
       </article>`).join('')}</div>
   </section>`;
 }
