@@ -367,7 +367,7 @@ function renderRelease(id) {
   markPlaying(); loadPhotos(); fitTitle(); loadCovers(); applyPageBg(r); fillShop(); offPaintButtons(); $$('#era-videos .vsec').forEach(x => wireRows(x));
   if (!editing && relPublic(r) && extrasOf(r.release_id, 'photo').length) prepImages(id);   // get this release's pictures ready in the background
 
-  if (editing) { makeSortable($('#editList'), moveDraftTo); if ($('#vEditList')) makeSortable($('#vEditList'), vMoveTo); if ($('#pEditList')) makeSortable($('#pEditList'), pMoveTo); }
+  if (editing) { const dp = $('#relDetails [data-panel="details"]'); if (dp) dp.open = true; makeSortable($('#editList'), moveDraftTo); if ($('#vEditList')) makeSortable($('#vEditList'), vMoveTo); if ($('#pEditList')) makeSortable($('#pEditList'), pMoveTo); }
   if (!editing) window.scrollTo(0, 0);
 }
 
@@ -381,13 +381,13 @@ function editList(ts) {
              primary: (vs.find(v => v.is_primary) || vs[0] || {}).version_id,
              hiddenVersions: vs.filter(hidden).map(v => v.version_id) };
   });
-  return `<div class="editbar top"><button class="pill soft lybtn" data-lyrics-all>${I.text}Lyrics</button><button class="pill soft" data-edit-cancel>Cancel</button><button class="pill main" data-edit-save>Save changes</button></div>
-    ${relDetailsForm(rel(S.releaseId))}
+  return `<p class="cs editintro">Tap a song name to rename it. Drag the handle to reorder. Tap Options for more. Change the cover with the button on the cover.</p>
     <h2 class="sh songshead"><span><b>Tracklist</b></span><button class="seeall" type="button" data-num-reset>Reset numbers</button></h2>
-    <p class="cs" style="margin:0 0 6px">Drag the handle to reorder. Rename songs here; tap Options for a song's artist, section, single, hiding, and which version plays first.</p>
     <ol class="tracks" id="editList">${editRows()}</ol>
-    <div class="editbar"><button class="pill soft" data-edit-cancel>Cancel</button><button class="pill main" data-edit-save>Save changes</button></div>
-    <p class="err" id="editErr" hidden></p>`;
+    <h2 class="sh songshead"><span><b>About this release</b></span></h2>
+    ${relDetailsForm(rel(S.releaseId))}
+    <p class="err" id="editErr" hidden></p>
+    <div class="editbar savebar"><button class="pill soft lybtn" data-lyrics-all>${I.text}Lyrics</button><button class="pill soft" data-edit-cancel>Cancel</button><button class="pill main" data-edit-save>Save changes</button></div>`;
 }
 function editRows(moved) {
   const n = S.draft.length;
