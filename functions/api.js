@@ -40,10 +40,16 @@ async function proxy(env, text, url) {
   return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// Every area is Cloudflare's own (Settings > Move off the Sheet): from then on the Sheet is no longer read at all (step 6 of the move off
+// Apps Script, Dec 20, 2026). The last copy stays in D1 as the base for the few things no area covers (birthday, stream key, sign-up link),
+// frozen; switching any area back to the Sheet starts the refreshes again.
+export const sheetDone = own => !!own && OW.DOMAINS.every(d => own.domains && own.domains[d]);
+
 // Refresh the copy from Apps Script (its getLibrary, using the owner key kept as a secret here).
 export async function syncMirror(env, force, gapMs) {
   if (!env.DB || !env.OWNER_KEY) throw new Error('Not set up (needs the DB binding and the OWNER_KEY secret).');
   const meta = await readMeta(env.DB);
+  if (sheetDone(await OW.loadOwned(env.DB))) return Object.assign({ synced_at: 0, counts: {} }, meta || {}, { frozen: true });   // the Sheet is not read any more
   if (!force && meta && meta.lock && Date.now() - meta.lock < (gapMs || LOCK_MS)) return meta;
   if (meta) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('meta', ?)").bind(JSON.stringify(Object.assign({}, meta, { lock: Date.now() }))).run().catch(() => {});
   const r = await fetch(appsUrl(env), { method: 'POST', body: JSON.stringify({ fn: 'getLibrary', args: [env.OWNER_KEY] }), headers: { 'content-type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
@@ -64,12 +70,13 @@ async function library(ctx) {
   if (mem.lib && now - mem.at < 60000) return mem.lib;
   let lib = await loadLib(env.DB);
   const ov = normOverlay(await loadOverlay(env.DB));
+  const own = await OW.loadOwned(env.DB), done = sheetDone(own);
+  if (!lib && done) lib = { releases: [], tracks: [], versions: [], shares: [], extras: [], playlists: [], letter: null, newsletter: null, artist_links: null, artist_bio: null, stream_key: null, birth_date: null };
   if (!lib) { if (env.OWNER_KEY) ctx.waitUntil(syncMirror(env).catch(() => {})); return null; }
-  const own = await OW.loadOwned(env.DB);
   mem.lib = OW.applyOwned(mergeNative(lib, await loadNative(env.DB), ov), own); mem.ov = ov; mem.at = now;
   if (own.domains.activity) { const sh = await AC.loadShares(env.DB); if (sh) mem.lib.shares = sh; }   // share links live in the D1 table once "activity" is switched over
   lib = mem.lib;
-  ctx.waitUntil(readMeta(env.DB).then(m => { if (m && now - m.synced_at > FRESH_MS && env.OWNER_KEY) return syncMirror(env); }).catch(() => {}));
+  if (!done) ctx.waitUntil(readMeta(env.DB).then(m => { if (m && now - m.synced_at > FRESH_MS && env.OWNER_KEY) return syncMirror(env); }).catch(() => {}));
   return lib;
 }
 
@@ -852,6 +859,13 @@ export async function onRequestPost(ctx) {
     } else if (fn === 'setOwnerPassword' || fn === 'ownerLogin') {
       try { return json({ ok: true, result: fn === 'ownerLogin' ? await ownerLogin(ctx, args) : await setOwnerPassword(ctx, args) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (fn === 'getLibrary' && env.DB && args[0] && sheetDone(await OW.loadOwned(env.DB))) {
+      // The owner's whole library, answered here once every area is Cloudflare's own (Apps Script is not asked; if anything here fails it answers as before).
+      if (!isOwner(env, args[0])) return json({ ok: false, error: 'This link is missing its owner key. Open the app from Soul Vault › Open my app.' });
+      mem.lib = null;   // the owner always gets the newest rows
+      const lib = await library(ctx);
+      const out = Object.assign({}, lib, { base: SITE + '/', commentCounts: await AC.commentCounts(env.DB), last_backup: '', nightly_backup: false, source: 'edge' });
+      return json({ ok: true, result: out });
     } else if (fn === 'getLibrary' && env.DB && args[0]) {
       const res = await proxy(env, text), j = await res.clone().json().catch(() => null);
       if (j && j.ok && j.result) { const ov = normOverlay(await loadOverlay(env.DB)); const own = await OW.loadOwned(env.DB); j.result = OW.applyOwned(mergeNative(j.result, await loadNative(env.DB), ov), own);
@@ -868,11 +882,11 @@ export async function onRequestPost(ctx) {
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (fn === 'edgeStatus') {
       const m = env.DB ? await readMeta(env.DB) : null, own = env.DB ? await OW.loadOwned(env.DB) : null;
-      return json({ ok: true, result: { db: !!env.DB, owner_key: !!env.OWNER_KEY, owned_areas: own ? own.domains : {}, synced_at: m ? m.synced_at : null, age_s: m ? Math.round((Date.now() - m.synced_at) / 1000) : null, counts: m ? m.counts : null } });
+      return json({ ok: true, result: { db: !!env.DB, owner_key: !!env.OWNER_KEY, owned_areas: own ? own.domains : {}, sheet: own && sheetDone(own) ? 'not read (every area is on Cloudflare)' : 'read every 5 minutes', synced_at: m ? m.synced_at : null, age_s: m ? Math.round((Date.now() - m.synced_at) / 1000) : null, counts: m ? m.counts : null } });
     } else if (fn === 'edgeSync') {
       if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
       const m = await syncMirror(env, true); mem.lib = null;
-      return json({ ok: true, result: { synced_at: m.synced_at, counts: m.counts } });
+      return json({ ok: true, result: { synced_at: m.synced_at, counts: m.counts, frozen: !!m.frozen } });
     }
   } catch (e) {
     if (fn === 'edgeSync') return json({ ok: false, error: String((e && e.message) || e) });
