@@ -74,7 +74,7 @@ function phCover(title) {
   const t = String(title || '').trim(); let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const hue = h % 360, words = t.toUpperCase().split(/\s+/).filter(Boolean), lines = []; let cur = '';
   words.forEach(w => { if (cur && (cur + ' ' + w).length > 12) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if (cur) lines.push(cur);
-  const L = lines.slice(0, 5), longest = Math.max(1, ...L.map(x => x.length)), fs = Math.max(26, Math.min(64, Math.floor(330 / (longest * 0.62)))), lh = fs * 1.12, y0 = 200 - (L.length - 1) * lh / 2 + fs * 0.34;
+  const L = lines.slice(0, 5), longest = Math.max(1, ...L.map(x => x.length)), fs = Math.max(16, Math.min(38, Math.floor(300 / (longest * 0.66)))), lh = fs * 1.12, y0 = 200 - (L.length - 1) * lh / 2 + fs * 0.34;
   const x = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},55%,34%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360},60%,14%)"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><rect x="14" y="14" width="372" height="372" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>${L.map((l, i) => `<text x="200" y="${(y0 + i * lh).toFixed(1)}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${x(l)}</text>`).join('')}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
