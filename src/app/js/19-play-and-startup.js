@@ -50,10 +50,11 @@ async function play(vid) {
       catch (e) {
         if (e && e.name === 'NotAllowedError') { msg('Tap play to start.'); setToggle(false); return; }
         // Don't give up: fresh re-share of this file → the spare copy, if there is one → one more try after a moment.
-        if (src && src.own) { (S.badFile = S.badFile || {})[fid] = 1; logErr('Own-storage copy failed, using Drive: ' + (t.title || vid)); }
+        const noSpare = String(fid).startsWith('r2:');   // a song that only exists in our own storage has no Drive copy to fall back to: try the same file again
+        if (src && src.own) { if (!noSpare) (S.badFile = S.badFile || {})[fid] = 1; logErr((noSpare ? 'Own-storage copy failed, trying again: ' : 'Own-storage copy failed, using Drive: ') + (t.title || vid) + ' (' + ((e && e.name) || 'error') + (audio.error ? ', player error ' + audio.error.code : '') + ')'); }
         delete S.pub[fid];
         const alt = fid === v.preview ? v.audio : (v.preview && fid !== v.preview ? v.preview : '');
-        const attempts = [[fid, false, true], ...(alt ? [[alt, true, false], [alt, false, true]] : []), [fid, false, true, 1200]];
+        const attempts = noSpare ? [[fid, false, false, 800], [fid, false, false, 2500]] : [[fid, false, true], ...(alt ? [[alt, true, false], [alt, false, true]] : []), [fid, false, true, 1200]];
         let lastErr = null;
         for (const [f, direct, force, wait] of attempts) {
           if (wait) await new Promise(r2 => setTimeout(r2, wait));
