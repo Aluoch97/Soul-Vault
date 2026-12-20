@@ -178,7 +178,7 @@ function shelf(rs) {
     <div class="ctrack" id="ctrack">${rs.map((r, i) => `
       <article class="slide" data-year="${esc(r.year)}">
         <img data-shelf-cover="${esc(r.cover_file_id)}" alt="">
-        <span class="tag"><i></i>${esc(typeOf(r))}</span>${isUnrel(r) ? '<span class="tag unrelt">Unreleased</span>' : ''}
+        <span class="tag"><i></i>${esc(typeOf(r))}</span>${isUnrel(r) ? '<span class="tag unrelt">Unreleased</span>' : ''}${adminTag(r)}
         <span class="cap"><span class="yr">${esc(r.year)}</span><span class="ttl">${esc(r.title)}</span>${isHomeName(relArtist(r)) ? '' : `<span class="as">as ${esc(relArtist(r))}</span>`}${seriesTag(r)}</span>
         <button class="card slidelink" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}, ${esc(typeOf(r))}, ${esc(r.year)}"></button>
         <button class="go" data-play-rel="${esc(r.release_id)}" aria-label="Play ${esc(r.title)}">${I.play}</button>
