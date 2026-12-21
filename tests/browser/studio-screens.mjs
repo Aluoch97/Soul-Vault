@@ -680,13 +680,13 @@ await step('phone notifications: a fan turns them on from the Home footer; Nick 
   }, phoneKeys);
   // keys not set yet: no link
   await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(600);
-  await pg.click('.hfoot .hinfo'); await pg.waitForSelector('.infosheet'); await pg.waitForTimeout(600);   // the footer links now live in the App info window
+  await pg.click('.hfoot button.hinfo'); await pg.waitForSelector('.infosheet'); await pg.waitForTimeout(600);   // the footer links now live in the App info window
   assert.equal(await pg.locator('[data-push-open]').isVisible(), false, 'no Notifications link while the keys are missing');
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), d = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
   w.env.VAPID_PUBLIC_KEY = Buffer.from(raw).toString('base64url'); w.env.VAPID_PRIVATE_KEY = d;
   await pg.goto('https://soulnicolas.com/?s=PUB'); await pg.waitForSelector('.hfoot', { timeout: 15000 }); await pg.waitForTimeout(600);
-  await pg.click('.hfoot .hinfo'); await pg.waitForSelector('.infosheet');
+  await pg.click('.hfoot button.hinfo'); await pg.waitForSelector('.infosheet');
   await pg.waitForSelector('[data-push-open]:not([hidden])', { timeout: 5000 });   // keys set: the link shows for everyone, no account needed
   assert.equal(await pg.locator('[data-nrn-acct]').count(), 0, 'and there is no account link beside it');
   const small = await pg.evaluate(() => Math.round(document.querySelector('[data-push-open]').getBoundingClientRect().height)); assert.ok(small >= 44, 'footer link is 44px tall: ' + small);
@@ -1029,7 +1029,7 @@ await step('Settings no longer lists Lore (it is on the tab bar); Settings > Ref
   assert.ok(html.includes('Refresh the app'), 'Settings has Refresh the app');
   assert.ok(!html.includes('Producers, places and eras'), 'no Lore row in Settings');
   await page.evaluate(() => closeModal && closeModal()); await page.evaluate(() => renderHome());
-  await page.waitForSelector('.hfoot .hinfo'); await page.click('.hfoot .hinfo'); await page.waitForSelector('.infosheet .appver');
+  await page.waitForSelector('.hfoot button.hinfo'); await page.click('.hfoot button.hinfo'); await page.waitForSelector('.infosheet .appver');
   assert.equal(await page.locator('.infosheet [data-refresh]').count(), 0, 'no Refresh in the App info window (the tap-to-update bar does it; Settings keeps Refresh the app)');
   const ver0 = await page.evaluate(() => [APP_VERSION, document.querySelector('.infosheet .appver').textContent, document.querySelector('.infover') ? document.querySelector('.infover').textContent : '']);
   assert.ok(/^\d+-[0-9a-f]+$/.test(ver0[0]) && /What's new/.test(ver0[1]) && /^Version /.test(ver0[2]), 'the owner sees the version and a What\'s new link in the window: ' + ver0);
@@ -1037,7 +1037,7 @@ await step('Settings no longer lists Lore (it is on the tab bar); Settings > Ref
   // Dec 7, 2026 (Nick: every app tells its version): fans see the version too, in the window, but no What's new link and no Refresh link.
   { const fc = await phoneContext(), fp = await fc.newPage(); await fp.goto('https://soulnicolas.com/?s=PUB'); await fp.waitForSelector('.hfoot', { timeout: 15000 });
     assert.ok(!/What's new|Version \d|Privacy|Terms/.test(await fp.locator('.hfoot').innerText()), 'the footer is only the App info link');
-    await fp.click('.hfoot .hinfo'); await fp.waitForSelector('.infosheet');
+    await fp.click('.hfoot button.hinfo'); await fp.waitForSelector('.infosheet');
     assert.equal(await fp.locator('.infosheet .appver').count(), 0, 'fans get no What\'s new link');
     assert.ok(/Version/.test(await fp.locator('.infover').innerText()), 'fans see the version number');
     assert.equal(await fp.locator('.infosheet [data-refresh]').count(), 0, 'no Refresh in the fan window');
@@ -1051,16 +1051,17 @@ await step('Settings no longer lists Lore (it is on the tab bar); Settings > Ref
   assert.ok(urls.some((u) => /[?&]r=\d+/.test(u)), 'it reloads on a fresh address nothing has saved: ' + urls.join(' '));
   await page.waitForFunction(() => !new URL(location.href).searchParams.has('r'), null, { timeout: 5000 });   // ...and that extra part is removed again
 });
-await step('App info window (Dec 7, 2026): the footer App info link opens it; version, Email support (booking address), Visit website and the old footer links are inside; there is no logo at the top left, and the window has no "No ads" sentence', async () => {
+await step('App info window (Dec 7, 2026): the footer App info link opens it; version, Visit website and the old footer links are inside; there is no logo at the top left, and the window has no "No ads" sentence', async () => {
   const fc = await phoneContext(), fp = await fc.newPage(); fp.on('pageerror', (e) => problems.push('info page error: ' + e.message));
   await fp.goto('https://soulnicolas.com/?s=PUB'); await fp.waitForSelector('.hfoot', { timeout: 15000 }); await fp.waitForTimeout(800);
   assert.equal(await fp.locator('#infologo').count(), 0, 'no logo button at the top left');
-  await fp.click('.hfoot .hinfo'); await fp.waitForSelector('.infosheet');
+  const em = await fp.locator('.hfoot a.hinfo').getAttribute('href'), bk = await fp.evaluate(() => SITE.booking);
+  assert.equal(await fp.locator('.hfoot a.hinfo').innerText(), 'Email me', 'the footer link says Email me'); assert.ok(em.startsWith('mailto:' + bk + '?subject='), 'Email me goes to the booking address: ' + em);
+  await fp.click('.hfoot button.hinfo'); await fp.waitForSelector('.infosheet');
   if (process.env.SHOT_INFO) await fp.screenshot({ path: process.env.SHOT_INFO });
   const t = await fp.innerText('.infosheet');
-  for (const need of ['Soul Vault', 'Version', 'Email support', 'Visit website', 'Privacy', 'Terms', 'Add to Home Screen', 'Offline music', 'Admin']) assert.ok(t.includes(need), 'the window says ' + need);
-  const supportHref = await fp.locator('.infosheet a:has-text("Email support")').getAttribute('href'), booking = await fp.evaluate(() => SITE.booking);
-  assert.ok(supportHref.startsWith('mailto:' + booking + '?subject=Soul%20Vault%20support'), 'Email support goes to the booking address (SITE.booking) with the app name in the subject: ' + supportHref);
+  for (const need of ['Soul Vault', 'Version', 'Visit website', 'Privacy', 'Terms', 'Add to Home Screen', 'Offline music', 'Admin']) assert.ok(t.includes(need), 'the window says ' + need);
+  assert.ok(!t.includes('Email support'), 'Email support is not in the window any more (it moved to the footer as Email me)');
   assert.equal(await fp.locator('.infosheet a:has-text("Visit website")').getAttribute('href'), 'https://www.nrnszn.com/');
   assert.equal(await fp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'no sideways scroll');
   await fp.click('.infosheet .infox'); await fp.waitForFunction(() => document.querySelector('#modal').hidden, null, { timeout: 5000 });
@@ -1199,7 +1200,7 @@ await step('Home: "On the road" shows the Road to 100 ring and the next show, an
   const lay = await page.evaluate(() => {
     const h = [...document.querySelectorAll('.homepg h2')].map((e) => e.className + ':' + e.textContent.trim());
     const cols = (sel) => { const g = document.querySelector(sel); return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 0; };
-    return { h, lathead: document.querySelectorAll('.homepg .lathead').length, grids: [...document.querySelectorAll('.homepg .hgrid2')].map((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length), titles: [...document.querySelectorAll('.homepg .lat .lattitle2')].map((e) => e.textContent.trim()).filter(Boolean).length, links: [...document.querySelectorAll('.hfoot .hinfo')].map((a) => Math.round(a.getBoundingClientRect().height)) };
+    return { h, lathead: document.querySelectorAll('.homepg .lathead').length, grids: [...document.querySelectorAll('.homepg .hgrid2')].map((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length), titles: [...document.querySelectorAll('.homepg .lat .lattitle2')].map((e) => e.textContent.trim()).filter(Boolean).length, links: [...document.querySelectorAll('.hfoot button.hinfo')].map((a) => Math.round(a.getBoundingClientRect().height)) };
   });
   assert.equal(lay.lathead, 0, 'no giant letter-spaced headings on Home: ' + lay.h);
   assert.ok(lay.h.every((x) => x.startsWith('sh:')), 'every Home heading uses the app heading style: ' + lay.h);

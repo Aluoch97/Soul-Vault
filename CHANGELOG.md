@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.53 · Dec 21, 2026
+The email link moved out of the App info window into the Home footer, next to App info, and now says **Email me** instead of Email support. It writes to booking@soulnicolas.com.
+
 ## 5.52 · Dec 21, 2026
 Booking now uses booking@soulnicolas.com: the Book Nicólas Soul form e-mails it, and the App info window and the Press kit show it. The terms and privacy pages say so.
 

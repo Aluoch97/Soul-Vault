@@ -157,7 +157,7 @@ function renderHome() {
     ${join ? `<section class="tribe" id="tribe" data-join="${esc(join)}"><div><div class="tt2">Join the <b>Soul Tribe</b></div>
       <p class="cs">Get new music before anyone else, show announcements, and behind the scenes content.</p></div>
       <button type="button" class="pill main" data-tribe-open>${I.mail}Join the Soul Tribe</button></section>` : ''}
-    <footer class="hfoot"><button type="button" class="hinfo" data-info-open aria-haspopup="dialog">App info</button></footer>
+    <footer class="hfoot"><a class="hinfo" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Hello from soulnicolas.com')}">Email me</a><button type="button" class="hinfo" data-info-open aria-haspopup="dialog">App info</button></footer>
   </div>`;
   // Covers; videos load from YouTube only when tapped (nothing from YouTube runs until then); then the background video
   // (a still image instead if the person asked for less motion or is saving data).
