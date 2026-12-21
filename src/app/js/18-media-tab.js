@@ -21,7 +21,7 @@ function renderMediaPhotos() {
   const rels = phRels.map(x => `<button type="button" role="listitem" class="mph1 mphrel" data-lore-phrel="${esc(x.r.release_id)}"><span class="mphimg"><img data-ss-src="${esc(x.ph[0].file_id)}" alt="" loading="lazy"></span><span class="mphtxt"><b>${esc(x.r.title)}</b><span class="cs">${x.ph.length} ${x.ph.length === 1 ? 'photo' : 'photos'}</span></span></button>`).join('');
   $('#main').innerHTML = `<div class="wrap sitepg presspg videopg mediapg">
     ${pageHead('Videos and photos', 'Media')}
-    ${mediaSwitch()}${photoViewMenu(view)}
+    <div class="mediarow">${mediaSwitch()}${photoViewMenu(view)}</div>
     <section class="mphsec" aria-label="Photos of Nicólas Soul"><h2 class="sh"><span><b>Photos</b> of Soul</span></h2>
       <div class="mphgrid ${view}" role="list">${soul}</div></section>
     ${phRels.length ? `<section class="mphsec" aria-label="Photos from every release"><h2 class="sh"><span><b>Photos</b> from every release</span></h2>
