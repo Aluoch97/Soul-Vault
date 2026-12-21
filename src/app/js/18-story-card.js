@@ -107,7 +107,7 @@ function openStoryCard(r, t) {
     <div class="scstyles" role="group" aria-label="Picture style">${SC_STYLES.map(x => `<button type="button" class="chip${x[0] === scStyle() ? ' on' : ''}" data-sc-style="${x[0]}" aria-pressed="${x[0] === scStyle()}">${x[1]}</button>`).join('')}</div>
     <canvas class="sccan" id="scCan" width="1080" height="1920" aria-label="Preview of the Story picture"></canvas>
     <div class="scbtns"><button class="pill main" data-sc-share>${I.share}Share to Stories</button><button class="pill soft" data-sc-save>Save picture</button><button class="pill soft" data-sc-copy>${I.link}Copy link</button></div>
-    <p class="cs">On a phone, tap Share and pick Instagram, Facebook, Snapchat or TikTok. To add the link, use the app's link sticker and paste (the link is copied when you share). Unlike Spotify's own app, a website can't put a playable music sticker on it.</p>
+    <p class="cs">On a phone, tap Share and pick Instagram, Facebook, Snapchat or TikTok. On an iPhone, tap Save picture, then Save Image to put it in your Photos. To add the link, use the app's link sticker and paste (the link is copied when you share). Unlike Spotify's own app, a website can't put a playable music sticker on it.</p>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
   m.hidden = false;
   const can = m.querySelector('#scCan'); let ready = scDraw(can, r, t, url);
@@ -122,7 +122,12 @@ function openStoryCard(r, t) {
     if (share) copy();   // (the link, to paste as a link sticker; not waited for)
     const blob = await pic(); if (!blob) return toast('Could not make the picture here. Try another browser.');
     if (share) { const file = new File([blob], name, { type: 'image/png' }); shareOut({ title: t ? t.title : r.title, text: `Listen to ${t ? t.title : r.title} by ${relArtist(r)}`, url, file }); }
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Picture saved. Add it to your Story from your photos.'); }
+    else {
+      // On a phone, the share sheet is the way a web page reaches the Photos app (it offers "Save Image"); a plain download only goes to Files.
+      const file = new File([blob], name, { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) { await navigator.share({ files: [file] }); return; } }
+      catch (er) { if (er && er.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Picture saved. Add it to your Story from your photos.'); }
   };
 }
 document.addEventListener('click', e => {
