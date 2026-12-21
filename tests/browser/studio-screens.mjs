@@ -825,6 +825,10 @@ await step('Lore is calmer: no bio editor in the middle of the page, credits in 
   assert.deepEqual(opts, ['Producers', 'Engineers', 'Featured', 'Places', 'Photographers'], 'one dropdown for the credits');
   await page.selectOption('[data-lcatsel]', await page.evaluate(() => [...document.querySelectorAll('[data-lcatsel] option')].find((o) => /^Featured/.test(o.textContent)).value));
   await page.waitForFunction(() => document.querySelectorAll('#lorePeople .lchip').length > 0 && /Aziza/.test(document.querySelector('#lorePeople').innerText), null, { timeout: 5000 });
+  await page.click('#lorePeople .lchip');   // a tapped name opens its releases inside its own bubble
+  const pb = await page.evaluate(() => { const w = document.querySelector('#lorePeople .lcw.open'), d = w && w.querySelector('.lpdetail'); return { inBubble: !!w, shown: !!d && !d.hidden && d.offsetHeight > 0, hasName: !!w && w.querySelector('.lchip').textContent.length > 0, below: document.querySelectorAll('#lorePeople > .lpdetail').length }; });
+  assert.deepEqual(pb, { inBubble: true, shown: true, hasName: true, below: 0 }, 'person details open inside the tapped bubble: ' + JSON.stringify(pb));
+  await page.click('#lorePeople .lcw.open .lchip'); assert.equal(await page.evaluate(() => document.querySelectorAll('#lorePeople .lcw.open').length), 0, 'tap again closes it');
   const ph = await page.evaluate(() => ({ photoSections: document.querySelectorAll('.wrap.lore .lorephotos, .wrap.lore .lphshelf, .wrap.lore [data-lphoto], .wrap.lore [data-lore-phrel]').length, heads: [...document.querySelectorAll('.wrap.lore h2, .wrap.lore summary.sh')].map((e) => e.textContent.trim().replace(/\s+/g, ' ')) }));
   assert.equal(ph.photoSections, 0, 'the photos moved to the Media tab: none on Lore: ' + JSON.stringify(ph));
   assert.ok(!ph.heads.some((h) => /^Photos/.test(h)) && ph.heads.some((h) => /numbers/.test(h)) && ph.heads.some((h) => /^Year by year/.test(h)) && !ph.heads.some((h) => /^(Eras|Milestones)/.test(h)), 'section headings (no Eras, and the milestones live inside Year by year): ' + ph.heads.join(' | '));
@@ -1674,6 +1678,15 @@ await step('Missing files > Where your songs play from: Upload file puts a song 
   const b2 = await where(); assert.equal(b2.songs.length, b1.songs.length - 1, 'the song is gone on the server'); assert.ok(!b2.songs.some((s) => s.id === gone.id));
   assert.equal(await page.evaluate((id) => !!trk(id), gone.id), false, 'and from the app library');
   await noSideways('missing files upload remove'); await page.evaluate(() => closeModal());
+});
+await step('Home on a computer: Support Nicólas Soul is on one line, and with both panels open they sit side by side', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('.bookbtn');
+  const one = await page.evaluate(() => { const sp = document.querySelector('.herobtns .support span'); return Math.round(sp.getBoundingClientRect().height) < 20; });
+  assert.ok(one, 'Support Nicólas Soul fits on ONE line on a computer');
+  await page.evaluate(() => document.querySelector('[data-support-open]').click()); await page.waitForSelector('#supportpanel'); const bb = await page.evaluate(() => { const r = document.querySelector('.bookbtn').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { r: [r.left, r.top, r.width, r.height].map(Math.round), top: e && (e.id || e.className || e.tagName), vh: innerHeight }; }); await page.evaluate(() => document.querySelector('.bookbtn').click()); await page.waitForSelector('#bookpanel').catch(() => { throw new Error('book panel did not open: ' + JSON.stringify(bb)); });
+  const side = await page.evaluate(() => { const a = document.querySelector('#supportpanel').getBoundingClientRect(), b = document.querySelector('#bookpanel').getBoundingClientRect(); return { sameTop: Math.abs(a.top - b.top) < 6, apart: b.left >= a.right - 1, dbg: [a, b, document.querySelector('.herobtns').getBoundingClientRect()].map((r) => [r.left, r.top, r.width, r.height].map(Math.round).join(',')).join(' | ') + ' has:' + CSS.supports('selector(:has(a))') }; });
+  assert.ok(side.sameTop && side.apart, 'the two panels are side by side: ' + JSON.stringify(side));
+  await page.setViewportSize({ width: Number(process.env.PHONE_W || 390), height: 844 }); await page.evaluate(() => { S.view = 'home'; renderHome(); });
 });
 await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer carry booking info; no dots above the Media tabs; the Tour tabs sit small in the top right', async () => {
   await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('.bookbtn');

@@ -4,6 +4,10 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.48 · Dec 21, 2026
+On a computer the Support and Book buttons are a little wider, so "Support Nicólas Soul" stays on one line. When both the Support and Book panels are open they now sit side by side (on a phone they still stack).
+On Lore, tapping a name under "The people behind it" now opens that person's releases inside the same bubble (it grows to a full row) instead of in a box at the bottom. Tap it again to close.
+
 ## 5.47 · Dec 21, 2026
 Studio > Songs > Select songs now has **Edit selected…**. Tick several songs, tap it, tick the boxes you want to change (Artist, Features, Producer, Engineer, music video link, guest spot, Unreleased) and type the new value once. Apply saves it on every selected song. Boxes you don't tick are left alone.
 
