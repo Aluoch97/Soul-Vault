@@ -111,3 +111,11 @@ button.support { border: 0; cursor: pointer; font-family: inherit; }
 .herobtns .bookbtn svg, .herobtns .support i { flex: none; width: 24px; height: 24px; }
 .herobtns .bookbtn svg { padding: 3px; box-sizing: border-box; }
 .herobtns #supportpanel { flex: 1 0 100%; }
+/* Date boxes fit the card on phones (Dec 21, 2026, Nick's screenshots: iPhone date/month boxes stuck out past the right edge and the empty month boxes looked broken) */
+.field[type=date], .field[type=month], .field[type=datetime-local], #relUnlock {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 46px; margin: 0; text-align: left; font: inherit; color-scheme: dark; }
+.field[type=date]::-webkit-date-and-time-value, .field[type=month]::-webkit-date-and-time-value, .field[type=datetime-local]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+.agerow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
+.agerow > label { min-width: 0; }
+.agerow > label:last-child { grid-column: 1 / -1; }
+.agerow .note { display: block; margin: 2px 0 6px; font-size: 12px; line-height: 1.3; }

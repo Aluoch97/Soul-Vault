@@ -576,6 +576,13 @@ await step('Start from a SoundCloud link in the New release form; Songs on links
   assert.deepEqual(await page.evaluate((id) => S.lib.versions.filter((v) => v.track_id === id).map((v) => [v.format === 'SOUNDCLOUD', !!v.is_primary]).sort(), trk.track_id), [[false, true], [true, false]], 'in the open app too, the file plays first');
   await page.evaluate(() => closeModal());
 });
+await step('Release editor: the date and month boxes stay inside their card on a phone, Made from and Made until side by side', async () => {
+  await page.evaluate(() => { S.releaseId = 'rel_pub'; S.editing = true; renderRelease('rel_pub'); }); await page.waitForSelector('#wDate', { state: 'attached' });
+  await page.evaluate(() => { document.querySelectorAll('#relDetails details').forEach((d) => { d.open = true; }); });
+  const r = await page.evaluate(() => { const card = document.querySelector('#wDate').closest('details, section, .epanel'), cr = card.getBoundingClientRect(); const out = ['wDate', 'wFrom', 'wTo', 'wBirth'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return { id, inside: b.right <= cr.right + 0.5 && b.left >= cr.left - 0.5, top: Math.round(b.top) }; }); return { out, same: Math.abs(out[1].top - out[2].top) < 4 }; });
+  assert.ok(r.out.every((x) => x.inside) && r.same, 'date boxes fit: ' + JSON.stringify(r));
+  await noSideways('release editor dates'); await page.evaluate(() => { S.editing = false; });
+});
 await step('a song\'s Options (release page > Edit) has a guest-spot checkbox: it needs the main artist and the song then shows under Features > Guest spots', async () => {
   const rid = 'rel_pub', tid = 'trk_a1';
   await page.evaluate((id) => { S.releaseId = id; S.editing = true; renderRelease(id); }, rid); await page.waitForSelector('#editList [data-guest-track]', { state: 'attached' });
