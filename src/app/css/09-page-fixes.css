@@ -175,3 +175,9 @@ body.mini-off .mini { display: none !important; }
 .scsheet .sccan { display: block; width: min(220px, 55%); aspect-ratio: 9 / 16; height: auto; margin: 4px auto 12px; border-radius: 14px; background: #1a1220; }
 .scsheet .scbtns { display: grid; gap: 8px; }
 .scsheet .scbtns .pill { justify-content: center; }
+/* Support / Book buttons: the words sit in the exact middle, the icon is pinned to the right (Dec 21, 2026) */
+@media (min-width: 481px) {
+  .herobtns .support, .herobtns .bookbtn { position: relative; justify-content: center; text-align: center; padding: 0 40px; }
+  .herobtns .support span, .herobtns .bookbtn span { text-align: center; }
+  .herobtns .support i, .herobtns .bookbtn svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+}
