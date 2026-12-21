@@ -29,37 +29,55 @@ function scQrLib() {
 async function scQrMatrix(url) {
   try { const lib = await scQrLib(); if (!lib) return null; const q = lib(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); return { n, dark: (r, c) => q.isDark(r, c) }; } catch (e) { return null; }
 }
+let scFontP = null;
+function scFont() {
+  if (!scFontP) scFontP = Promise.race([
+    new FontFace('Anton', 'url(/fonts/anton-latin-400-normal.ttf)').load().then(f => { document.fonts.add(f); return true; }),
+    new Promise(res => setTimeout(() => res(false), 2500))]).catch(() => false);
+  return scFontP;
+}
+/* the look: a wheatpaste poster on warm paper (own look, not a blurred-cover card): taped cover, big stencil title, ink strip with the QR */
 async function scDraw(canvas, r, t, url) {
   const W = 1080, H = 1920, ctx = canvas.getContext('2d'); canvas.width = W; canvas.height = H;
+  const hasAnton = await scFont(), HEAD = hasAnton ? 'Anton, Impact, sans-serif' : 'Impact, "Arial Narrow Bold", sans-serif';
   const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1a3d'); g.addColorStop(1, '#0b0810'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const INK = '#15110D', PAPER = '#EFE4CF', RED = '#C8102E', GOLD = '#D9A441';
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  const pg = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1250); pg.addColorStop(0, 'rgba(255,250,235,0)'); pg.addColorStop(1, 'rgba(120,85,40,.28)'); ctx.fillStyle = pg; ctx.fillRect(0, 0, W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) { ctx.fillStyle = `rgba(60,40,20,${(rnd() * .09).toFixed(3)})`; ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
   const img = await scCover(r);
-  if (img) { const s = Math.max(W / img.width, H / img.height); ctx.save(); ctx.filter = 'blur(70px) saturate(1.3)'; ctx.globalAlpha = .9; ctx.drawImage(img, (W - img.width * s) / 2 - 60, (H - img.height * s) / 2 - 60, img.width * s + 120, img.height * s + 120); ctx.restore(); }
-  ctx.fillStyle = 'rgba(8,5,14,.38)'; ctx.fillRect(0, 0, W, H);
-  // the card (kept clear of the top and bottom bands the Story apps cover with their own buttons)
-  const cw = 840, cx = (W - cw) / 2, cy = 250, pad = 60, cover = cw - pad * 2, ch = 1040;
-  ctx.save(); ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 44); ctx.fillStyle = 'rgba(10,7,14,.55)'; ctx.fill(); ctx.restore();
-  const x = cx + pad, y = cy + pad;
-  if (img) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, cover, cover, 24); ctx.clip(); const s = Math.max(cover / img.width, cover / img.height); ctx.drawImage(img, x + (cover - img.width * s) / 2, y + (cover - img.height * s) / 2, img.width * s, img.height * s); ctx.restore(); }
-  else { ctx.fillStyle = '#3a2a4f'; ctx.beginPath(); ctx.roundRect(x, y, cover, cover, 24); ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
-  const title = t ? t.title : r.title; ctx.font = font(800, 62);
-  const tl = scWrap(ctx, title, cover, 2); let ty = y + cover + 96; tl.forEach(l => { ctx.fillText(l, x, ty); ty += 72; });
-  ctx.font = font(500, 40); ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.fillText(String((t && t.artist) || relArtist(r)).slice(0, 44), x, ty + 6);
-  if (t) { ctx.font = font(500, 32); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(String(r.title).slice(0, 48), x, ty + 56); }
-  // under the card: a QR code of the link (a picture cannot be tapped, but it can be scanned) and the address in words
-  const qy = cy + ch + 56, box = 230, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
+  // taped cover, slightly crooked
+  const fw = 700, fx = (W - fw) / 2, fy = 280, pad = 30, cover = fw - pad * 2;
+  ctx.save(); ctx.translate(W / 2, fy + fw / 2); ctx.rotate(-0.035); ctx.translate(-W / 2, -(fy + fw / 2));
+  ctx.shadowColor = 'rgba(40,25,10,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FBF7EC'; ctx.fillRect(fx, fy, fw, fw); ctx.shadowColor = 'transparent';
+  if (img) { ctx.save(); ctx.beginPath(); ctx.rect(fx + pad, fy + pad, cover, cover); ctx.clip(); const s = Math.max(cover / img.width, cover / img.height); ctx.drawImage(img, fx + pad + (cover - img.width * s) / 2, fy + pad + (cover - img.height * s) / 2, img.width * s, img.height * s); ctx.restore(); }
+  else { ctx.fillStyle = INK; ctx.fillRect(fx + pad, fy + pad, cover, cover); }
+  [[fx + 40, fy - 6, -0.5], [fx + fw - 40, fy - 6, 0.5]].forEach(([tx0, ty0, a]) => { ctx.save(); ctx.translate(tx0, ty0); ctx.rotate(a); ctx.fillStyle = 'rgba(217,164,65,.82)'; ctx.fillRect(-80, -24, 160, 48); ctx.restore(); });
+  ctx.restore();
+  // title: big stencil letters
+  const title = String(t ? t.title : r.title).toUpperCase();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; let fs = 128; ctx.font = `${fs}px ${HEAD}`;
+  let tl = scWrap(ctx, title, fw, 2); while (fs > 70 && tl.some(l => ctx.measureText(l).width > fw)) { fs -= 8; ctx.font = `${fs}px ${HEAD}`; tl = scWrap(ctx, title, fw, 2); }
+  let ty = fy + fw + 170; tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.02; });
+  const lb = ty - fs * 1.02; ctx.fillStyle = RED; ctx.fillRect(fx, lb + 26, 150, 10);
+  ctx.fillStyle = INK; ctx.font = font(800, 38); ctx.fillText(String((t && t.artist) || relArtist(r)).toUpperCase().slice(0, 40), fx, lb + 96);
+  if (t) { ctx.fillStyle = 'rgba(21,17,13,.6)'; ctx.font = font(600, 30); ctx.fillText(String(r.title).slice(0, 48), fx, lb + 140); }
+  // ink strip: QR (a picture cannot be tapped, but it can be scanned) and the address in words
+  const sy = 1470, sh = 230, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
+  ctx.fillStyle = INK; ctx.fillRect(0, sy, W, sh); ctx.fillStyle = GOLD; ctx.fillRect(0, sy - 8, W, 8);
+  let tx = fx;
   if (qr) {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(cx, qy, box, box, 22); ctx.fill();
-    const m = 14, cell = (box - m * 2) / qr.n; ctx.fillStyle = '#0b0810';
-    for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(cx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
+    const box = 190, qx = fx, qy = sy + (sh - box) / 2; ctx.fillStyle = PAPER; ctx.fillRect(qx, qy, box, box);
+    const m = 12, cell = (box - m * 2) / qr.n; ctx.fillStyle = INK;
+    for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(qx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
+    tx = qx + box + 36;
   }
-  const tx = qr ? cx + box + 36 : cx, tw = cw - (qr ? box + 36 : 0);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, 40); ctx.fillText('NICÓLAS SOUL', tx, qy + 70);
-  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = font(500, 32); ctx.fillText(qr ? 'Scan to listen' : 'Listen at', tx, qy + 120);
-  ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = font(500, 28);
+  const tw = fx + fw - tx;
+  ctx.fillStyle = PAPER; ctx.font = `64px ${HEAD}`; ctx.fillText(qr ? 'SCAN TO LISTEN' : 'LISTEN AT', tx, sy + 98);
+    ctx.fillStyle = 'rgba(239,228,207,.7)'; ctx.font = font(500, 26);
   let u = shown; while (u.length > 8 && ctx.measureText(u).width > tw) u = u.slice(0, -2); if (u !== shown) u = u.replace(/[\/_-]*$/, '') + '…';
-  scWrap(ctx, u, tw, 2).forEach((l, i) => ctx.fillText(l, tx, qy + 168 + i * 36));
+  ctx.fillStyle = GOLD; ctx.fillText(u, tx, sy + 152);
 }
 function openStoryCard(r, t) {
   if (!r) return;
