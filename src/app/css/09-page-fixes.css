@@ -248,3 +248,4 @@ body.mini-off .mini { display: none !important; }
 .allgrid.large .agw .sbfacts div { padding: 6px 0; }
 .allgrid.small .agw .slideback { padding-top: 32px; }
 .slide .slideback { padding-top: 56px; }
+.allgrid.small .agw .sbfacts { grid-template-columns: 1fr 1fr; gap: 0 6px; }
