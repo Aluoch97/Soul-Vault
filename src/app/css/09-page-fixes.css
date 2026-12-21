@@ -150,3 +150,7 @@ body.mini-off .mini { display: none !important; }
 .bookthanks { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 8px 0; }
 /* Videos | Photos tabs stay on the left on every Media page (Dec 21, 2026, Nick) */
 .mediasw.mediasw { justify-content: flex-start; }
+/* Studio: edit several songs at once */
+.bulksong .bsrow{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px;align-items:center;margin-top:10px}
+.bulksong .bsrow .field:disabled{opacity:.45}
+@media (max-width:480px){.bulksong .bsrow{grid-template-columns:1fr}}

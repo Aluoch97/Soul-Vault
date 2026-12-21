@@ -1610,6 +1610,22 @@ await step('Studio > Songs: Select songs lets you tick several (or all), then re
   assert.deepEqual(after.titles, ['One Bulk Song', 'Four Bulk Song'], 'the two ticked songs are gone on the server: ' + JSON.stringify(after)); assert.deepEqual(after.nos, [1, 2], 'renumbered'); assert.equal(after.tab, 'songs'); assert.equal(after.bar, false, 'back to the ordinary view');
   await noSideways('studio select songs');
 });
+await step('Studio > Songs: Edit selected changes only the ticked fields on every selected song', async () => {
+  const rid = await page.evaluate(() => S.lib.releases.find((r) => r.title === 'Browser Test EP').release_id);
+  await page.evaluate((id) => { S.stuRel = id; S.stuTab = 'songs'; renderStudio(); }, rid); await page.waitForSelector('[data-stu-selmode]');
+  await page.click('[data-stu-selmode]');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-stu-editsel]').disabled), true, 'Edit selected is off until something is ticked');
+  const ids = await page.evaluate(() => [...document.querySelectorAll('[data-stu-pick]')].map((c) => c.dataset.stuPick));
+  await page.click('[data-stu-pick="' + ids[0] + '"]'); await page.click('[data-stu-pick="' + ids[1] + '"]');
+  const before = await page.evaluate(async (a) => { const g = await run('studioGet', BOOT.key); return a.map((id) => g.tracks.find((t) => t.track_id === id).producer); }, ids.slice(0, 2));
+  await page.click('[data-stu-editsel]'); await page.waitForSelector('#stuBulkSong');
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-bs-k]')].every((i) => i.disabled)), true, 'nothing can be typed until its box is ticked');
+  await page.click('[data-bs-on="features"]'); await page.fill('[data-bs-k="features"]', 'SHiKi');
+  await page.click('#bsApply'); await page.waitForFunction(() => !document.querySelector('#stuBulkSong'), null, { timeout: 10000 });
+  const after = await page.evaluate(async (a) => { const g = await run('studioGet', BOOT.key); return a.map((id) => { const t = g.tracks.find((x) => x.track_id === id); return [t.features, t.producer]; }); }, ids.slice(0, 2));
+  assert.deepEqual(after.map((x) => x[0]), ['SHiKi', 'SHiKi'], 'Features saved on both songs: ' + JSON.stringify(after)); assert.deepEqual(after.map((x) => x[1]), before, 'Producer (not ticked) is untouched');
+  assert.equal(await page.evaluate(() => S.stuTab), 'songs'); await noSideways('studio edit selected');
+});
 await step('Studio > Songs can remove a song: it asks first (Cancel changes nothing), then the song goes and the others are renumbered', async () => {
   const rid = await page.evaluate(() => S.lib.releases.find((r) => r.title === 'Browser Test EP').release_id);
   await page.evaluate((id) => { S.stuRel = id; S.stuTab = 'songs'; renderStudio(); }, rid); await page.waitForSelector('[data-stu-delsong]', { state: 'attached' }); await page.evaluate(() => document.querySelectorAll('.studio details.scard').forEach((d) => { d.open = true; }));   // (the song cards start collapsed)
