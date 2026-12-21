@@ -174,15 +174,16 @@ function renderLore() {
   const drawPeople = () => {
     const c = cats.find(x => x[0] === cat), all = [...c[2].values()].sort((x, y) => y.releases.size - x.releases.size || x.name.localeCompare(y.name));
     const rows = S.lorePeopleAll || all.length <= 20 ? all : all.slice(0, 18);
-    $('#lorePeople').innerHTML = rows.length ? `<div class="lchips">${rows.map((e, i) => `<button type="button" class="lchip" data-lperson="${i}" aria-expanded="false">${esc(e.name)}${e.releases.size > 1 ? `<i>${e.releases.size}</i>` : ''}</button>`).join('')}</div><div class="lpdetail" id="lpDetail" hidden></div>${all.length > rows.length ? `<button type="button" class="pill soft" data-lpall>Show all ${all.length}</button>` : ''}` : `<p class="cs">No ${esc(c[3])} in the credits yet.</p>`;
+    $('#lorePeople').innerHTML = rows.length ? `<div class="lchips">${rows.map((e, i) => `<div class="lcw"><button type="button" class="lchip" data-lperson="${i}" aria-expanded="false">${esc(e.name)}${e.releases.size > 1 ? `<i>${e.releases.size}</i>` : ''}</button><div class="lpdetail" hidden></div></div>`).join('')}</div>${all.length > rows.length ? `<button type="button" class="pill soft" data-lpall>Show all ${all.length}</button>` : ''}` : `<p class="cs">No ${esc(c[3])} in the credits yet.</p>`;
     const lpAll = $('[data-lpall]'); if (lpAll) lpAll.addEventListener('click', () => { S.lorePeopleAll = true; drawPeople(); });
     $$('#lorePeople [data-lperson]').forEach(b => b.addEventListener('click', () => {
-      const e = rows[+b.dataset.lperson], d = $('#lpDetail'), open = b.getAttribute('aria-expanded') === 'true';
-      $$('#lorePeople [data-lperson]').forEach(x => x.setAttribute('aria-expanded', 'false'));
-      if (open) { d.hidden = true; return; }
-      b.setAttribute('aria-expanded', 'true'); d.hidden = false;
-      d.innerHTML = `<b>${linkName(e.name)}</b><div class="lprel">${[...e.releases].map(tt => { const er = L.eras.find(x => x.r.title === tt); return er ? `<button type="button" class="linkish" data-rel="${esc(er.r.release_id)}">${esc(tt)}</button>` : `<span>${esc(tt)}</span>`; }).join('')}</div>`;
-      d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      // The tapped name opens its releases inside its own bubble (it grows to a full row); tap again to close.
+      const e = rows[+b.dataset.lperson], wrap = b.parentNode, d = wrap.querySelector('.lpdetail'), open = b.getAttribute('aria-expanded') === 'true';
+      $$('#lorePeople .lcw').forEach(x => { x.classList.remove('open'); x.querySelector('.lchip').setAttribute('aria-expanded', 'false'); x.querySelector('.lpdetail').hidden = true; });
+      if (open) return;
+      b.setAttribute('aria-expanded', 'true'); wrap.classList.add('open'); d.hidden = false;
+      d.innerHTML = `<div class="lprel">${[...e.releases].map(tt => { const er = L.eras.find(x => x.r.title === tt); return er ? `<button type="button" class="linkish" data-rel="${esc(er.r.release_id)}">${esc(tt)}</button>` : `<span>${esc(tt)}</span>`; }).join('')}</div>`;
+      wrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }));
   };
   const catSel = $('[data-lcatsel]'); if (catSel) catSel.addEventListener('change', () => { cat = catSel.value; S.loreCat = cat; S.lorePeopleAll = false; drawPeople(); });
