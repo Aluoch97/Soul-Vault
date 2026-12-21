@@ -148,3 +148,5 @@ body.mini-off .mini { display: none !important; }
 .bookerr { margin: 0; color: #ff8a8a; font-weight: 600; font-size: 14px; }
 .bookbtns { display: flex; gap: 10px; } .bookbtns .pill { flex: 1; justify-content: center; min-height: 48px; }
 .bookthanks { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 8px 0; }
+/* Videos | Photos tabs stay on the left on every Media page (Dec 21, 2026, Nick) */
+.mediasw.mediasw { justify-content: flex-start; }
