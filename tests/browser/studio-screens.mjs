@@ -1950,6 +1950,18 @@ await step('Home: New music shows the full release date (MM/DD/YYYY) under each 
   assert.equal(await page.evaluate(() => document.querySelector('[data-yt-date]').textContent), '03/07/2026', 'a Watch video shows its upload date');
   await page.evaluate(() => { S.lib.releases.forEach((r) => { if (window.__setDates.includes(r.release_id)) r.release_date = ''; }); S.videoLists = null; });
 });
+await step('Music tab shelf: the flip button turns a cover over to year, songs, features, videos, photos and reviews, and turns it back', async () => {
+  await page.evaluate(() => { try { audio.pause(); hideNpFully(); } catch (e) {} S.libView = 'scroll'; S.libAll = false; renderLibrary(); }); await page.waitForSelector('#ctrack .slide .slideflip', { state: 'attached' });
+  const rid = await page.evaluate(() => document.querySelector('#ctrack .slide .slideflip').dataset.flip);
+  await page.evaluate((id) => document.querySelector('#ctrack .slideflip[data-flip="' + id + '"]').scrollIntoView({ inline: 'center', block: 'center' }), rid);
+  const hit = await page.evaluate((id) => { const b = document.querySelector('#ctrack .slideflip[data-flip="' + id + '"]'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { r: [r.left, r.top, r.width, r.height].map(Math.round), top: e && (e.className && e.className.baseVal === undefined ? e.className : e.tagName), vw: innerWidth }; }, rid);
+  await page.click('#ctrack .slideflip[data-flip="' + rid + '"]', { timeout: 6000 }).catch((e) => { throw new Error('first click blocked: ' + JSON.stringify(hit)); }); await page.waitForSelector('#ctrack .slide.flipped .slideback', { timeout: 3000 });
+  const back = await page.evaluate((id) => { const sl = document.querySelector('#ctrack .slideflip[data-flip="' + id + '"]').closest('.slide'), r = rel(id); const rows = Object.fromEntries([...sl.querySelectorAll('.sbfacts div')].map((d) => [d.querySelector('dt').textContent, d.querySelector('dd').textContent])); return { rows, labels: Object.keys(rows), songs: tracksOf(id, OWNER).length, year: String(r.year), pressed: sl.querySelector('.slideflip').getAttribute('aria-pressed'), opens: !!sl.querySelector('.sbopen[data-rel]') }; }, rid);
+  assert.deepEqual(back.labels, ['Year', 'Songs', 'Features', 'Videos', 'Photos', 'Reviews'], 'the six facts: ' + JSON.stringify(back));
+  assert.equal(back.rows.Year, back.year); assert.equal(back.rows.Songs, String(back.songs)); assert.equal(back.pressed, 'true'); assert.ok(back.opens, 'the back has an Open button');
+  await page.click('#ctrack .slide.flipped .slideflip', { timeout: 6000 }).catch(async () => { throw new Error('second click blocked: ' + JSON.stringify(await page.evaluate(() => { const b = document.querySelector('#ctrack .slide.flipped .slideflip'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [r.left, r.top, e && e.className]; }))); }); await page.waitForFunction(() => !document.querySelector('#ctrack .slide.flipped'), null, { timeout: 3000 });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#ctrack .slideback').length), 0, 'turned back: the back is gone'); await noSideways('shelf flip');
+});
 await step('Story pictures: a song (Now Playing > More) and a project (release Share) make a 1080x1920 picture and hand it to the share sheet as a file; nothing for unreleased music', async () => {
   await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; S.now = null; play('ver_sg'); });
   await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
