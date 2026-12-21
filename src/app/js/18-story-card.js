@@ -29,37 +29,74 @@ function scQrLib() {
 async function scQrMatrix(url) {
   try { const lib = await scQrLib(); if (!lib) return null; const q = lib(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); return { n, dark: (r, c) => q.isDark(r, c) }; } catch (e) { return null; }
 }
-async function scDraw(canvas, r, t, url) {
+let scFontP = null;
+function scFont() {
+  if (!scFontP) scFontP = Promise.race([
+    new FontFace('Anton', 'url(/fonts/anton-latin-400-normal.ttf)').load().then(f => { document.fonts.add(f); return true; }),
+    new Promise(res => setTimeout(() => res(false), 2500))]).catch(() => false);
+  return scFontP;
+}
+/* three looks (Nick picks one in the sheet): Poster (paper), Kenya (the flag's colours), Vinyl (sunset); every look shows the cover as a record label */
+const SC_STYLES = [['poster', 'Poster'], ['kenya', 'Kenya'], ['vinyl', 'Vinyl']];
+function scStyle() { let v = ''; try { v = localStorage.getItem('sv_story_style') || ''; } catch (e) {} return SC_STYLES.some(x => x[0] === v) ? v : 'poster'; }
+async function scDraw(canvas, r, t, url, style) {
+  style = style || scStyle();
   const W = 1080, H = 1920, ctx = canvas.getContext('2d'); canvas.width = W; canvas.height = H;
+  const hasAnton = await scFont(), HEAD = hasAnton ? 'Anton, Impact, sans-serif' : 'Impact, "Arial Narrow Bold", sans-serif';
   const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1a3d'); g.addColorStop(1, '#0b0810'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const img = await scCover(r);
-  if (img) { const s = Math.max(W / img.width, H / img.height); ctx.save(); ctx.filter = 'blur(70px) saturate(1.3)'; ctx.globalAlpha = .9; ctx.drawImage(img, (W - img.width * s) / 2 - 60, (H - img.height * s) / 2 - 60, img.width * s + 120, img.height * s + 120); ctx.restore(); }
-  ctx.fillStyle = 'rgba(8,5,14,.38)'; ctx.fillRect(0, 0, W, H);
-  // the card (kept clear of the top and bottom bands the Story apps cover with their own buttons)
-  const cw = 840, cx = (W - cw) / 2, cy = 250, pad = 60, cover = cw - pad * 2, ch = 1040;
-  ctx.save(); ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 44); ctx.fillStyle = 'rgba(10,7,14,.55)'; ctx.fill(); ctx.restore();
-  const x = cx + pad, y = cy + pad;
-  if (img) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, cover, cover, 24); ctx.clip(); const s = Math.max(cover / img.width, cover / img.height); ctx.drawImage(img, x + (cover - img.width * s) / 2, y + (cover - img.height * s) / 2, img.width * s, img.height * s); ctx.restore(); }
-  else { ctx.fillStyle = '#3a2a4f'; ctx.beginPath(); ctx.roundRect(x, y, cover, cover, 24); ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
-  const title = t ? t.title : r.title; ctx.font = font(800, 62);
-  const tl = scWrap(ctx, title, cover, 2); let ty = y + cover + 96; tl.forEach(l => { ctx.fillText(l, x, ty); ty += 72; });
-  ctx.font = font(500, 40); ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.fillText(String((t && t.artist) || relArtist(r)).slice(0, 44), x, ty + 6);
-  if (t) { ctx.font = font(500, 32); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(String(r.title).slice(0, 48), x, ty + 56); }
-  // under the card: a QR code of the link (a picture cannot be tapped, but it can be scanned) and the address in words
-  const qy = cy + ch + 56, box = 230, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
-  if (qr) {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(cx, qy, box, box, 22); ctx.fill();
-    const m = 14, cell = (box - m * 2) / qr.n; ctx.fillStyle = '#0b0810';
-    for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(cx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
+  const INK = '#15110D', PAPER = '#EFE4CF', RED = '#C8102E', GOLD = '#D9A441';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const K = { black: '#0A0A0A', red: '#BB0000', green: '#006600', white: '#FFFFFF' };
+  // theme: text colour, small-line colour, accent bar, strip colours
+  const th = style === 'kenya' ? { txt: '#fff', sub: 'rgba(255,255,255,.85)', bar: '#fff', strip: '#0A0A0A', stripTxt: '#fff', stripSub: 'rgba(255,255,255,.75)', edge: '#fff', qrBg: '#fff', qrInk: '#0A0A0A' }
+    : style === 'vinyl' ? { txt: '#fff', sub: 'rgba(255,255,255,.85)', bar: GOLD, strip: GOLD, stripTxt: INK, stripSub: 'rgba(21,17,13,.75)', edge: '#fff3', qrBg: INK, qrInk: GOLD }
+    : { txt: INK, sub: 'rgba(21,17,13,.6)', bar: RED, strip: INK, stripTxt: PAPER, stripSub: GOLD, edge: GOLD, qrBg: PAPER, qrInk: INK };
+  if (style === 'kenya') {
+    ctx.fillStyle = K.black; ctx.fillRect(0, 0, W, 620); ctx.fillStyle = K.white; ctx.fillRect(0, 620, W, 22);
+    ctx.fillStyle = K.red; ctx.fillRect(0, 642, W, 810); ctx.fillStyle = K.white; ctx.fillRect(0, 1452, W, 22);
+    ctx.fillStyle = K.green; ctx.fillRect(0, 1474, W, H - 1474);
+  } else if (style === 'vinyl') {
+    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a0f3d'); g.addColorStop(.55, '#6b1d4f'); g.addColorStop(1, '#e8743b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    const pg = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1250); pg.addColorStop(0, 'rgba(255,250,235,0)'); pg.addColorStop(1, 'rgba(120,85,40,.28)'); ctx.fillStyle = pg; ctx.fillRect(0, 0, W, H);
   }
-  const tx = qr ? cx + box + 36 : cx, tw = cw - (qr ? box + 36 : 0);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, 40); ctx.fillText('NICÓLAS SOUL', tx, qy + 70);
-  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = font(500, 32); ctx.fillText(qr ? 'Scan to listen' : 'Listen at', tx, qy + 120);
-  ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = font(500, 28);
+  if (style !== 'vinyl') for (let i = 0; i < 2600; i++) { ctx.fillStyle = style === 'poster' ? `rgba(60,40,20,${(rnd() * .09).toFixed(3)})` : `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
+  const img = await scCover(r);
+  const fw = 640, fx = (W - fw) / 2, fy = 255;
+  {
+    // a record (every style): grooves, the cover as its label, a gold rim
+    const cx = W / 2, cy = fy + fw / 2 + 10, R = 335;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; for (let rr = 228; rr < R - 6; rr += 11) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = style === 'kenya' ? '#fff' : GOLD; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, 7); ctx.stroke();
+    const L = 210; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, L, 0, 7); ctx.clip();
+    if (img) { const sc = Math.max(L * 2 / img.width, L * 2 / img.height); ctx.drawImage(img, cx - img.width * sc / 2, cy - img.height * sc / 2, img.width * sc, img.height * sc); } else { ctx.fillStyle = GOLD; ctx.fillRect(cx - L, cy - L, L * 2, L * 2); }
+    ctx.restore(); ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, 7); ctx.fill();
+  }
+  // title: big stencil letters
+  const title = String(t ? t.title : r.title).toUpperCase();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = th.txt; let fs = 118; ctx.font = `${fs}px ${HEAD}`;
+  let tl = scWrap(ctx, title, fw, 2); while (fs > 70 && tl.some(l => ctx.measureText(l).width > fw)) { fs -= 8; ctx.font = `${fs}px ${HEAD}`; tl = scWrap(ctx, title, fw, 2); }
+  let ty = fy + fw + 215; tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.1; });
+  const lb = ty - fs * 1.1; ctx.fillStyle = th.bar; ctx.fillRect(fx, lb + 44, 150, 10);
+  ctx.fillStyle = th.txt; ctx.font = font(800, 38); ctx.fillText(String((t && t.artist) || relArtist(r)).toUpperCase().slice(0, 40), fx, lb + 124);
+  if (t) { ctx.fillStyle = th.sub; ctx.font = font(600, 30); ctx.fillText(String(r.title).slice(0, 48), fx, lb + 176); }
+  // strip: QR (a picture cannot be tapped, but it can be scanned) and the address in words
+  const sy = 1500, sh = 210, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
+  ctx.fillStyle = th.strip; ctx.fillRect(0, sy, W, sh); ctx.fillStyle = th.edge; ctx.fillRect(0, sy - 8, W, 8);
+  let tx = fx;
+  if (qr) {
+    const box = 170, qx = fx, qy = sy + (sh - box) / 2; ctx.fillStyle = th.qrBg; ctx.fillRect(qx, qy, box, box);
+    const m = 12, cell = (box - m * 2) / qr.n; ctx.fillStyle = th.qrInk;
+    for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(qx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
+    tx = qx + box + 36;
+  }
+  const tw = fx + fw - tx;
+  ctx.fillStyle = th.stripTxt; ctx.font = `64px ${HEAD}`; ctx.fillText(qr ? 'SCAN TO LISTEN' : 'LISTEN AT', tx, sy + 98);
+  ctx.fillStyle = th.stripSub; ctx.font = font(500, 26);
   let u = shown; while (u.length > 8 && ctx.measureText(u).width > tw) u = u.slice(0, -2); if (u !== shown) u = u.replace(/[\/_-]*$/, '') + '…';
-  scWrap(ctx, u, tw, 2).forEach((l, i) => ctx.fillText(l, tx, qy + 168 + i * 36));
+  ctx.fillText(u, tx, sy + 152);
 }
 function openStoryCard(r, t) {
   if (!r) return;
@@ -67,15 +104,18 @@ function openStoryCard(r, t) {
   const m = $('#modal'), url = t ? smartUrl(r, t) : relShareUrl(r.release_id), name = (String(t ? t.title : r.title).replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'story') + '-story.png';
   m.className = 'modal'; m.innerHTML = `<div class="sheet scsheet" role="dialog" aria-modal="true" aria-label="Share to a Story"><h2>Share to a Story</h2>
     <p class="cs" style="margin:0 0 8px">${esc(t ? t.title : r.title)}</p>
+    <div class="scstyles" role="group" aria-label="Picture style">${SC_STYLES.map(x => `<button type="button" class="chip${x[0] === scStyle() ? ' on' : ''}" data-sc-style="${x[0]}" aria-pressed="${x[0] === scStyle()}">${x[1]}</button>`).join('')}</div>
     <canvas class="sccan" id="scCan" width="1080" height="1920" aria-label="Preview of the Story picture"></canvas>
     <div class="scbtns"><button class="pill main" data-sc-share>${I.share}Share to Stories</button><button class="pill soft" data-sc-save>Save picture</button><button class="pill soft" data-sc-copy>${I.link}Copy link</button></div>
     <p class="cs">On a phone, tap Share and pick Instagram, Facebook, Snapchat or TikTok. To add the link, use the app's link sticker and paste (the link is copied when you share). Unlike Spotify's own app, a website can't put a playable music sticker on it.</p>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
   m.hidden = false;
-  const can = m.querySelector('#scCan'), ready = scDraw(can, r, t, url);
+  const can = m.querySelector('#scCan'); let ready = scDraw(can, r, t, url);
   const pic = async () => { await ready; return new Promise(res => can.toBlob(b => res(b), 'image/png')); };
   const copy = async () => { try { await navigator.clipboard.writeText(url); return true; } catch (e) { return false; } };
   m.onclick = async e => {
+    const sb = e.target.closest && e.target.closest('[data-sc-style]');
+    if (sb) { try { localStorage.setItem('sv_story_style', sb.dataset.scStyle); } catch (er) {} m.querySelectorAll('[data-sc-style]').forEach(x => { const on = x === sb; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); ready = scDraw(can, r, t, url, sb.dataset.scStyle); return; }
     const share = e.target.closest && e.target.closest('[data-sc-share]'), save = e.target.closest && e.target.closest('[data-sc-save]'), cp = e.target.closest && e.target.closest('[data-sc-copy]');
         if (cp) { toast(await copy() ? 'Link copied' : url); return; }
     if (!share && !save) return;
