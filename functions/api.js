@@ -12,6 +12,7 @@ import * as CT from './_lib/catalog.js';
 import * as AC from './_lib/activity.js';
 import * as ST from './_lib/site.js';
 import * as FN from './_lib/fans.js';
+import * as BOOK from './_lib/booking.js';
 import { tribeEarly } from './_lib/early.js';
 import * as MS from './_lib/missing.js';
 import * as BK from './_lib/backup.js';
@@ -840,6 +841,9 @@ export async function onRequestPost(ctx) {
         const r = await FN.joinSubmit(env.DB, args[0], request.headers.get('cf-connecting-ip'));
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (env.DB && fn === 'bookingSubmit') {   // the "Book Nicólas Soul" form on Home: public, e-mailed to support@nrnszn.com
+      try { return json({ ok: true, result: await BOOK.bookingSubmit(env, env.DB, args[0], request.headers.get('cf-connecting-ip')) }); }
+      catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && fn === 'tribeEarly') {   // owner only: e-mail the Soul Tribe a private early-listen link to one release
       if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
       try {

@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.45 · Dec 21, 2026
+Book Nicólas Soul on Home now opens a small form: what they are booking you for (dropdown), the date, where, how much they are paying, other details, and their name, email and phone. It is e-mailed to support@nrnszn.com (replying answers them) and shows "Thank you for your submission!". A copy is also kept in the site's database, and the privacy page explains it.
+
 ## 5.44 · Dec 21, 2026
 Home: your winged shield logo now sits above your name. The Save changes bar in the release editor now fits its box. The Support and Book labels fit their buttons on one line. The mini player now shows only on the Music tab (and its release pages). Swipe it down to put it away; that also pauses the song, and it comes back when you start a song. If your iPhone is in Low Power Mode and a song can't start, the player now says so instead of skipping the song.
 

@@ -135,3 +135,16 @@ body.mini-off .mini { display: none !important; }
 .editbar.savebar .pill.lybtn { margin-right: 0; flex: 0 1 auto; }
 .editbar.savebar .pill.main { flex: 1.4 1 0; }
 .editbar.savebar .pill svg { width: 16px; height: 16px; flex: none; }
+/* Booking form on Home (Dec 21, 2026, Nick) */
+.herobtns #bookpanel { flex: 1 0 100%; box-sizing: border-box; text-align: left; margin-top: 4px; padding: 18px 16px; border-radius: 18px; background: rgba(14,12,12,.78); border: 1px solid var(--line, rgba(255,255,255,.2)); backdrop-filter: blur(10px); }
+.bookform { display: grid; gap: 12px; }
+.bookform label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted, #cfcfd6); min-width: 0; }
+.bookform .note { font-weight: 400; opacity: .8; }
+.bookform .field { font-size: 16px; font-weight: 500; color: var(--text, #fff); min-height: 46px; box-sizing: border-box; }
+.bookform select.field { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, #bbb 50%), linear-gradient(135deg, #bbb 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+.bookform textarea.field { min-height: 110px; resize: vertical; }
+.bookhp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.bookh { margin: 0; font: 800 20px/1.2 var(--sans, inherit); } .bookh b { color: var(--red-hi, #ff4d5e); }
+.bookerr { margin: 0; color: #ff8a8a; font-weight: 600; font-size: 14px; }
+.bookbtns { display: flex; gap: 10px; } .bookbtns .pill { flex: 1; justify-content: center; min-height: 48px; }
+.bookthanks { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 8px 0; }
