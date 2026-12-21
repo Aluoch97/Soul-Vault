@@ -286,8 +286,8 @@ function drawStudio() {
       </div></details>
       <div class="save stusticky"><button type="button" class="pill main" id="stuSaveInfo">Save release info</button><span class="st" id="stuInfoSt" role="status"></span></div>
     </section>
-    <section data-stupanel="songs" id="stuSongs">${tracks.length > 1 ? `<div class="stusel"><button type="button" class="pill soft" data-stu-selmode>Select songs</button><span class="cs">Tick several to remove them at once.</span></div>` : ''}${songs ? `<div class="stulist">${songs}</div>` : '<p class="cs">No songs on this release yet.</p>'}
-      <div class="save stusticky stuselbar" id="stuSelBar" hidden><span><b id="stuSelN">0</b> selected</span><button type="button" class="pill soft" data-stu-selall>Select all</button><button type="button" class="pill soft danger" data-stu-delsel disabled>${I.trash}Remove selected…</button><button type="button" class="pill soft" data-stu-seldone>Done</button><span class="st" id="stuSelSt" role="status"></span></div>
+    <section data-stupanel="songs" id="stuSongs">${tracks.length > 1 ? `<div class="stusel"><button type="button" class="pill soft" data-stu-selmode>Select songs</button><span class="cs">Tick several to edit or remove them at once.</span></div>` : ''}${songs ? `<div class="stulist">${songs}</div>` : '<p class="cs">No songs on this release yet.</p>'}
+      <div class="save stusticky stuselbar" id="stuSelBar" hidden><span><b id="stuSelN">0</b> selected</span><button type="button" class="pill soft" data-stu-selall>Select all</button><button type="button" class="pill soft" data-stu-editsel disabled>Edit selected…</button><button type="button" class="pill soft danger" data-stu-delsel disabled>${I.trash}Remove selected…</button><button type="button" class="pill soft" data-stu-seldone>Done</button><span class="st" id="stuSelSt" role="status"></span></div>
       <p class="cs">Lyrics, covers and audio files are still edited on the release page.</p></section>
     <section data-stupanel="links"><div class="stu stubox"><div class="stubody">
       <p class="cs" style="margin:0">Shown as “Listen on” buttons under the release name. Use the full link.</p>
@@ -427,8 +427,8 @@ function drawStudio() {
   const selBar = $('#stuSelBar'), songsPanel = $('#stuSongs');
   if (selBar && songsPanel && $('[data-stu-selmode]')) {   // (a release with one song or none has nothing to select)
     const picks = () => [...$$('[data-stu-pick]')], ticked = () => picks().filter(c => c.checked).map(c => c.dataset.stuPick);
-    const refresh = () => { const n = ticked().length; $('#stuSelN').textContent = n; $('[data-stu-delsel]').disabled = !n; $('[data-stu-selall]').textContent = n && n === picks().length ? 'Select none' : 'Select all'; };
-    const setMode = on => { songsPanel.classList.toggle('selmode', on); selBar.hidden = !on; $('[data-stu-selmode]').hidden = on; if (!on) picks().forEach(c => { c.checked = false; }); $('#stuSelSt').textContent = ''; refresh(); };
+    const refresh = () => { const n = ticked().length; $('#stuSelN').textContent = n; $('[data-stu-delsel]').disabled = !n; $('[data-stu-editsel]').disabled = !n; $('[data-stu-selall]').textContent = n && n === picks().length ? 'Select none' : 'Select all'; };
+    const setMode = on => { songsPanel.classList.toggle('selmode', on); selBar.hidden = !on; $('[data-stu-selmode]').hidden = on; if (!on) picks().forEach(c => { c.checked = false; }); $('#stuSelSt').textContent = ''; const bp = $('#stuBulkSong'); if (!on && bp) bp.remove(); refresh(); };
     $('[data-stu-selmode]').addEventListener('click', () => setMode(true));
     $('[data-stu-seldone]').addEventListener('click', () => setMode(false));
     $('[data-stu-selall]').addEventListener('click', () => { const all = ticked().length !== picks().length; picks().forEach(c => { c.checked = all; }); refresh(); });

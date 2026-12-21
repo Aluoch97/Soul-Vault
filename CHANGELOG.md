@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.47 · Dec 21, 2026
+Studio > Songs > Select songs now has **Edit selected…**. Tick several songs, tap it, tick the boxes you want to change (Artist, Features, Producer, Engineer, music video link, guest spot, Unreleased) and type the new value once. Apply saves it on every selected song. Boxes you don't tick are left alone.
+
 ## 5.46 · Dec 21, 2026
 The Videos and Photos tabs on the Media page now stay on the left on every Media page, the way they already did on Photos. Opening the booking form no longer pops the dropdown open by itself.
 
