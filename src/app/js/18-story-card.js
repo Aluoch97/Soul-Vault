@@ -36,7 +36,7 @@ function scFont() {
     new Promise(res => setTimeout(() => res(false), 2500))]).catch(() => false);
   return scFontP;
 }
-/* three looks (Nick picks one in the sheet): Poster (paper), Kenya (the flag's colours), Vinyl (a record) */
+/* three looks (Nick picks one in the sheet): Poster (paper), Kenya (the flag's colours), Vinyl (sunset); every look shows the cover as a record label */
 const SC_STYLES = [['poster', 'Poster'], ['kenya', 'Kenya'], ['vinyl', 'Vinyl']];
 function scStyle() { let v = ''; try { v = localStorage.getItem('sv_story_style') || ''; } catch (e) {} return SC_STYLES.some(x => x[0] === v) ? v : 'poster'; }
 async function scDraw(canvas, r, t, url, style) {
@@ -63,9 +63,9 @@ async function scDraw(canvas, r, t, url, style) {
   }
   if (style !== 'vinyl') for (let i = 0; i < 2600; i++) { ctx.fillStyle = style === 'poster' ? `rgba(60,40,20,${(rnd() * .09).toFixed(3)})` : `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
   const img = await scCover(r);
-  const fw = 640, fx = (W - fw) / 2, fy = 255, pad = 30, cover = fw - pad * 2;
-  if (style === 'vinyl' || style === 'kenya') {
-    // a record: grooves, the cover as its label, a gold rim
+  const fw = 640, fx = (W - fw) / 2, fy = 255;
+  {
+    // a record (every style): grooves, the cover as its label, a gold rim
     const cx = W / 2, cy = fy + fw / 2 + 10, R = 335;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.restore();
     ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; for (let rr = 228; rr < R - 6; rr += 11) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.stroke(); }
@@ -73,19 +73,12 @@ async function scDraw(canvas, r, t, url, style) {
     const L = 210; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, L, 0, 7); ctx.clip();
     if (img) { const sc = Math.max(L * 2 / img.width, L * 2 / img.height); ctx.drawImage(img, cx - img.width * sc / 2, cy - img.height * sc / 2, img.width * sc, img.height * sc); } else { ctx.fillStyle = GOLD; ctx.fillRect(cx - L, cy - L, L * 2, L * 2); }
     ctx.restore(); ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, 7); ctx.fill();
-  } else {
-    ctx.save(); ctx.translate(W / 2, fy + fw / 2); ctx.rotate(style === 'kenya' ? 0.03 : -0.035); ctx.translate(-W / 2, -(fy + fw / 2));
-    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FBF7EC'; ctx.fillRect(fx, fy, fw, fw); ctx.shadowColor = 'transparent';
-    if (img) { ctx.save(); ctx.beginPath(); ctx.rect(fx + pad, fy + pad, cover, cover); ctx.clip(); const sc = Math.max(cover / img.width, cover / img.height); ctx.drawImage(img, fx + pad + (cover - img.width * sc) / 2, fy + pad + (cover - img.height * sc) / 2, img.width * sc, img.height * sc); ctx.restore(); }
-    else { ctx.fillStyle = INK; ctx.fillRect(fx + pad, fy + pad, cover, cover); }
-    [[fx + 40, fy - 6, -0.5], [fx + fw - 40, fy - 6, 0.5]].forEach(([tx0, ty0, a]) => { ctx.save(); ctx.translate(tx0, ty0); ctx.rotate(a); ctx.fillStyle = style === 'kenya' ? 'rgba(255,255,255,.8)' : 'rgba(217,164,65,.82)'; ctx.fillRect(-80, -24, 160, 48); ctx.restore(); });
-    ctx.restore();
   }
   // title: big stencil letters
   const title = String(t ? t.title : r.title).toUpperCase();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = th.txt; let fs = 118; ctx.font = `${fs}px ${HEAD}`;
   let tl = scWrap(ctx, title, fw, 2); while (fs > 70 && tl.some(l => ctx.measureText(l).width > fw)) { fs -= 8; ctx.font = `${fs}px ${HEAD}`; tl = scWrap(ctx, title, fw, 2); }
-  let ty = fy + fw + (style === 'poster' ? 180 : 215); tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.1; });
+  let ty = fy + fw + 215; tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.1; });
   const lb = ty - fs * 1.1; ctx.fillStyle = th.bar; ctx.fillRect(fx, lb + 44, 150, 10);
   ctx.fillStyle = th.txt; ctx.font = font(800, 38); ctx.fillText(String((t && t.artist) || relArtist(r)).toUpperCase().slice(0, 40), fx, lb + 124);
   if (t) { ctx.fillStyle = th.sub; ctx.font = font(600, 30); ctx.fillText(String(r.title).slice(0, 48), fx, lb + 176); }
