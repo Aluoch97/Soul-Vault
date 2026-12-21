@@ -11,6 +11,6 @@ test('privacy page: third parties that see a visit (YouTube, SoundCloud, Bandsin
 });
 
 test('privacy page: the booking form is explained', () => {
-  for (const must of ['booking request', 'support@nrnszn.com'])
+  for (const must of ['booking request', 'booking@soulnicolas.com'])
     assert.ok(page.includes(must), 'the privacy page should mention: ' + must);
 });

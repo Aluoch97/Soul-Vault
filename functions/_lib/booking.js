@@ -1,6 +1,7 @@
 // Booking requests (Dec 21, 2026, Nick): the form behind "Book Nicólas Soul" on Home. Anyone can send one; it is e-mailed to support@nrnszn.com
 // (reply goes to the person who filled it in) and a copy is kept in D1 (`kv` key `booking:<time>-<random>`) so a request is never lost if mail is down.
-import { sendMail, NOTIFY_EMAIL } from './newsletter.js';
+import { sendMail } from './newsletter.js';
+export const BOOKING_EMAIL = 'booking@soulnicolas.com';   // Cloudflare Email Routing forwards it to Nick's inbox (BOOKING_TO can override it)
 export const BOOKING_FNS = ['bookingSubmit'];
 export const BOOKING_TYPES = ['Live show', 'Festival', 'Private event', 'Corporate event', 'Feature or collaboration', 'Interview or press', 'Other'];
 const cut = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
@@ -30,12 +31,12 @@ export async function bookingSubmit(env, db, payload, ip) {
   const hour = Math.floor(Date.now() / 3600e3), key = 'bklim:' + hour + ':' + await sha(String(ip || 'unknown'));
   await db.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
   const row = await db.prepare('SELECT v FROM kv WHERE k = ?').bind(key).first(), n = row ? Number(row.v) || 0 : 0;
-  if (n >= PER_HOUR) throw new Error('That is a lot of requests from one place. Please try again in an hour, or e-mail ' + NOTIFY_EMAIL + '.');
+  if (n >= PER_HOUR) throw new Error('That is a lot of requests from one place. Please try again in an hour, or e-mail ' + BOOKING_EMAIL + '.');
   await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(key, String(n + 1)).run();
   await db.prepare('DELETE FROM kv WHERE k LIKE ? AND k < ?').bind('bklim:%', 'bklim:' + (hour - 3)).run().catch(() => {});
   const id = 'booking:' + new Date().toISOString() + '-' + Math.random().toString(36).slice(2, 7);
   await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(id, JSON.stringify({ ...b, at: Date.now() })).run();
-  try { await sendMail(env, { to: env.BOOKING_TO || NOTIFY_EMAIL, subject: 'Booking request: ' + b.type + ' (' + b.name + ')', text: bookingText(b), direct: true, reply_to: b.email }); }
-  catch (e) { console.log('Soul Vault booking mail failed: ' + (e && e.message)); throw new Error('Your request was saved, but the e-mail to me did not go through. Please also e-mail ' + NOTIFY_EMAIL + '.'); }
+  try { await sendMail(env, { to: env.BOOKING_TO || BOOKING_EMAIL, subject: 'Booking request: ' + b.type + ' (' + b.name + ')', text: bookingText(b), direct: true, reply_to: b.email }); }
+  catch (e) { console.log('Soul Vault booking mail failed: ' + (e && e.message)); throw new Error('Your request was saved, but the e-mail to me did not go through. Please also e-mail ' + BOOKING_EMAIL + '.'); }
   return { ok: true };
 }
