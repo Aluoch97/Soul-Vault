@@ -576,6 +576,13 @@ await step('Start from a SoundCloud link in the New release form; Songs on links
   assert.deepEqual(await page.evaluate((id) => S.lib.versions.filter((v) => v.track_id === id).map((v) => [v.format === 'SOUNDCLOUD', !!v.is_primary]).sort(), trk.track_id), [[false, true], [true, false]], 'in the open app too, the file plays first');
   await page.evaluate(() => closeModal());
 });
+await step('Release editor: the date and month boxes stay inside their card on a phone, Made from and Made until side by side', async () => {
+  await page.evaluate(() => { S.releaseId = 'rel_pub'; S.editing = true; renderRelease('rel_pub'); }); await page.waitForSelector('#wDate', { state: 'attached' });
+  await page.evaluate(() => { document.querySelectorAll('#relDetails details').forEach((d) => { d.open = true; }); });
+  const r = await page.evaluate(() => { const card = document.querySelector('#wDate').closest('details, section, .epanel'), cr = card.getBoundingClientRect(); const out = ['wDate', 'wFrom', 'wTo', 'wBirth'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return { id, inside: b.right <= cr.right + 0.5 && b.left >= cr.left - 0.5, top: Math.round(b.top) }; }); return { out, same: Math.abs(out[1].top - out[2].top) < 4 }; });
+  assert.ok(r.out.every((x) => x.inside) && r.same, 'date boxes fit: ' + JSON.stringify(r));
+  await noSideways('release editor dates'); await page.evaluate(() => { S.editing = false; });
+});
 await step('a song\'s Options (release page > Edit) has a guest-spot checkbox: it needs the main artist and the song then shows under Features > Guest spots', async () => {
   const rid = 'rel_pub', tid = 'trk_a1';
   await page.evaluate((id) => { S.releaseId = id; S.editing = true; renderRelease(id); }, rid); await page.waitForSelector('#editList [data-guest-track]', { state: 'attached' });
@@ -1301,6 +1308,14 @@ await step('Video tab: search, Up next, Play the song for a video that is a song
   await page.uncheck('#vbAuto'); assert.equal(await page.evaluate(() => S.videoNext), null, 'switched off: nothing plays next');
   await page.check('#vbAuto'); assert.equal(await page.evaluate(() => typeof S.videoNext), 'function', 'switched on again');
   await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
+  // Shorts loop and never say "ended": the clock decides (near the end, or time jumping back to the start)
+  const clk = (info) => page.evaluate((i) => { const fr = document.querySelector('.vblb iframe'); window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source: fr.contentWindow, data: JSON.stringify({ event: 'infoDelivery', info: i }) })); return document.querySelector('#vbTitle').textContent; }, info);
+  assert.equal(await clk({ duration: 20, currentTime: 5 }), 'Alpha one', 'mid-clip does not skip');
+  assert.equal(await clk({ currentTime: 19.8 }), 'Bravo <b>two</b>', 'reaching the end of the clip plays the next one');
+  await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
+  await clk({ duration: 20, currentTime: 18.5 });
+  assert.equal(await clk({ currentTime: 0.3 }), 'Bravo <b>two</b>', 'a looping clip jumping back to the start counts as finished');
+  await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
   await page.click('[data-vb-song]'); await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_a1' && !document.querySelector('.vblb'), null, { timeout: 6000 });   // the pop-up closes and the song plays
   await noSideways('video tab'); await page.evaluate(() => { audio.pause(); trk('trk_a1').video_url = ''; S.videoLists = null; });
 });
@@ -1601,6 +1616,9 @@ await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer
   await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('a.bookbtn');
   const b = await page.evaluate(() => [...document.querySelectorAll('a.bookbtn')].map((a) => a.getAttribute('href').startsWith('mailto:' + SITE.booking)));
   assert.deepEqual(b, [true], 'one booking button on Home');
+  const row = await page.evaluate(() => { const s = document.querySelector('.homepg .support'), k = document.querySelector('.homepg .bookbtn'), rs = s.getBoundingClientRect(), rk = k.getBoundingClientRect(); const cs = getComputedStyle(s), ck = getComputedStyle(k); return { sameRow: Math.abs(rs.top - rk.top) < 4, apart: rk.left >= rs.right - 1, font: cs.fontFamily === ck.fontFamily && cs.fontSize === ck.fontSize && cs.fontWeight === ck.fontWeight && cs.letterSpacing === ck.letterSpacing && cs.textTransform === ck.textTransform }; });
+  assert.ok(row.sameRow && row.apart && row.font, 'Support and Book are on one row in the same type: ' + JSON.stringify(row));
+  await noSideways('home buttons');
   await page.evaluate(() => { S.pressTab = 'kit'; renderPress(); }); await page.waitForSelector('#pressKit .pksec', { state: 'attached' });
   assert.ok(!(await page.evaluate(() => /booking|Email booking/i.test(document.querySelector('.presspg').innerText))), 'no booking info on Press');
   await page.evaluate(() => { S.tourTab = 'overview'; renderTour(); }); await page.waitForSelector('.tourpg .pghead .tourseg button');

@@ -136,8 +136,10 @@ function renderHome() {
       <h1 class="herot">Nicólas <span>Soul</span></h1>
       <p class="herop">${esc(SITE.tagline)}</p>
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
-      <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
-      <a class="bookbtn" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Booking Nicólas Soul')}">${I.mail}Book Nicólas Soul</a>
+      <div class="herobtns">
+        <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
+        <a class="bookbtn" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Booking Nicólas Soul')}"><span>Book Nicólas Soul</span>${I.mail}</a>
+      </div>
     </section>
     <section class="hsec" aria-label="New music">
       <h2 class="sh"><span><b>New</b> music</span></h2>
@@ -242,7 +244,7 @@ function sortVids(vs, how) {
   return out.sort((a, b) => n(b) - n(a));
 }
 const vidCount = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n);
-const vidMeta = v => [v.views != null ? vidCount(v.views) + ' views' : '', v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''].filter(Boolean).join(' · ');
+const vidMeta = v => [v.views != null ? vidCount(v.views) + ' views' : '', v.likes != null ? vidCount(v.likes) + (v.likes === 1 ? ' like' : ' likes') : '', v.comments != null ? vidCount(v.comments) + (v.comments === 1 ? ' comment' : ' comments') : '', v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''].filter(Boolean).join(' · ');
 // The videos of one section, each with its tag; the same video in two playlists shows once.
 function videosOf(k, sub) {
   if (k === 'press') return SITE.videos.map(v => ({ id: v[1], title: v[0], tag: VIDEO_TAG.press }));

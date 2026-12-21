@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.43 · Dec 21, 2026
+Release editor on a phone: the date boxes (release date, made from and until, birthday) now fit inside their card instead of sticking out on the right, with Made from and Made until side by side. Videos: Autoplay next now also works for YouTube Shorts, which loop and never said they had finished (the app now watches the clip's time). Each video now shows its likes and comments next to the views. Support Nicólas Soul and Book Nicólas Soul now sit side by side on Home, in the same type. When a song can't be played, the Problems reported log now also records the player's state, to help find why some songs fail on one phone.
+
 ## 5.42 · Dec 21, 2026
 On Media > Photos the View button now sits on the same row as Videos and Photos. In a video section, Back and the Sort menu share one centred row above the title and search. The × on the video pop-up is centred in its circle.
 

@@ -111,7 +111,7 @@ async function videoLists(ctx) {
         for (let i = 0; i < videos.length; i += 50) {
           const d = await YT.api(env, 'videos', { part: 'snippet,statistics', id: videos.slice(i, i + 50).map(v => v.id).join(',') }), by = {};
           (d.items || []).forEach(it => { by[it.id] = it; });
-          videos.slice(i, i + 50).forEach(v => { const it = by[v.id]; if (!it) return; v.at = String((it.snippet && it.snippet.publishedAt) || ''); const st = it.statistics || {}; v.views = st.viewCount != null ? Number(st.viewCount) : null; v.likes = st.likeCount != null ? Number(st.likeCount) : null; });
+          videos.slice(i, i + 50).forEach(v => { const it = by[v.id]; if (!it) return; v.at = String((it.snippet && it.snippet.publishedAt) || ''); const st = it.statistics || {}; v.views = st.viewCount != null ? Number(st.viewCount) : null; v.likes = st.likeCount != null ? Number(st.likeCount) : null; v.comments = st.commentCount != null ? Number(st.commentCount) : null; });
         }
       } catch (e) { /* no stats */ }
       return { key, name, id, videos };
