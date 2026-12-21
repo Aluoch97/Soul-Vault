@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.58 · Dec 21, 2026
+The privacy page now says that Story pictures are drawn on your phone and nothing is uploaded (same as lyric cards), and its date is updated.
+
 ## 5.57 · Dec 21, 2026
 "Save picture" on a phone now opens the share sheet with the picture, where an iPhone offers Save Image (this puts it in the Photos app). A website cannot write to Photos by itself; before this, the picture only went to the Files app. On a computer it still downloads the file.
 
