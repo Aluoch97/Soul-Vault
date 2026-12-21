@@ -13,7 +13,7 @@ function renderVideo() {
   S.videoHome = !inSection;
   const sec = VIDEO_SECTIONS.find(x => x[0] === S.videoTab);
   $('#main').innerHTML = `<div class="wrap sitepg presspg videopg ${inSection ? 'vidsection' : 'vidhome'}">
-    ${pageHead('Videos and photos', 'Media')}<div class="cbulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
+    ${pageHead('Videos and photos', 'Media')}
     ${mediaSwitch()}
     ${inSection ? `<div class="vhview"><button type="button" class="vidback" data-vidback>&larr; Back</button><h2 tabindex="-1">${esc(sec[1])}</h2></div>
       <div class="vidfind"><label class="vidsearch">${I.search}<input id="vq" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off" value="${esc(S.videoQ || '')}"></label><div id="videoSort"></div></div>` : ''}
@@ -71,7 +71,7 @@ function openVideoBox(list, i, secLabel) {
   S.videoAuto = ls.get('sv_vidauto', true);
   const opener = document.activeElement;
   const box = document.createElement('div'); box.className = 'vblb-scrim'; box.id = 'vbScrim';
-  box.innerHTML = `<div class="vblb" role="dialog" aria-modal="true" aria-labelledby="vbTitle"><div class="vblb-wrap"><button type="button" class="vblb-x" id="vbX" aria-label="Close">&times;</button><div class="vblb-player" id="vbPlayer"></div></div>
+  box.innerHTML = `<div class="vblb" role="dialog" aria-modal="true" aria-labelledby="vbTitle"><div class="vblb-bar"><span class="vblb-now">Now playing</span><button type="button" class="vblb-x" id="vbX" aria-label="Close">&times;</button></div><div class="vblb-wrap"><div class="vblb-player" id="vbPlayer"></div></div>
     <div class="vblb-body"><span class="vblb-badge" id="vbBadge"></span><h3 class="vblb-title" id="vbTitle" tabindex="-1"></h3><p class="vblb-meta" id="vbMeta"></p><div class="vblb-links" id="vbLinks"></div>
       <label class="vidauto vblb-auto"><input type="checkbox" id="vbAuto"${S.videoAuto === false ? '' : ' checked'}><span>Autoplay next</span></label>
       <div class="vblb-eps"><p class="vblb-eph">More ${esc(String(secLabel || 'videos').toLowerCase())}</p><div class="vblb-list" id="vbList"></div></div></div></div>`;

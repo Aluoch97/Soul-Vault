@@ -43,7 +43,9 @@ body.vb-open { overflow: hidden; }
 .vblb-scrim { --cgold: #e0b865; --cgold-d: #c99a44; position: fixed; inset: 0; z-index: 400; background: rgba(5,3,10,.88); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
 .vblb { width: 100%; max-width: 860px; margin: auto; background: #150c24; border: 1px solid rgba(201,154,68,.35); border-radius: 10px; overflow: hidden; color: #f1e9f7; box-shadow: 0 30px 80px -20px #000; }
 .vblb-wrap { position: relative; background: #000; }
-.vblb-x { position: absolute; top: 8px; right: 8px; z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,7,20,.8); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.vblb-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 18px; background: #0f0819; border-bottom: 1px solid rgba(201,154,68,.25); }
+.vblb-now { font-weight: 800; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cgold); }
+.vblb-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,7,20,.8); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
 .vblb-player { aspect-ratio: 16/9; background: #000; }
 .vblb-player iframe { display: block; width: 100%; height: 100%; border: 0; }
 .vblb-body { padding: 16px 18px 20px; }

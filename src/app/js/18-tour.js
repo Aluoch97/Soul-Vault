@@ -26,15 +26,11 @@ function tourRoadCard(t) {
     <span class="tpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(String(t.goal))}" aria-valuenow="${esc(String(t.completed))}" aria-label="Shows played"><i style="width:${pct}%"></i></span>
     <span class="tfoot"><span class="cs">${bits.join(' · ')}</span><span class="tmore">Open the tracker ${I.chev}</span></span></button>`;
 }
-function tourBook() {
-  const mail = 'mailto:' + SITE.booking + '?subject=' + encodeURIComponent('Booking Nicólas Soul');
-  return `<section class="tbook" aria-label="Book Soul"><div><div class="tlabel">Book Soul</div><p class="cs">Shows, festivals, features and private events.</p></div><a class="pill soft" href="${esc(mail)}">${I.mail}Email booking</a></section>`;
-}
 async function drawTourOverview(box) {
   box.innerHTML = '<p class="status" style="padding:16px">Loading the tour…</p>';
   const t = await loadTour(); if (!box.isConnected) return;
-  if (!t) { box.innerHTML = `<div class="tourwrap"><p class="cs" style="padding:8px 0">The tour numbers can't load right now. The shows are below, and Road to 100 is above.</p>${tourBook()}</div>${tourShowsFrame()}`; wireTourShows(box); return; }
-  box.innerHTML = `<div class="tourwrap">${tourNextHero(t)}${tourRoadCard(t)}${tourBook()}</div>${tourShowsFrame()}`;
+  if (!t) { box.innerHTML = `<div class="tourwrap"><p class="cs" style="padding:8px 0">The tour numbers can't load right now. The shows are below, and Road to 100 is above.</p></div>${tourShowsFrame()}`; wireTourShows(box); return; }
+  box.innerHTML = `<div class="tourwrap">${tourNextHero(t)}${tourRoadCard(t)}</div>${tourShowsFrame()}`;
   wireTourShows(box);
   const go = box.querySelector('[data-tour-go]'); if (go) go.addEventListener('click', () => { const tab = document.querySelector('[data-tourtab="' + go.dataset.tourGo + '"]'); if (tab) tab.click(); });
 }

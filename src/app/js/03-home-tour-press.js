@@ -137,6 +137,7 @@ function renderHome() {
       <p class="herop">${esc(SITE.tagline)}</p>
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
       <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
+      <a class="bookbtn" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Booking Nicólas Soul')}">${I.mail}Book Nicólas Soul</a>
     </section>
     <section class="hsec" aria-label="New music">
       <h2 class="sh"><span><b>New</b> music</span></h2>
@@ -194,9 +195,7 @@ function renderTour() {
   const pages = { overview: '', road: '/roadto100shows.html' };
   if (!(S.tourTab in pages)) S.tourTab = 'overview';   // /tour/shows is the same page now: the shows sit under the overview
   $('#main').innerHTML = `<div class="wrap tourpg">
-    ${pageHead('Shows and the Road to 100', 'Tour')}
-    <div class="tourseg" role="tablist" aria-label="Tour">
-      <button role="tab" data-tourtab="overview">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>
+    ${pageHead('Shows and the Road to 100', 'Tour', `<div class="tourseg" role="tablist" aria-label="Tour"><button role="tab" data-tourtab="overview">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>`)}
     <div class="tourover" id="tourOver" hidden></div>
     <iframe class="tourframe" title="Tour"></iframe></div>`;
   const frame = $('.tourframe'), over = $('#tourOver'), btns = [...$$('[data-tourtab]')];
@@ -219,7 +218,6 @@ function renderPress() {
     <div class="psseg" role="tablist" aria-label="Press"><button role="tab" data-pstab="coverage">Coverage</button><button role="tab" data-pstab="kit">Press kit</button></div>
     <div id="pressCoverage"><div id="pressFind"></div><div id="pressBody"></div></div>
     <div id="pressKit" hidden></div>
-    <p class="cs sitefoot">Press and booking: <a href="mailto:${esc(SITE.booking)}">${esc(SITE.booking)}</a></p>
   </div>`;
   fillPress();
   window.scrollTo(0, 0);
