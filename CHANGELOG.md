@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.40 · Dec 21, 2026
+The pencil on each song in Studio is gone, because it did the same job as the open arrow (opening a song shows its Title box). The release name and tagline are still typed over in place.
+
 ## 5.39 · Dec 21, 2026
 Studio now edits in place too. On a release's card you tap its name or tagline and type over it, and on the Songs tab each song has a pencil to rename it. It saves when you tap away or press Enter (Escape puts the old text back), and the boxes in the forms below follow.
 
