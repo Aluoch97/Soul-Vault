@@ -58,7 +58,8 @@ function openShareChoice() {
   const m = $('#modal'); m.className = 'modal';
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Share ${esc(r.title)}"><h2>Share</h2><p class="cs" style="margin:0 0 10px">${esc(r.title)}</p>
     <div class="sharechoice"><button type="button" class="pill main" data-smart-link="release">${I.link}Smart link</button><p class="cs">A short link where each fan picks Spotify, Apple Music or whatever they use.</p>
-      <button type="button" class="pill soft" data-share-page>${I.share}The release page</button><p class="cs">Opens the whole project here: every song, lyrics and photos.</p></div>
+      <button type="button" class="pill soft" data-share-page>${I.share}The release page</button><p class="cs">Opens the whole project here: every song, lyrics and photos.</p>
+      ${scAllowed(r) ? `<button type="button" class="pill soft" data-story-card="release">${I.share}Story picture</button><p class="cs">A picture for your Instagram, Facebook, Snapchat or TikTok Story.</p>` : ''}</div>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
   m.hidden = false;
 }

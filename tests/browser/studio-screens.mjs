@@ -1937,6 +1937,31 @@ await step('Lyric cards: "Share a line" appears in the lyrics view, up to four l
   assert.equal(await page.evaluate(() => document.querySelectorAll('#lyHead [data-lyric-card]').length), 0, 'unreleased: no button');
   await page.evaluate(() => { rel(S.now.t.release_id).unreleased = false; trk('trk_sg').lyrics = ''; audio.pause(); setLyrMode(false); S.now = null; });
 });
+await step('Home: New music shows the full release date (MM/DD/YYYY) under each cover, and Watch has a date line that fills from the video lists', async () => {
+  await page.evaluate(() => { window.__setDates = S.lib.releases.filter((r) => !r.release_date && r.year).map((r) => { r.release_date = r.year + '-06-15'; return r.release_id; }); S.view = 'home'; renderHome(); }); await page.waitForSelector('.homepg .lat .latsub');
+  const subs = await page.evaluate(() => [...document.querySelectorAll('.homepg [aria-label="New music"] .latsub')].map((e) => e.textContent));
+  assert.ok(subs.length && subs.every((x) => /^\d{2}\/\d{2}\/\d{4}$/.test(x) || /^\d{4}$/.test(x)), 'dates look like 12/21/2026 (or just the year when a release has no full date): ' + JSON.stringify(subs));
+  assert.ok(subs.some((x) => /^\d{2}\/\d{2}\/\d{4}$/.test(x)), 'at least one release shows a full date: ' + JSON.stringify(subs));
+  assert.ok(await page.evaluate(() => document.querySelectorAll('.homepg [data-yt-date]').length === 2), 'both Watch tiles have a date line');
+  await page.evaluate(() => { const f = document.querySelector('[data-yt-date]'); fillWatchDates.call(null); S.videoLists = [{ videos: [{ id: f.dataset.ytDate, at: '2026-03-07T15:00:00Z' }] }]; fillWatchDates(); });
+  assert.equal(await page.evaluate(() => document.querySelector('[data-yt-date]').textContent), '03/07/2026', 'a Watch video shows its upload date');
+  await page.evaluate(() => { S.lib.releases.forEach((r) => { if (window.__setDates.includes(r.release_id)) r.release_date = ''; }); S.videoLists = null; });
+});
+await step('Story pictures: a song (Now Playing > More) and a project (release Share) make a 1080x1920 picture and hand it to the share sheet as a file; nothing for unreleased music', async () => {
+  await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; S.now = null; play('ver_sg'); });
+  await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
+  await page.evaluate(() => { window.__shared = null; Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(navigator, 'share', { configurable: true, value: async (o) => { window.__shared = { files: (o.files || []).map((f) => [f.name, f.type, f.size]), url: o.url }; } }); openNpMore(); });
+  await page.waitForSelector('[data-story-card="song"]'); await page.click('[data-story-card="song"]'); await page.waitForSelector('.scsheet #scCan');
+  const dims = await page.evaluate(async () => { const c = document.querySelector('#scCan'); await new Promise((r) => setTimeout(r, 400)); const b = await new Promise((r) => c.toBlob(r, 'image/png')); return [c.width, c.height, b && b.size > 5000]; });
+  assert.deepEqual(dims, [1080, 1920, true], 'a Story-sized picture');
+  await page.click('[data-sc-share]'); await page.waitForFunction(() => window.__shared, null, { timeout: 12000 }).catch(async () => { throw new Error('share did not fire; toast: ' + (await page.evaluate(() => document.querySelector('#toast').textContent)) + ' / stage: ' + (await page.evaluate(() => window.__scStage)) + ' / scErr: ' + (await page.evaluate(() => window.__scErr)) + ' / modal: ' + (await page.evaluate(() => document.querySelector('#modal').className + ' hidden=' + document.querySelector('#modal').hidden))); });
+  const sh = await page.evaluate(() => window.__shared); assert.equal(sh.files.length, 1, 'the picture goes to the share sheet as a file'); assert.equal(sh.files[0][1], 'image/png');
+  await page.click('.scsheet [data-close]');
+  await page.evaluate(() => { const r = rel(S.now.t.release_id); S.releaseId = r.release_id; openShareChoice(); });
+  await page.waitForSelector('[data-story-card="release"]'); await page.click('[data-story-card="release"]'); await page.waitForSelector('.scsheet #scCan'); await page.click('.scsheet [data-close]');
+  await page.evaluate(() => { rel(S.now.t.release_id).unreleased = true; openShareChoice(); });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('[data-story-card]').length), 0, 'unreleased: no Story button'); await page.evaluate(() => { closeModal(); rel(S.now.t.release_id).unreleased = false; audio.pause(); S.now = null; });
+});
 await step('Playlist covers: upload, make one in the cover maker, remove; Soul\'s Picks show it; Start here: pick, order, note, shown first on the Music tab', async () => {
   const id = await page.evaluate(() => (S.lib.playlists.find((p) => p.title === 'Hardest verses') || {}).playlist_id); assert.ok(id);
   await page.evaluate((i) => { S.plEditing = true; S.pldraft = null; renderPlaylist(i); }, id); await page.waitForSelector('#plCoverBox');

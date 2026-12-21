@@ -75,16 +75,18 @@ function homePicks() {
   return { single: out.find(r => typeOf(r) === 'Single'), project: out.find(r => typeOf(r) !== 'Single') };
 }
 // Until the library arrives, the single and project show a grey placeholder; the rest of Home does not need the library.
+// 2026-12-21 -> 12/21/2026 (the Home page shows full release dates); anything that is not a full date gives ''.
+const usDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? `${m[2]}/${m[3]}/${m[1]}` : ''; };
 function homeCover(r, label, slot) {
-  const cap = (title, year) => `<figcaption><span class="latlabel">${label}</span><span class="lattitle2">${title ? esc(title) : '&nbsp;'}</span>${year ? `<span class="latsub">${esc(String(year))}</span>` : ''}</figcaption>`;
+  const cap = (title, year, date) => `<figcaption><span class="latlabel">${label}</span><span class="lattitle2">${title ? esc(title) : '&nbsp;'}</span>${year || date ? `<span class="latsub">${esc(usDate(date) || String(year))}</span>` : ''}</figcaption>`;
   if (!S.lib) {   // first visit: getHome may already have sent the two covers (small pictures); the library follows
     const l = S.homeLite && S.homeLite[slot];
     if (l && (l.src || l.img || l.thumb)) return `<figure class="lat" data-slot="${slot}"><button class="latcover" data-rel="${esc(l.release_id)}" aria-label="Open ${esc(l.title)}">
-      <img src="${esc(l.src || l.img || l.thumb)}" alt="${esc(l.title)} cover"></button>${cap(l.title, l.year)}</figure>`;
+      <img src="${esc(l.src || l.img || l.thumb)}" alt="${esc(l.title)} cover"></button>${cap(l.title, l.year, l.release_date)}</figure>`;
   }
   if (!S.lib) return `<figure class="lat" data-slot="${slot}"><div class="latcover skel" aria-hidden="true"></div>${cap('', '')}</figure>`;
   return r ? `<figure class="lat" data-slot="${slot}"><button class="latcover" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
-      <img data-home-cover="${esc(r.cover_file_id)}" alt="${esc(r.title)} cover"></button>${cap(r.title, r.year)}</figure>` : '';
+      <img data-home-cover="${esc(r.cover_file_id)}" alt="${esc(r.title)} cover"></button>${cap(r.title, r.year, r.release_date)}</figure>` : '';
 }
 // getHome answered before the library: show the two covers now (the library swaps in the full version later).
 function paintHomeLite(p) {
@@ -130,7 +132,7 @@ function renderHome() {
   const join = JOIN_URL();
   const yt = (v, label) => `<figure class="lat"><button class="latvid" data-yt="${esc(v[0])}" aria-label="Play ${esc(v[1])}">
       <img src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i>${I.play}</i></button>
-      <figcaption><span class="latlabel">${label}</span><span class="lattitle2">${esc(v[1])}</span></figcaption></figure>`;
+      <figcaption><span class="latlabel">${label}</span><span class="lattitle2">${esc(v[1])}</span><span class="latsub" data-yt-date="${esc(v[0])}"></span></figcaption></figure>`;
   $('#main').innerHTML = `<div class="wrap sitepg homepg">
     <section class="sitehero">
       <img class="herologo" src="/logo-wings.png" width="900" height="514" alt="" decoding="async">
@@ -160,7 +162,7 @@ function renderHome() {
   // Covers; videos load from YouTube only when tapped (nothing from YouTube runs until then); then the background video
   // (a still image instead if the person asked for less motion or is saving data).
   $$('[data-home-cover]').forEach(img => setCover(img, img.dataset.homeCover, true));
-  fillHomeExtras();
+  fillHomeExtras(); fillWatchDates();
   wireYt(); wireTribe(); wireSupport(); wireBooking();
   window.scrollTo(0, 0);
 }
@@ -252,4 +254,11 @@ function videosOf(k, sub) {
   const sec = VIDEO_SECTIONS.find(x => x[0] === k), seen = new Set(), out = [];
   sec[3].filter(pl => !sub || sub === 'all' || sub === pl).forEach(pl => { const L = (S.videoLists || []).find(x => x.key === pl); ((L && L.videos) || []).forEach(v => { if (!seen.has(v.id)) { seen.add(v.id); out.push(Object.assign({}, v, { tag: VIDEO_TAG[pl] })); } }); });
   return out;
+}
+
+// Watch: the upload date of each video, from the video lists (the saved copy at once, the fresh one when it arrives).
+function fillWatchDates() {
+  const put = lists => { (lists || []).forEach(l => (l.videos || []).forEach(v => { const el = v.id && document.querySelector(`[data-yt-date="${v.id}"]`); if (el && !el.textContent) { const d = new Date(v.at); if (!isNaN(d)) el.textContent = `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}/${d.getUTCFullYear()}`; } })); };
+  put(S.videoLists || (typeof keptVideoLists === 'function' ? keptVideoLists() : null));
+  if (typeof loadVideoLists === 'function') loadVideoLists().then(put);
 }

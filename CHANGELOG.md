@@ -4,6 +4,11 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.50 · Dec 21, 2026
+On Home, New music now shows each release's full date (like 12/21/2026) instead of just the year, and each Watch video shows the date it was uploaded to YouTube. (A release with no full date still shows its year.)
+
+Every released project and song can be shared as a Story picture for Instagram, Facebook, Snapchat or TikTok. On a project's Share sheet tap **Story picture**; for a song, open Now Playing > More > **Share to a Story**. It makes a tall picture (cover, title, artist, soulnicolas.com) on your phone and opens the share sheet; pick the app. The link is copied so you can paste it as a link sticker. Unlike Spotify's own app, a website can't add a playable music sticker. Unreleased and sealed music isn't offered.
+
 ## 5.49 · Dec 21, 2026
 The Support and Book panels side by side no longer run off the edge of the screen: they now share the page column evenly and stay fully inside it.
 
