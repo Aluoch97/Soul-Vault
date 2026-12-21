@@ -31,6 +31,10 @@ document.addEventListener('click', e => {
     if (on) { if (!back) slide.insertAdjacentHTML('beforeend', slideBackHtml(r, slide.classList.contains('alw') ? 'row' : slide.classList.contains('agw') ? 'grid' : 'slide')); } else if (back) back.remove();
   };
   if (still) { swap(); return; }
+  // A sideways shelf snaps to the edge of the turning card, so as the card went edge-on the whole shelf slid. Hold the shelf still until the turn is over.
+  const sc = slide.closest('.ctrack, .hrow'), sl = sc ? sc.scrollLeft : 0;
+  if (sc) { sc.style.scrollSnapType = 'none'; sc.scrollLeft = sl; }
+  const hold = () => { if (sc) sc.scrollLeft = sl; };
   slide.classList.add('flipping', 'flipout');
-  setTimeout(() => { swap(); slide.classList.remove('flipout'); slide.classList.add('flipin'); setTimeout(() => slide.classList.remove('flipping', 'flipin'), 190); }, 190);
+  setTimeout(() => { hold(); swap(); slide.classList.remove('flipout'); slide.classList.add('flipin'); hold(); setTimeout(() => { slide.classList.remove('flipping', 'flipin'); hold(); if (sc) sc.style.scrollSnapType = ''; hold(); }, 190); }, 190);
 }, true);
