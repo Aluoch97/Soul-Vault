@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.54 · Dec 21, 2026
+Story pictures now carry a QR code of the song's or project's link, plus the address in words, so someone can scan it from another phone. (A picture itself can't be tapped; see the note in the Story sheet.) On a computer the words in the Support and Book buttons are centred.
+
 ## 5.53 · Dec 21, 2026
 The email link moved out of the App info window into the Home footer, next to App info, and now says **Email me** instead of Email support. It writes to booking@soulnicolas.com.
 

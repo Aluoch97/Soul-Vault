@@ -19,7 +19,17 @@ function scWrap(ctx, text, max, lines) {
   if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S{0,3}$/, '') + '…'; }
   return out;
 }
-async function scDraw(canvas, r, t) {
+// The QR code: the small "qrcode-generator" file (MIT, public/vendor/qrcode.js) is only fetched when a Story picture is made.
+let scQrP = null;
+function scQrLib() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  if (!scQrP) scQrP = new Promise(res => { const s = document.createElement('script'); s.src = '/vendor/qrcode.js'; s.onload = () => res(window.qrcode || null); s.onerror = () => res(null); document.head.appendChild(s); setTimeout(() => res(window.qrcode || null), 4000); });
+  return scQrP;
+}
+async function scQrMatrix(url) {
+  try { const lib = await scQrLib(); if (!lib) return null; const q = lib(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); return { n, dark: (r, c) => q.isDark(r, c) }; } catch (e) { return null; }
+}
+async function scDraw(canvas, r, t, url) {
   const W = 1080, H = 1920, ctx = canvas.getContext('2d'); canvas.width = W; canvas.height = H;
   const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1a3d'); g.addColorStop(1, '#0b0810'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -27,7 +37,7 @@ async function scDraw(canvas, r, t) {
   if (img) { const s = Math.max(W / img.width, H / img.height); ctx.save(); ctx.filter = 'blur(70px) saturate(1.3)'; ctx.globalAlpha = .9; ctx.drawImage(img, (W - img.width * s) / 2 - 60, (H - img.height * s) / 2 - 60, img.width * s + 120, img.height * s + 120); ctx.restore(); }
   ctx.fillStyle = 'rgba(8,5,14,.38)'; ctx.fillRect(0, 0, W, H);
   // the card (kept clear of the top and bottom bands the Story apps cover with their own buttons)
-  const cw = 840, cx = (W - cw) / 2, cy = 360, pad = 60, cover = cw - pad * 2, ch = 1040;
+  const cw = 840, cx = (W - cw) / 2, cy = 250, pad = 60, cover = cw - pad * 2, ch = 1040;
   ctx.save(); ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 44); ctx.fillStyle = 'rgba(10,7,14,.55)'; ctx.fill(); ctx.restore();
   const x = cx + pad, y = cy + pad;
   if (img) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, cover, cover, 24); ctx.clip(); const s = Math.max(cover / img.width, cover / img.height); ctx.drawImage(img, x + (cover - img.width * s) / 2, y + (cover - img.height * s) / 2, img.width * s, img.height * s); ctx.restore(); }
@@ -37,8 +47,19 @@ async function scDraw(canvas, r, t) {
   const tl = scWrap(ctx, title, cover, 2); let ty = y + cover + 96; tl.forEach(l => { ctx.fillText(l, x, ty); ty += 72; });
   ctx.font = font(500, 40); ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.fillText(String((t && t.artist) || relArtist(r)).slice(0, 44), x, ty + 6);
   if (t) { ctx.font = font(500, 32); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(String(r.title).slice(0, 48), x, ty + 56); }
-  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = font(700, 36); ctx.fillText('NICÓLAS SOUL', W / 2, cy + ch + 120);
-  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = font(500, 30); ctx.fillText('Listen at soulnicolas.com', W / 2, cy + ch + 166);
+  // under the card: a QR code of the link (a picture cannot be tapped, but it can be scanned) and the address in words
+  const qy = cy + ch + 56, box = 230, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
+  if (qr) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(cx, qy, box, box, 22); ctx.fill();
+    const m = 14, cell = (box - m * 2) / qr.n; ctx.fillStyle = '#0b0810';
+    for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(cx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
+  }
+  const tx = qr ? cx + box + 36 : cx, tw = cw - (qr ? box + 36 : 0);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = font(800, 40); ctx.fillText('NICÓLAS SOUL', tx, qy + 70);
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = font(500, 32); ctx.fillText(qr ? 'Scan to listen' : 'Listen at', tx, qy + 120);
+  ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = font(500, 28);
+  let u = shown; while (u.length > 8 && ctx.measureText(u).width > tw) u = u.slice(0, -2); if (u !== shown) u = u.replace(/[\/_-]*$/, '') + '…';
+  scWrap(ctx, u, tw, 2).forEach((l, i) => ctx.fillText(l, tx, qy + 168 + i * 36));
 }
 function openStoryCard(r, t) {
   if (!r) return;
@@ -51,7 +72,7 @@ function openStoryCard(r, t) {
     <p class="cs">On a phone, tap Share and pick Instagram, Facebook, Snapchat or TikTok. To add the link, use the app's link sticker and paste (the link is copied when you share). Unlike Spotify's own app, a website can't put a playable music sticker on it.</p>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
   m.hidden = false;
-  const can = m.querySelector('#scCan'), ready = scDraw(can, r, t);
+  const can = m.querySelector('#scCan'), ready = scDraw(can, r, t, url);
   const pic = async () => { await ready; return new Promise(res => can.toBlob(b => res(b), 'image/png')); };
   const copy = async () => { try { await navigator.clipboard.writeText(url); return true; } catch (e) { return false; } };
   m.onclick = async e => {
