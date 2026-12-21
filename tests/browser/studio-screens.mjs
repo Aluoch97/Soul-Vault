@@ -1609,16 +1609,13 @@ await step('Release page: owner edits the title, tagline and a song name in plac
   assert.deepEqual(got, { title: 'Inline Title Test', tag: 'Inline tagline test', song: 'Inline Song Test' });
   const back = await page.evaluate(async (id) => { const g = await run('studioGet', BOOT.key); return g.releases.find((r) => r.release_id === id).title; }, rid); assert.equal(back, 'Inline Title Test', 'saved on the server');
 });
-await step('Studio: the release name, its tagline and a song name are edited in place (no form); saved on the server and the form boxes follow', async () => {
+await step('Studio: the release name and its tagline are edited in place (no form); song cards have no pencil; saved on the server and the form boxes follow', async () => {
   await page.evaluate(() => { S.stuRel = 'rel_pub'; S.stuTab = 'songs'; renderStudio(); }); await page.waitForSelector('.studio .stumeta b[data-inl="title"]');
   const type = async (sel, text) => { await page.evaluate((q) => { const el = document.querySelector(q); el.focus(); const rg = document.createRange(); rg.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }, sel); await page.keyboard.type(text); await page.keyboard.press('Enter'); await page.waitForTimeout(700); };
   await type('.studio .stumeta b[data-inl]', 'Studio Inline Title'); await type('.studio .stumeta [data-inl="tag"]', 'Studio inline tagline');
-  const tid = await page.evaluate(() => document.querySelector('.studio [data-stu-song] [data-inl-song]').dataset.inlSong);
-  await page.evaluate((id) => document.querySelector('.studio [data-inl-song="' + id + '"]').click(), tid); await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => document.querySelector('.studio details[data-stu-song]').open), false, 'renaming does not open or close the song card');
-  await page.keyboard.type('Studio Song Rename'); await page.keyboard.press('Enter'); await page.waitForTimeout(700);
-  const got = await page.evaluate(async ([t]) => { const g = await run('studioGet', BOOT.key), r = g.releases.find((x) => x.release_id === 'rel_pub'); return { title: r.title, tag: r.world_tagline, song: g.tracks.find((x) => x.track_id === t).title, form: document.querySelector('#stTitle').value, formTag: document.querySelector('#stTag').value, formSong: document.querySelector('[data-stu-song="' + t + '"] [data-k="title"]').value }; }, [tid]);
-  assert.deepEqual(got, { title: 'Studio Inline Title', tag: 'Studio inline tagline', song: 'Studio Song Rename', form: 'Studio Inline Title', formTag: 'Studio inline tagline', formSong: 'Studio Song Rename' });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.studio [data-stu-song] [data-inl-song]').length), 0, 'song cards have no pencil: the open arrow already shows the Title box');
+  const got = await page.evaluate(async () => { const g = await run('studioGet', BOOT.key), r = g.releases.find((x) => x.release_id === 'rel_pub'); return { title: r.title, tag: r.world_tagline, form: document.querySelector('#stTitle').value, formTag: document.querySelector('#stTag').value }; });
+  assert.deepEqual(got, { title: 'Studio Inline Title', tag: 'Studio inline tagline', form: 'Studio Inline Title', formTag: 'Studio inline tagline' });
   await noSideways('studio inline');
 });
 await step('Release page: every song row has a Replace file button (owner only); picking a file saves it to Cloudflare and the song then plays from there', async () => {

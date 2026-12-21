@@ -86,5 +86,3 @@ button.support { border: 0; cursor: pointer; font-family: inherit; }
 
 /* Edit in place inside Studio (Dec 21, 2026) */
 .studio .stutag { font-size: 13px; color: var(--dim); min-height: 18px; overflow-wrap: anywhere; }
-.studio .inlpen { flex: none; width: 40px; height: 40px; margin-left: auto; display: inline-grid; place-items: center; background: none; border: 0; color: var(--dim); border-radius: 50%; }
-.studio .inlpen svg { width: 18px; height: 18px; }

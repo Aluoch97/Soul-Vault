@@ -238,7 +238,7 @@ function drawStudio() {
     const hasSR = g.versions.some(v => v.track_id === t.track_id && isSR(v)), tu = t.track_id in fl.tracks ? fl.tracks[t.track_id] : (t.unreleased === true || String(t.unreleased) === 'true');
     const tags = [tu ? 'Unreleased' : '', t.feature_role === 'mine' ? 'Guest spot' : '', t.artist ? 'by ' + t.artist : ''].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
     return `<details class="stu scard" data-stu-song="${esc(t.track_id)}">
-      <summary><h3><label class="stupick"><input type="checkbox" data-stu-pick="${esc(t.track_id)}" aria-label="Select ${esc(t.title)}"></label><span>${esc(t.number_label || t.track_no)}</span><span class="tt">${esc(t.title)}</span><button type="button" class="inlpen" data-inl-song="${esc(t.track_id)}" aria-label="Rename ${esc(t.title)}">${I.edit || '✎'}</button></h3><span class="stutags">${tags}</span></summary>
+      <summary><h3><label class="stupick"><input type="checkbox" data-stu-pick="${esc(t.track_id)}" aria-label="Select ${esc(t.title)}"></label><span>${esc(t.number_label || t.track_no)}</span>${esc(t.title)}</h3><span class="stutags">${tags}</span></summary>
       <div class="stubody">
         <div class="sf2">${f('', 'Title', t.title, 'data-k="title"')}${f('', 'Artist', t.artist, 'data-k="artist"')}</div>
         <div class="sf2">${f('', 'Features', t.features, 'data-k="features"')}${f('', 'Producer', t.producer, 'data-k="producer"')}</div>
