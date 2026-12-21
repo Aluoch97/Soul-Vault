@@ -243,6 +243,8 @@ body.mini-off .mini { display: none !important; }
 .agw > .agc { width: 100%; }
 .agw.flipped .agc .agt, .agw.flipped .agc .cs { visibility: hidden; }
 /* Flip: keep the facts clear of the round flip button (Dec 21, 2026, Nick's screen recording: the year ran under it) */
-.agw .slideback { padding-top: 44px; justify-content: flex-start; }
+.agw .slideback { padding-top: 44px; justify-content: center; }
+.allgrid.large .agw .sbfacts { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.allgrid.large .agw .sbfacts div { padding: 6px 0; }
 .allgrid.small .agw .slideback { padding-top: 32px; }
 .slide .slideback { padding-top: 56px; }
