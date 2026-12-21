@@ -66,6 +66,9 @@ async function play(vid) {
         if (!played && isMissingFile(lastErr)) return songMissing(v);
         if (!played) {
           if (lastErr && lastErr.name === 'NotAllowedError') { msg('Tap play to start.'); setToggle(false); return; }
+          // iPhone Low Power Mode makes Safari abort every attempt to start audio (Nick's phone, Dec 21, 2026: the same song played at once with it off).
+          // Converting the file would not help, so say what to do instead of skipping the song.
+          if (/iPhone|iPad/.test(navigator.userAgent) && e && e.name === 'AbortError' && lastErr && lastErr.name === 'AbortError') { msg('Your iPhone may be in Low Power Mode, which can stop music from starting. Turn it off and tap play.'); setToggle(false); return; }
           if (await rescue(v, fid, 0)) played = true;      // whole song into memory, then MP3 on the phone
           else { songFailed(v, src && src.stream); return; }   // still no: on to the next song
         }

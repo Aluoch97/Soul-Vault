@@ -581,7 +581,26 @@ await step('Release editor: the date and month boxes stay inside their card on a
   await page.evaluate(() => { document.querySelectorAll('#relDetails details').forEach((d) => { d.open = true; }); });
   const r = await page.evaluate(() => { const card = document.querySelector('#wDate').closest('details, section, .epanel'), cr = card.getBoundingClientRect(); const out = ['wDate', 'wFrom', 'wTo', 'wBirth'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return { id, inside: b.right <= cr.right + 0.5 && b.left >= cr.left - 0.5, top: Math.round(b.top) }; }); return { out, same: Math.abs(out[1].top - out[2].top) < 4 }; });
   assert.ok(r.out.every((x) => x.inside) && r.same, 'date boxes fit: ' + JSON.stringify(r));
+  const sb = await page.evaluate(() => { const bar = document.querySelector('.editbar.savebar'), br = bar.getBoundingClientRect(); return [...bar.querySelectorAll('.pill')].map((p) => { const r = p.getBoundingClientRect(); return r.right <= br.right + 0.5 && r.left >= br.left - 0.5; }); });
+  assert.ok(sb.length >= 2 && sb.every(Boolean), 'the Lyrics, Cancel and Save buttons fit inside their bar: ' + JSON.stringify(sb));
   await noSideways('release editor dates'); await page.evaluate(() => { S.editing = false; });
+});
+await step('Mini player: only on the Music tab (and its release pages), and a swipe down puts it away and pauses; starting a song brings it back', async () => {
+  const vis = () => page.evaluate(() => getComputedStyle(document.getElementById('mini')).display !== 'none');
+  await page.evaluate(() => { S.editing = false; S.view = 'library'; renderChrome(); document.getElementById('mini').hidden = false; });
+  assert.equal(await vis(), true, 'visible on the Music tab');
+  await page.evaluate(() => { S.view = 'release'; renderChrome(); }); assert.equal(await vis(), true, 'visible on a release page');
+  for (const v of ['home', 'video', 'tour', 'press', 'lore']) { await page.evaluate((x) => { S.view = x; renderChrome(); }, v); assert.equal(await vis(), false, 'hidden on ' + v); }
+  await page.evaluate(() => { S.view = 'library'; renderChrome(); }); assert.equal(await vis(), true, 'back on Music');
+  await page.evaluate(() => { const m = document.getElementById('mini'), mk = (y) => new Touch({ identifier: 1, target: m, clientX: 100, clientY: y }); m.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(500)], bubbles: true })); m.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(580)], bubbles: true })); m.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(640)], bubbles: true })); m.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true })); });
+  await page.waitForFunction(() => document.body.classList.contains('mini-off'), null, { timeout: 3000 });
+  assert.equal(await vis(), false, 'swiped away');
+  await page.evaluate(() => { const m = document.getElementById('mini'), mk = (y) => new Touch({ identifier: 1, target: m, clientX: 100, clientY: y }); S.miniAway = false; syncMini(); m.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(500)], bubbles: true })); m.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(520)], bubbles: true })); m.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true })); });
+  await page.waitForTimeout(350); assert.equal(await vis(), true, 'a short drag does not put it away');
+  await page.evaluate(() => { S.miniAway = true; syncMini(); }); assert.equal(await vis(), false);
+  await page.evaluate(() => { const v = S.lib.versions.find((x) => x.audio || x.url); play(v.version_id).catch(() => {}); });
+  await page.waitForFunction(() => !document.body.classList.contains('mini-off'), null, { timeout: 3000 }); assert.equal(await vis(), true, 'starting a song brings it back');
+  await page.evaluate(() => { try { closeNp(); } catch (e) { /* not open */ } S.view = 'home'; renderChrome(); });
 });
 await step('a song\'s Options (release page > Edit) has a guest-spot checkbox: it needs the main artist and the song then shows under Features > Guest spots', async () => {
   const rid = 'rel_pub', tid = 'trk_a1';
@@ -1617,6 +1636,10 @@ await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer
   const b = await page.evaluate(() => [...document.querySelectorAll('a.bookbtn')].map((a) => a.getAttribute('href').startsWith('mailto:' + SITE.booking)));
   assert.deepEqual(b, [true], 'one booking button on Home');
   const row = await page.evaluate(() => { const s = document.querySelector('.homepg .support'), k = document.querySelector('.homepg .bookbtn'), rs = s.getBoundingClientRect(), rk = k.getBoundingClientRect(); const cs = getComputedStyle(s), ck = getComputedStyle(k); return { sameRow: Math.abs(rs.top - rk.top) < 4, apart: rk.left >= rs.right - 1, font: cs.fontFamily === ck.fontFamily && cs.fontSize === ck.fontSize && cs.fontWeight === ck.fontWeight && cs.letterSpacing === ck.letterSpacing && cs.textTransform === ck.textTransform }; });
+  const fit = await page.evaluate(() => [...document.querySelectorAll('.herobtns .support span, .herobtns .bookbtn span')].map((sp) => { const b = sp.closest('.support, .bookbtn'); return Math.round(sp.getBoundingClientRect().height) < 20 && sp.scrollWidth <= b.clientWidth; }));
+  const logo = await page.evaluate(() => { const l = document.querySelector('.homepg .herologo'), h = document.querySelector('.homepg .herot'); return !!l && l.getBoundingClientRect().bottom <= h.getBoundingClientRect().top + 1 && l.getBoundingClientRect().width > 150; });
+  assert.ok(logo, 'the logo sits above the name on Home');
+  assert.deepEqual(fit, [true, true], 'both labels fit their pill on one line');
   assert.ok(row.sameRow && row.apart && row.font, 'Support and Book are on one row in the same type: ' + JSON.stringify(row));
   await noSideways('home buttons');
   await page.evaluate(() => { S.pressTab = 'kit'; renderPress(); }); await page.waitForSelector('#pressKit .pksec', { state: 'attached' });
