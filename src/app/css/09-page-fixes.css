@@ -171,3 +171,7 @@ body.mini-off .mini { display: none !important; }
 .herobtns:has(#supportpanel):has(#bookpanel) #supportpanel,
 .herobtns:has(#supportpanel):has(#bookpanel) #bookpanel { flex: 1 1 300px; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; order: 1; }
 .herobtns:has(#supportpanel):has(#bookpanel) .bookbtn { flex: 1 0 100%; order: 3; }
+/* Story pictures (share to Instagram / Facebook / Snapchat / TikTok Stories) */
+.scsheet .sccan { display: block; width: min(220px, 55%); aspect-ratio: 9 / 16; height: auto; margin: 4px auto 12px; border-radius: 14px; background: #1a1220; }
+.scsheet .scbtns { display: grid; gap: 8px; }
+.scsheet .scbtns .pill { justify-content: center; }
