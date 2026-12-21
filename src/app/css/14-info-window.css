@@ -1,5 +1,5 @@
 /* App info window (js/18-info-window.js) */
-.hfoot .hinfo { min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; opacity: .75; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hfoot .hinfo { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; opacity: .75; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .infosheet { background: #000; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 .infosheet .infohead { display: flex; align-items: flex-start; gap: 12px; }
 .infosheet .infohead img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
@@ -8,7 +8,7 @@
 .infosheet .infover { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 7px; background: rgba(255,255,255,.12); font: 600 12px ui-monospace, monospace; vertical-align: middle; }
 .infosheet .infoname p { margin: 4px 0 0; }
 .infosheet .infox { width: 44px; height: 44px; margin: -6px -8px 0 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .7; font-size: 28px; line-height: 1; cursor: pointer; }
-.infosheet .infobtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.infosheet .infobtns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .infosheet .infobtns .pill { justify-content: center; text-align: center; min-height: 44px; }
 .infosheet .inflinks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 24rem; margin: 0 auto; gap: 0 4px; }
 .infosheet .inflinks a { min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 4px; line-height: 1.2; text-wrap: balance; }
