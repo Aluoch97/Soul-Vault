@@ -1962,6 +1962,25 @@ await step('Music tab shelf: the flip button turns a cover over to year, songs, 
   await page.click('#ctrack .slide.flipped .slideflip', { timeout: 6000 }).catch(async () => { throw new Error('second click blocked: ' + JSON.stringify(await page.evaluate(() => { const b = document.querySelector('#ctrack .slide.flipped .slideflip'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [r.left, r.top, e && e.className]; }))); }); await page.waitForFunction(() => !document.querySelector('#ctrack .slide.flipped'), null, { timeout: 3000 });
   assert.equal(await page.evaluate(() => document.querySelectorAll('#ctrack .slideback').length), 0, 'turned back: the back is gone'); await noSideways('shelf flip');
 });
+await step('Music tab: the flip button is on the Large covers, Small covers and List views too, and each turns back', async () => {
+  for (const view of ['large', 'small', 'list']) {
+    await page.evaluate((v) => { try { audio.pause(); hideNpFully(); } catch (e) {} S.libView = v; S.libAll = true; renderLibrary(); }, view);
+    const wrap = view === 'list' ? '.alw' : '.agw';
+    await page.waitForSelector(wrap + ' .slideflip', { state: 'attached' });
+    const rid = await page.evaluate((w) => document.querySelector(w + ' .slideflip').dataset.flip, wrap);
+    await page.evaluate(([w, id]) => document.querySelector(w + ' .slideflip[data-flip="' + id + '"]').scrollIntoView({ block: 'center' }), [wrap, rid]);
+    await page.click(wrap + ' .slideflip[data-flip="' + rid + '"]', { timeout: 6000 });
+    await page.waitForSelector(wrap + '.flipped .slideback', { timeout: 3000 });
+    const back = await page.evaluate((w) => { const b = document.querySelector(w + '.flipped .slideback'), r = b.getBoundingClientRect(), p = b.parentElement.getBoundingClientRect(); return { text: b.textContent.replace(/\s+/g, ' '), inside: r.left >= p.left - 1 && r.right <= p.right + 1, over: b.scrollHeight > b.clientHeight + 2 }; }, wrap);
+    assert.ok(/Year|year/.test(back.text) || /\d/.test(back.text), view + ': facts shown: ' + back.text);
+    assert.ok(/songs/i.test(back.text), view + ': has the song count: ' + back.text);
+    assert.ok(back.inside, view + ': the back stays inside its card'); assert.ok(!back.over, view + ': the facts fit without being cut: ' + JSON.stringify(back));
+    await noSideways('flip ' + view);
+    await page.click(wrap + '.flipped .slideflip', { timeout: 6000 }); await page.waitForFunction((w) => !document.querySelector(w + '.flipped'), wrap, { timeout: 3000 });
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.slideback').length), 0, view + ': turned back, the back is gone');
+  }
+  await page.evaluate(() => { S.libView = 'scroll'; S.libAll = false; renderLibrary(); });
+});
 await step('Story pictures: a song (Now Playing > More) and a project (release Share) make a 1080x1920 picture and hand it to the share sheet as a file; nothing for unreleased music', async () => {
   await page.evaluate(() => { S.trans = 'off'; trk('trk_sg').unreleased = false; S.now = null; play('ver_sg'); });
   await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_sg', null, { timeout: 8000 });
