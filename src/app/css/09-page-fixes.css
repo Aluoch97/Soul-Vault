@@ -181,3 +181,38 @@ body.mini-off .mini { display: none !important; }
   .herobtns .support span, .herobtns .bookbtn span { text-align: center; }
   .herobtns .support i, .herobtns .bookbtn svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
 }
+/* Flip a shelf cover (js/18-shelf-flip.js) */
+.slide .slideflip { position: absolute; top: 12px; right: 12px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); }
+.slide .slideflip svg { width: 18px; height: 18px; }
+.slide .slidedel { right: 58px; }
+.slide.flipping { transition: transform .19s ease-in; }
+.slide.flipout { transform: perspective(900px) rotateY(90deg); }
+.slide.flipin { transform: perspective(900px) rotateY(0deg); animation: slideflipin .19s ease-out; }
+@keyframes slideflipin { from { transform: perspective(900px) rotateY(-90deg); } to { transform: perspective(900px) rotateY(0deg); } }
+.slide.flipped::after { background: rgba(8,5,14,.82); backdrop-filter: blur(14px); }
+.slide.flipped > img { filter: blur(10px) saturate(1.2); transform: scale(1.1); }
+.slide.flipped .tag, .slide.flipped .cap, .slide.flipped .go { visibility: hidden; }
+.slide.flipped .slidelink { pointer-events: none; }
+.slide .slideback { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 20px 22px 20px; color: #fff; }
+.slide .sbhead { display: grid; gap: 2px; padding-right: 48px; } .slide .sbhead b { font: 800 clamp(20px, 3.4vw, 26px)/1.1 var(--serif); overflow-wrap: anywhere; } .slide .sbhead span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.slide .sbfacts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.slide .sbfacts div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.16); }
+.slide .sbfacts dt { font-size: 13px; opacity: .75; } .slide .sbfacts dd { margin: 0; font: 800 20px var(--sans, inherit); }
+.slide .sbopen { align-self: flex-start; min-height: 44px; }
+.ctrack.homeone .slideflip { display: none; }
+/* Pop-ups (Dec 21, 2026, Nick): black sheets, calmer buttons, tidy series chooser */
+.modal .sheet { background: #0A090C; border: 1px solid rgba(255,255,255,.10); border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.4); }
+.modal .sheet h2 { font-size: 26px; letter-spacing: -.01em; }
+.modal .sheet > .cs { margin: -6px 0 0; line-height: 1.4; }
+.modal .sheet .pill.soft { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); }
+.modal .sheet .pill.soft:hover { background: rgba(255,255,255,.12); }
+.modal .sheet .end { display: grid; }
+.modal .sheet .end .pill { justify-content: center; min-height: 48px; }
+.modal .sheet .sheetlist button { border-radius: 12px; }
+.modal .sheet .sheetlist button:hover { background: rgba(255,255,255,.07); }
+.modal .sheet .serall { justify-content: center; min-height: 52px; }
+.modal .sheet .serparts { gap: 10px; }
+.modal .sheet .serparts .sp { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+.modal .sheet .serparts .sp > div { flex: 1 1 calc(100% - 66px); min-width: 0; }
+.modal .sheet .serparts .sp .art { width: 56px; height: 56px; border-radius: 10px; flex: none; }
+.modal .sheet .serparts .sp .pill { flex: 1 1 0; justify-content: center; min-height: 44px; grid-column: auto; }
