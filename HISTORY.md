@@ -2,7 +2,19 @@
 
 Made by tools/make-history.py from the project log. Newest first.
 
+### 2026-12-21
+- Media tabs stay left; booking form no longer auto-opens its dropdown
+- Booking form: Book Nicólas Soul opens a form that e-mails support@nrnszn.com
+- Mini player on Music tab only with swipe-away, Low Power Mode message, Home logo, Support/Book text fit, save bar fit
+- Home buttons on one row, Shorts autoplay, video likes/comments, date boxes fit
+- Media: View on the tabs row, Back and Sort centred, centred pop-up x
+
 ### 2026-12-20
+- Video pop-up close bar, no cinema dots, small Tour tabs top right, booking as one Home button
+- Studio: remove the song pencil (redundant with the open arrow)
+- Studio edits in place: release name, tagline and song names
+- Every page top uses the Music tab style: small line and big two-colour name
+- Media > Videos in the NuCinema layout: landing, poster rows, pop-up player; title covers on the shelf
 - What's new full history, retry own-storage songs, smaller placeholder text
 - Edit in place, placeholder covers, Media cinema skin, Press kit tidy (5.34-5.35)
 - Cleaner release editor: tracklist first, one sticky Save bar
