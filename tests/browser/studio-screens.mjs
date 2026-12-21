@@ -576,6 +576,25 @@ await step('Start from a SoundCloud link in the New release form; Songs on links
   assert.deepEqual(await page.evaluate((id) => S.lib.versions.filter((v) => v.track_id === id).map((v) => [v.format === 'SOUNDCLOUD', !!v.is_primary]).sort(), trk.track_id), [[false, true], [true, false]], 'in the open app too, the file plays first');
   await page.evaluate(() => closeModal());
 });
+await step('Booking form: the Book button opens a form in place; it checks the required boxes, sends the request (what, when, where, pay, details) and says Thank you for your submission!', async () => {
+  await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('[data-book-open]');
+  await page.click('[data-book-open]'); await page.waitForSelector('#bookpanel form');
+  assert.equal(await page.evaluate(() => document.querySelector('#bookpanel select').options.length), 8, 'a dropdown of what the booking is for');
+  await page.click('#bookpanel [type=submit]'); assert.match(await page.textContent('.bookerr'), /what you are booking/i, 'asks for the type first');
+  await page.selectOption('#bookpanel [name=type]', 'Live show'); await page.fill('#bookpanel [name=date]', '2027-03-20'); await page.fill('#bookpanel [name=where]', 'Knoxville, TN');
+  await page.fill('#bookpanel [name=budget]', '$750'); await page.fill('#bookpanel [name=details]', 'A 45 minute set at a small festival.');
+  await page.click('#bookpanel [type=submit]'); assert.match(await page.textContent('.bookerr'), /name/i, 'asks for the name');
+  await page.fill('#bookpanel [name=name]', 'Pat Promoter'); await page.fill('#bookpanel [name=email]', 'pat@example.com');
+  await page.click('#bookpanel [type=submit]'); await page.waitForSelector('.bookthanks');
+  assert.equal(await page.textContent('.bookthanks h2'), 'Thank you for your submission!');
+  const mails = [...w.mail, ...w.cfMail].filter((m) => /Booking request/.test(m.subject || ''));
+  assert.equal(mails.length, 1, 'one e-mail went out');
+  const m = mails[0], to = [].concat(m.to).map((x) => (x && x.address) || x).join(), body = String(m.text || '');
+  assert.equal(to, 'support@nrnszn.com', 'it goes to support@nrnszn.com'); assert.equal(m.reply_to, 'pat@example.com', 'replying answers the sender');
+  for (const bit of ['Live show', '2027-03-20', 'Knoxville, TN', '$750', '45 minute set', 'Pat Promoter']) assert.ok(body.includes(bit), 'the e-mail has: ' + bit);
+  await noSideways('booking form');
+  await page.click('[data-book-done]'); assert.equal(await page.evaluate(() => document.querySelectorAll('#bookpanel').length), 0);
+});
 await step('Release editor: the date and month boxes stay inside their card on a phone, Made from and Made until side by side', async () => {
   await page.evaluate(() => { S.releaseId = 'rel_pub'; S.editing = true; renderRelease('rel_pub'); }); await page.waitForSelector('#wDate', { state: 'attached' });
   await page.evaluate(() => { document.querySelectorAll('#relDetails details').forEach((d) => { d.open = true; }); });
@@ -1632,9 +1651,8 @@ await step('Missing files > Where your songs play from: Upload file puts a song 
   await noSideways('missing files upload remove'); await page.evaluate(() => closeModal());
 });
 await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer carry booking info; no dots above the Media tabs; the Tour tabs sit small in the top right', async () => {
-  await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('a.bookbtn');
-  const b = await page.evaluate(() => [...document.querySelectorAll('a.bookbtn')].map((a) => a.getAttribute('href').startsWith('mailto:' + SITE.booking)));
-  assert.deepEqual(b, [true], 'one booking button on Home');
+  await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('.bookbtn');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.bookbtn').length), 1, 'one booking button on Home');
   const row = await page.evaluate(() => { const s = document.querySelector('.homepg .support'), k = document.querySelector('.homepg .bookbtn'), rs = s.getBoundingClientRect(), rk = k.getBoundingClientRect(); const cs = getComputedStyle(s), ck = getComputedStyle(k); return { sameRow: Math.abs(rs.top - rk.top) < 4, apart: rk.left >= rs.right - 1, font: cs.fontFamily === ck.fontFamily && cs.fontSize === ck.fontSize && cs.fontWeight === ck.fontWeight && cs.letterSpacing === ck.letterSpacing && cs.textTransform === ck.textTransform }; });
   const fit = await page.evaluate(() => [...document.querySelectorAll('.herobtns .support span, .herobtns .bookbtn span')].map((sp) => { const b = sp.closest('.support, .bookbtn'); return Math.round(sp.getBoundingClientRect().height) < 20 && sp.scrollWidth <= b.clientWidth; }));
   const logo = await page.evaluate(() => { const l = document.querySelector('.homepg .herologo'), h = document.querySelector('.homepg .herot'); return !!l && l.getBoundingClientRect().bottom <= h.getBoundingClientRect().top + 1 && l.getBoundingClientRect().width > 150; });

@@ -139,7 +139,7 @@ function renderHome() {
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
       <div class="herobtns">
         <button type="button" class="support" data-support-open aria-label="Support Nicólas Soul"><span>Support Nicólas Soul</span><i aria-hidden="true">$</i></button>
-        <a class="bookbtn" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Booking Nicólas Soul')}"><span>Book Nicólas Soul</span>${I.mail}</a>
+        <button type="button" class="bookbtn" data-book-open aria-expanded="false" aria-controls="bookpanel"><span>Book Nicólas Soul</span>${I.mail}</button>
       </div>
     </section>
     <section class="hsec" aria-label="New music">
@@ -161,7 +161,7 @@ function renderHome() {
   // (a still image instead if the person asked for less motion or is saving data).
   $$('[data-home-cover]').forEach(img => setCover(img, img.dataset.homeCover, true));
   fillHomeExtras();
-  wireYt(); wireTribe(); wireSupport();
+  wireYt(); wireTribe(); wireSupport(); wireBooking();
   window.scrollTo(0, 0);
 }
 

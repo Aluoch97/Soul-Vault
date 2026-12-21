@@ -1186,3 +1186,22 @@ test('lyricTimes: Cloudflare AI listens, the words it heard are lined up with th
     assert.deepEqual(w.appsCalls(), [], 'nothing went to Apps Script');
   });
 });
+
+// ---------------------------------------------------------------- booking requests
+test('booking form: checked, e-mailed to support@nrnszn.com with the sender as reply address, kept in D1, limited to 5 an hour, robots get nothing sent', () => withWorld(async (w) => {
+  const ok = { type: 'Festival', date: '2027-05-01', where: 'Nashville', budget: '$1,000', details: 'Main stage', name: 'Sam', email: 'Sam@Example.com', phone: '555' };
+  assert.match((await w.call('bookingSubmit', [{ ...ok, type: '' }])).error, /booking me for/);
+  assert.match((await w.call('bookingSubmit', [{ ...ok, name: ' ' }])).error, /name/);
+  assert.match((await w.call('bookingSubmit', [{ ...ok, email: 'nope' }])).error, /email/);
+  assert.match((await w.call('bookingSubmit', [{ ...ok, type: 'Wedding singer' }])).error, /booking me for/);
+  assert.equal(w.mail.length + w.cfMail.length, 0, 'nothing sent for bad input');
+  assert.deepEqual((await w.call('bookingSubmit', [ok], { ip: '9.9.9.1' })).result, { ok: true });
+  assert.equal(w.mail.length, 1); const m = w.mail[0];
+  assert.deepEqual(m.to, ['support@nrnszn.com']); assert.equal(m.reply_to, 'sam@example.com'); assert.match(m.subject, /Booking request: Festival \(Sam\)/); assert.match(m.text, /\$1,000/);
+  assert.equal((await w.db.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'booking:%'").first()).n, 1, 'a copy is kept');
+  assert.deepEqual((await w.call('bookingSubmit', [{ ...ok, company: 'Spam Inc' }], { ip: '9.9.9.2' })).result, { ok: true }); assert.equal(w.mail.length, 1, 'the robot trap sends nothing');
+  for (let i = 0; i < 4; i++) await w.call('bookingSubmit', [ok], { ip: '9.9.9.1' });
+  assert.match((await w.call('bookingSubmit', [ok], { ip: '9.9.9.1' })).error, /try again in an hour/);
+  w.mailDown = true; const dn = await w.call('bookingSubmit', [ok], { ip: '9.9.9.3' });
+  assert.match(dn.error, /saved, but the e-mail/); assert.equal((await w.db.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'booking:%'").first()).n, 6, 'still kept when mail is down');
+}));

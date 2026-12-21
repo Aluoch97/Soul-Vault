@@ -325,9 +325,9 @@ async function viaCloudflare(env, msg) {
   let ok = res.ok; try { if (JSON.parse(raw).success === false) ok = false; } catch (e) { /* not JSON: go by the status */ }
   if (!ok) throw new Error('Cloudflare ' + res.status + ': ' + raw.slice(0, 200));
 }
-export async function sendMail(env, { to, subject, html, text, unsub, direct }) {
+export async function sendMail(env, { to, subject, html, text, unsub, direct, reply_to }) {
   if (!html && text) html = buildOwnerNoteHtml(subject, text);
-  const msg = { from: env.NEWSLETTER_FROM || 'Nicólas Soul <news@mail.nrnszn.com>', to: [to], subject, reply_to: env.NEWSLETTER_REPLY_TO || NOTIFY_EMAIL };
+  const msg = { from: env.NEWSLETTER_FROM || 'Nicólas Soul <news@mail.nrnszn.com>', to: [to], subject, reply_to: reply_to || env.NEWSLETTER_REPLY_TO || NOTIFY_EMAIL };
   if (html) msg.html = html;
   if (text) msg.text = text;
   if (direct && cfReady(env)) {

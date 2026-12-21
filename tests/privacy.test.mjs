@@ -9,3 +9,8 @@ test('privacy page: third parties that see a visit (YouTube, SoundCloud, Bandsin
   for (const must of ['YouTube', 'SoundCloud', 'Bandsintown', 'Cloudflare', 'Video tab', 'SoundCloud sees your visit', 'a saved copy of the app', 'songs and videos are only saved if you tap', 'Offline music', 'Do Not Track', 'Soul Tribe', 'unsubscribe', 'Resend'])
     assert.ok(page.includes(must), 'the privacy page should mention: ' + must);
 });
+
+test('privacy page: the booking form is explained', () => {
+  for (const must of ['booking request', 'support@nrnszn.com'])
+    assert.ok(page.includes(must), 'the privacy page should mention: ' + must);
+});
