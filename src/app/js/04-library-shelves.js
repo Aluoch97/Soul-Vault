@@ -121,11 +121,13 @@ function viewMenu(cur) {
     <div class="viewmenu" role="menu" aria-label="View" hidden>${VIEWS.map(v => `<button type="button" role="menuitemradio" aria-checked="${v[0] === cur}" data-libview="${v[0]}"><i class="vdot">${v[0] === cur ? '&bull;' : ''}</i>${VSVG[v[0]]}<span>${v[1]}</span></button>`).join('')}</div></div></div>`;
 }
 // Every release at once, in rows (newest first): large covers, small covers or a plain list.
+const FLIP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+const flipBtn = r => `<button type="button" class="slideflip" data-flip="${esc(r.release_id)}" aria-pressed="false" aria-label="Flip ${esc(r.title)} to see its details" title="Flip for details">${FLIP_ICON}</button>`;
 function allGrid(rs, view) {
-  if (view === 'list') return `<section class="alllist" aria-label="All releases">${rs.map(r => `<button class="alr" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
-    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="alt"><b>${esc(r.title)}</b><span class="cs">${esc([r.year, typeOf(r), songs(tracksOf(r.release_id).filter(t => !hidden(t)).length)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</section>`;
-  return `<section class="allgrid ${view === 'small' ? 'small' : 'large'}" aria-label="All releases">${rs.map(r => `<button class="agc" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
-    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="agt">${esc(r.title)}</span><span class="cs">${esc([r.year, typeOf(r)].filter(Boolean).join(' · '))}</span></button>`).join('')}</section>`;
+  if (view === 'list') return `<section class="alllist" aria-label="All releases">${rs.map(r => `<div class="alw"><button class="alr" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
+    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="alt"><b>${esc(r.title)}</b><span class="cs">${esc([r.year, typeOf(r), songs(tracksOf(r.release_id).filter(t => !hidden(t)).length)].filter(Boolean).join(' · '))}</span></span></button>${flipBtn(r)}</div>`).join('')}</section>`;
+  return `<section class="allgrid ${view === 'small' ? 'small' : 'large'}" aria-label="All releases">${rs.map(r => `<div class="agw"><button class="agc" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}">
+    <img class="art" data-cover="${esc(r.cover_file_id)}" data-ph="${esc(r.title)}" alt=""><span class="agt">${esc(r.title)}</span><span class="cs">${esc([r.year, typeOf(r)].filter(Boolean).join(' · '))}</span></button>${flipBtn(r)}</div>`).join('')}</section>`;
 }
 document.addEventListener('click', e => {
   const m = e.target.closest && e.target.closest('[data-libmenu]');
@@ -184,7 +186,7 @@ function shelf(rs) {
         <span class="cap"><span class="yr">${esc(r.year)}</span><span class="ttl">${esc(r.title)}</span>${isHomeName(relArtist(r)) ? '' : `<span class="as">as ${esc(relArtist(r))}</span>`}${seriesTag(r)}</span>
         <button class="card slidelink" data-rel="${esc(r.release_id)}" aria-label="Open ${esc(r.title)}, ${esc(typeOf(r))}, ${esc(r.year)}"></button>
         <button class="go" data-play-rel="${esc(r.release_id)}" aria-label="Play ${esc(r.title)}">${I.play}</button>
-        <button type="button" class="slideflip" data-flip="${esc(r.release_id)}" aria-pressed="false" aria-label="Flip ${esc(r.title)} to see its details" title="Flip for details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
+        ${flipBtn(r)}
         ${OWNER ? `<button type="button" class="slidedel" data-del-rel-open="${esc(r.release_id)}" aria-label="Delete ${esc(r.title)} from the vault" title="Delete from the vault">${I.trash}</button>` : ''}
       </article>`).join('')}</div>
   </section>`;
