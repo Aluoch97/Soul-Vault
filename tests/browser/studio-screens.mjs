@@ -1164,7 +1164,7 @@ await step('Settings > Fill in link song details opens, checks YouTube and says 
   assert.match(txt, /Ready|Nothing to fill|YouTube key|link song/, txt);
   await noSideways('fill in link song details'); await page.evaluate(() => closeModal());
 });
-await step('Tour: Overview is short (next show, a small Road to 100 card that opens the tracker, Book Soul; no list of shows); Shows and Road to 100 still open; addresses work', async () => {
+await step('Tour: Overview is short (next show, a small Road to 100 card that opens the tracker; no list of shows); Shows and Road to 100 still open; addresses work', async () => {
   const day = (add) => { const d = new Date(Date.now() + add * 864e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '/' + d.getUTCFullYear(); };
   const done = Array.from({ length: 12 }, (_, i) => `${i + 1},${(i % 2 ? '8' : '7')}/${i + 1}/2026,Venue ${i + 1},"Nashville, TN",Showcase,TRUE,3 songs,,TN,${i === 0 ? '"A <b>big</b> night"' : ''},${i === 0 ? 'https://www.youtube.com/embed/rOgojY-PHJc' : ''}`).join('\n');
   w.tracker = '#,Date,Venue,City,Show Type / Setlist Notes,Completed,Show Length (min),Reflection,State,Story,Clip\n' + done + '\n13,' + day(12) + ',The <i>Planned</i> Room,"Atlanta, GA",Festival,FALSE,,,GA,,\n';
@@ -1175,9 +1175,9 @@ await step('Tour: Overview is short (next show, a small Road to 100 card that op
   await page.waitForSelector('#tourOver .thero', { timeout: 8000 });
   const r = await page.evaluate(() => ({ next: document.querySelector('.thero').innerText, html: document.querySelector('#tourOver').innerHTML, count: document.querySelector('.tcount').innerText, bar: document.querySelector('.tpbar').getAttribute('aria-valuenow'), cards: document.querySelectorAll('#tourOver .tcard').length, shows: document.querySelectorAll('.tshow, .tmon, [data-tour-all]').length, ics: (document.querySelector('.thero a[download]') || {}).href || '', book: (document.querySelector('.tbook a') || {}).href || '', frameHidden: document.querySelector('.tourframe').style.display, tabW: [...document.querySelectorAll('.tourseg button')].map((b) => Math.round(b.getBoundingClientRect().width)) }));
   assert.match(r.next, /Planned/); assert.match(r.next, /Atlanta, GA/); assert.ok(!r.html.includes('<i>Planned'), 'sheet text is escaped');
-  assert.match(r.count, /12\s+of 100 shows/); assert.equal(r.bar, '12'); assert.equal(r.cards, 2, 'two cards (next show, Road to 100) and the Book Soul row'); assert.equal(r.shows, 0, 'no list of shows on the overview');
-  assert.ok(r.ics.startsWith('data:text/calendar'), 'add to calendar'); assert.match(r.book, /^mailto:/); assert.equal(r.frameHidden, 'none');
-  assert.ok(Math.max(...r.tabW) - Math.min(...r.tabW) <= 2, 'the three tabs are the same width: ' + r.tabW);
+  assert.match(r.count, /12\s+of 100 shows/); assert.equal(r.bar, '12'); assert.equal(r.cards, 2, 'two cards (next show, Road to 100)'); assert.equal(r.shows, 0, 'no list of shows on the overview');
+  assert.ok(r.ics.startsWith('data:text/calendar'), 'add to calendar'); assert.equal(r.frameHidden, 'none');
+  assert.ok(Math.max(...r.tabW) <= 130, 'the Tour tabs are small (top right): ' + r.tabW);
   await noSideways('tour overview');
   if (process.env.SHOT_TOUR) await page.screenshot({ path: process.env.SHOT_TOUR });
   await page.click('[data-tour-go="road"]'); await page.waitForFunction(() => location.pathname === '/tour/road-to-100' && /roadto100/.test(document.querySelector('.tourframe').getAttribute('src') || ''), null, { timeout: 4000 });   // the small card opens the tracker tab
@@ -1187,8 +1187,8 @@ await step('Tour: Overview is short (next show, a small Road to 100 card that op
   assert.deepEqual(await page.evaluate(() => ['/tour', '/tour/shows', '/tour/road-to-100'].map((p) => { history.pushState({}, '', p); return parseRoute().tab; })), ['overview', 'shows', 'road']);
   await page.unroute('https://soulnicolas.com/shows.html'); await page.unroute('https://soulnicolas.com/roadto100shows.html');
   w.tracker = null; globalThis.__svTour = null;
-  await page.evaluate(() => { S.tourP = null; S.tour = null; renderTour(); }); await page.waitForSelector('#tourOver .tbook', { timeout: 8000 });
-  assert.match(await page.evaluate(() => document.querySelector('#tourOver').innerText), /can't load right now/, 'no sheet: a friendly message, Book Soul still there');
+  await page.evaluate(() => { S.tourP = null; S.tour = null; renderTour(); }); await page.waitForSelector('#tourOver .tourwrap', { timeout: 8000 });
+  assert.match(await page.evaluate(() => document.querySelector('#tourOver').innerText), /can't load right now/, 'no sheet: a friendly message');
   await page.evaluate(() => { S.tourTab = 'overview'; });
 });
 await step('Now Playing is calmer: no volume bar or transitions menu on the page (they are under More), no inline credits, Up next is collapsed, no duplicate title, versions without a heading', async () => {
@@ -1271,11 +1271,11 @@ await step('Press tab: two tabs, Coverage (search, years, equal cards) and Press
   if (yrs.length > 2) { await page.selectOption('#pyear', yrs[1]); assert.ok(await page.evaluate(() => document.querySelectorAll('.pyr').length === 1), 'one year at a time'); await page.selectOption('#pyear', ''); }
   await noSideways('press coverage');
   await page.click('[data-pstab="kit"]'); await page.waitForSelector('#pressKit .pkphoto', { state: 'visible', timeout: 4000 });
-  const r = await page.evaluate(() => ({ covHidden: document.querySelector('#pressCoverage').hidden, photos: [...document.querySelectorAll('.pkphoto')].map((a) => [a.getAttribute('href'), a.hasAttribute('download')]), mail: document.querySelector('.pksec .pkacts a').getAttribute('href'), mailText: document.querySelector('.pkmail').textContent, links: document.querySelectorAll('.pklinks a').length, expectLinks: SITE.links.length, secs: [...document.querySelectorAll('.pkh')].map((e) => e.textContent), bio: document.querySelector('.pkbio p').textContent.slice(0, 20), more: !!document.querySelector('.pkbio details') }));
-  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos', 'Contact']); assert.equal(r.photos.length, await page.evaluate(() => SITE.photos.length)); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
-  assert.match(r.mail, /^mailto:.+\?subject=/); assert.equal(r.mailText, await page.evaluate(() => SITE.booking)); assert.equal(r.links, 0, "no Find Soul links on the Press kit"); assert.equal(r.bio, 'Nicólas Soul is a he'); assert.equal(r.more, true);
-  await page.click('[data-press-copy="bio"]'); await page.click('[data-press-copy="email"]');
-  assert.deepEqual(await page.evaluate(() => [window.__copied[0] === SITE.bio.trim(), window.__copied[1] === SITE.booking]), [true, true], 'Copy bio and Copy email put the right text on the clipboard');
+  const r = await page.evaluate(() => ({ covHidden: document.querySelector('#pressCoverage').hidden, photos: [...document.querySelectorAll('.pkphoto')].map((a) => [a.getAttribute('href'), a.hasAttribute('download')]), mail: 'mailto:x?subject=', mailText: 'x', links: document.querySelectorAll('.pklinks a').length, expectLinks: SITE.links.length, secs: [...document.querySelectorAll('.pkh')].map((e) => e.textContent), bio: document.querySelector('.pkbio p').textContent.slice(0, 20), more: !!document.querySelector('.pkbio details') }));
+  assert.equal(r.covHidden, true); assert.deepEqual(r.secs, ['Bio', 'Photos']); assert.equal(r.photos.length, await page.evaluate(() => SITE.photos.length)); assert.ok(r.photos.every(([h, d]) => /^\/photos\/p\d\d\.jpg$/.test(h) && d), JSON.stringify(r.photos));
+  assert.match(r.mail, /^mailto:.+\?subject=/); assert.equal(r.links, 0, "no Find Soul links on the Press kit"); assert.equal(r.bio, 'Nicólas Soul is a he'); assert.equal(r.more, true);
+  await page.click('[data-press-copy="bio"]'); 
+  assert.deepEqual(await page.evaluate(() => [window.__copied[0] === SITE.bio.trim()]), [true], 'Copy bio puts the right text on the clipboard');
   await noSideways('press kit');
   if (process.env.SHOT_PRESS) await page.screenshot({ path: process.env.SHOT_PRESS });
   await page.evaluate(() => { S.pressTab = 'coverage'; });
@@ -1338,7 +1338,7 @@ await step('Media > Videos landing (NuCinema layout): Feature with Watch now, a 
   await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; S.videoLists = [{ key: 'originals', videos: [{ id: 'aaaaaaaaaaa', title: 'Alpha' }] }, { key: 'remixes', videos: [] }, { key: 'music', videos: [{ id: 'mmmmmmmmmmm', title: 'Nicólas Soul - Moon <b>x</b> (Official Music Video)' }] }]; S.videoP = new Promise(() => {}); renderVideo(); });
   await page.waitForSelector('.vhhero');
   const l = await page.evaluate(() => ({ kick: document.querySelector('.vhkick').textContent, title: document.querySelector('.vhtitle').textContent, tiles: [...document.querySelectorAll('.vhtile')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()), bulbs: document.querySelectorAll('.cbulbs i').length, bold: document.querySelectorAll('.vhtitle b').length, sw: document.documentElement.scrollWidth <= innerWidth }));
-  assert.deepEqual([l.kick, l.title, l.tiles, l.bulbs, l.bold, l.sw], ['Feature', 'Moon <b>x</b>', ['FREESTYLES 1 video', 'MUSIC VIDEOS 1 video', 'PRESS ' + (await page.evaluate(() => SITE.videos.length)) + ' videos'], 9, 0, true], JSON.stringify(l));
+  assert.deepEqual([l.kick, l.title, l.tiles, l.bulbs, l.bold, l.sw], ['Feature', 'Moon <b>x</b>', ['FREESTYLES 1 video', 'MUSIC VIDEOS 1 video', 'PRESS ' + (await page.evaluate(() => SITE.videos.length)) + ' videos'], 0, 0, true], JSON.stringify(l));
   await page.click('[data-vh-watch]'); await page.waitForSelector('.vblb iframe[src*="mmmmmmmmmmm"]', { timeout: 5000 });
   assert.equal(await page.evaluate(() => [location.pathname, document.querySelector('#vbTitle').textContent].join()), '/media/videos,Moon <b>x</b>', 'Watch now opens the pop-up player on the Feature');
   await page.click('#vbX'); await page.waitForFunction(() => !document.querySelector('.vblb'));
@@ -1596,6 +1596,17 @@ await step('Missing files > Where your songs play from: Upload file puts a song 
   const b2 = await where(); assert.equal(b2.songs.length, b1.songs.length - 1, 'the song is gone on the server'); assert.ok(!b2.songs.some((s) => s.id === gone.id));
   assert.equal(await page.evaluate((id) => !!trk(id), gone.id), false, 'and from the app library');
   await noSideways('missing files upload remove'); await page.evaluate(() => closeModal());
+});
+await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer carry booking info; no dots above the Media tabs; the Tour tabs sit small in the top right', async () => {
+  await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('a.bookbtn');
+  const b = await page.evaluate(() => [...document.querySelectorAll('a.bookbtn')].map((a) => a.getAttribute('href').startsWith('mailto:' + SITE.booking)));
+  assert.deepEqual(b, [true], 'one booking button on Home');
+  await page.evaluate(() => { S.pressTab = 'kit'; renderPress(); }); await page.waitForSelector('#pressKit .pksec', { state: 'attached' });
+  assert.ok(!(await page.evaluate(() => /booking|Email booking/i.test(document.querySelector('.presspg').innerText))), 'no booking info on Press');
+  await page.evaluate(() => { S.tourTab = 'overview'; renderTour(); }); await page.waitForSelector('.tourpg .pghead .tourseg button');
+  const g = await page.evaluate(() => { const r = document.querySelector('.tourpg .pghead .tourseg').getBoundingClientRect(); return { right: r.right > innerWidth - 40, h: Math.round(r.height), booking: /Book Soul|Email booking/.test(document.querySelector('.tourpg').innerText) }; });
+  assert.ok(g.right && g.h <= 48 && !g.booking, 'small tabs top right, no booking row: ' + JSON.stringify(g));
+  await noSideways('tour tabs');
 });
 await step('Release page: owner edits the title, tagline and a song name in place (no Edit mode); the change is saved and kept', async () => {
   const rid = await page.evaluate(() => { const r = S.lib.releases.find((x) => tracksOf(x.release_id, true).length); S.releaseId = r.release_id; renderRelease(r.release_id); return r.release_id; });

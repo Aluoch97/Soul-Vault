@@ -1,11 +1,7 @@
 /* Media tab in the NuCinema layout (Dec 20, 2026, Nick): marquee bulbs, a gold title, a wide Feature with the title on the picture,
    section pills, and a poster wall. Colours stay Soul Vault's. */
 .videopg { --cgold: #e0b865; --cgold-d: #c99a44; }
-.videopg .cbulbs { display: flex; justify-content: center; gap: 12px; padding: 10px 0 2px; }
-.videopg .cbulbs i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, rgba(224,184,101,.95) 0%, rgba(201,154,68,.5) 38%, transparent 72%); opacity: .3; animation: cchase 2.4s infinite ease-in-out; }
-.videopg .cbulbs i:nth-child(2n) { animation-delay: .6s; } .videopg .cbulbs i:nth-child(3n) { animation-delay: 1.2s; }
 @keyframes cchase { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .videopg .cbulbs i { animation: none; opacity: .7; } }
 .videopg .vidtabs button { border: 1px solid rgba(201,154,68,.35); background: rgba(201,154,68,.08); color: var(--cgold); }
 .videopg .vidtabs button[aria-selected="true"] { background: var(--cgold-d); border-color: var(--cgold); color: #140f05; }
 /* Feature: the title sits on the picture, like the cinema's hero */

@@ -1,5 +1,5 @@
 /* ── Press tab: two tabs, Coverage (search + the stories by year) and Press kit (bio, photos, contact, links) ──
-   Everything here comes from `SITE` (03-home-tour-press.js): `bio`, `booking`, `photos`, `links`, `press`. Text is escaped. */
+   Everything here comes from `SITE` (03-home-tour-press.js): `bio`, `photos`, `links`, `press`. Text is escaped. */
 const pressYear = p => (/\b(19|20)\d\d\b/.exec(p.date || '') || [])[0] || 'Earlier';
 // Newest first. A full date ("Jan 14, 2026") sorts by the day; a year alone ("2026") counts as the start of that year; no date goes last. Same date keeps the order they are listed in.
 function pressTime(p) {
@@ -21,8 +21,6 @@ function pressKitHtml() {
       <div class="pkacts"><button type="button" class="pill soft" data-press-copy="bio">Copy bio</button></div></section>
     ${photos.length ? `<section class="pksec" aria-label="Photos"><h3 class="pkh">Photos</h3><div class="pkphotos" role="list">${photos.map((n, i) => `<a role="listitem" class="pkphoto" href="/photos/${esc(n)}.jpg" download="nicolas-soul-${esc(n)}.jpg" aria-label="Download press photo ${i + 1}"><img src="/photos/${esc(n)}.jpg" alt="Press photo ${i + 1}" loading="lazy"><span>${I.dl}</span></a>`).join('')}</div>
       <p class="cs pkfoot">Tap a photo to download it (about 1400 px wide: good for web and social).</p></section>` : ''}
-    <section class="pksec" aria-label="Contact"><h3 class="pkh">Contact</h3><p class="pkmail">${esc(SITE.booking)}</p>
-      <div class="pkacts"><a class="pill main" href="mailto:${esc(SITE.booking)}?subject=${encodeURIComponent('Press / booking: Nicólas Soul')}">${I.mail}Email booking</a><button type="button" class="pill soft" data-press-copy="email">Copy email</button></div></section>
     </div>`;
 }
 function drawPressList() {

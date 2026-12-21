@@ -86,3 +86,10 @@ button.support { border: 0; cursor: pointer; font-family: inherit; }
 
 /* Edit in place inside Studio (Dec 21, 2026) */
 .studio .stutag { font-size: 13px; color: var(--dim); min-height: 18px; overflow-wrap: anywhere; }
+/* Soul Tour: the two small tabs sit in the top right corner of the page top (Dec 21, 2026, Nick) */
+.tourpg > .pghead { align-items: flex-start; }
+.tourpg .pghead .tourseg { flex: none; padding: 4px 0 0; gap: 4px; background: none; margin-left: auto; }
+.tourpg .pghead .tourseg button { flex: none; min-height: 32px; padding: 0 12px; font-size: 12px; }
+/* Booking: ONE button on Home, under Support (Dec 21, 2026, Nick) */
+.bookbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(260px, 100%); margin: 10px auto 0; min-height: 44px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.25)); background: rgba(255,255,255,.06); color: var(--text, #fff); font-weight: 700; font-size: 15px; text-decoration: none; }
+.bookbtn svg { width: 18px; height: 18px; }
