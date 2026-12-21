@@ -239,3 +239,6 @@ body.mini-off .mini { display: none !important; }
 .alw .rowback { position: absolute; top: 0; bottom: 0; left: 74px; right: 48px; z-index: 3; display: flex; flex-wrap: wrap; align-content: center; gap: 4px 12px; font-size: 12px; color: #fff; pointer-events: none; }
 .alw .rowback b { font-weight: 800; font-size: 14px; }
 .alw.flipped .alt { visibility: hidden; }
+/* Flip on the grids (Dec 21, 2026, Nick: cards were different widths and the year showed under a flipped card): every cover card fills its column, so the back is the same size as the front, and the caption under a flipped card is hidden (the back already lists the year). */
+.agw > .agc { width: 100%; }
+.agw.flipped .agc .agt, .agw.flipped .agc .cs { visibility: hidden; }
