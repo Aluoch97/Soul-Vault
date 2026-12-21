@@ -12,8 +12,8 @@ function renderVideo() {
   const inSection = S.videoHome === false;
   S.videoHome = !inSection;
   const sec = VIDEO_SECTIONS.find(x => x[0] === S.videoTab);
-  $('#main').innerHTML = `<div class="wrap sitepg presspg videopg ${inSection ? 'vidsection' : 'vidhome'}"><div class="cbulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
-    <header class="vidhead"><h1 class="vidh1">Soul <span>Media</span></h1><p class="cs">Videos and photos.</p></header>
+  $('#main').innerHTML = `<div class="wrap sitepg presspg videopg ${inSection ? 'vidsection' : 'vidhome'}">
+    ${pageHead('Videos and photos', 'Media')}<div class="cbulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
     ${mediaSwitch()}
     ${inSection ? `<div class="vhview"><button type="button" class="vidback" data-vidback>&larr; Back</button><h2 tabindex="-1">${esc(sec[1])}</h2></div>
       <div class="vidfind"><label class="vidsearch">${I.search}<input id="vq" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off" value="${esc(S.videoQ || '')}"></label><div id="videoSort"></div></div>` : ''}

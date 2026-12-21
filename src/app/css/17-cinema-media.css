@@ -6,9 +6,6 @@
 .videopg .cbulbs i:nth-child(2n) { animation-delay: .6s; } .videopg .cbulbs i:nth-child(3n) { animation-delay: 1.2s; }
 @keyframes cchase { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .videopg .cbulbs i { animation: none; opacity: .7; } }
-.videopg .vidhead { text-align: center; padding: 10px 0 6px; }
-.videopg .vidh1 { text-transform: uppercase; letter-spacing: .03em; font-weight: 800; font-size: clamp(30px, 8vw, 48px); background: linear-gradient(180deg, #f6f3ef 45%, var(--cgold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.videopg .vidh1 span { -webkit-text-fill-color: transparent; }
 .videopg .vidtabs button { border: 1px solid rgba(201,154,68,.35); background: rgba(201,154,68,.08); color: var(--cgold); }
 .videopg .vidtabs button[aria-selected="true"] { background: var(--cgold-d); border-color: var(--cgold); color: #140f05; }
 /* Feature: the title sits on the picture, like the cinema's hero */

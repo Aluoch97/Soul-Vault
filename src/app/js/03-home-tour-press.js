@@ -194,6 +194,7 @@ function renderTour() {
   const pages = { overview: '', road: '/roadto100shows.html' };
   if (!(S.tourTab in pages)) S.tourTab = 'overview';   // /tour/shows is the same page now: the shows sit under the overview
   $('#main').innerHTML = `<div class="wrap tourpg">
+    ${pageHead('Shows and the Road to 100', 'Tour')}
     <div class="tourseg" role="tablist" aria-label="Tour">
       <button role="tab" data-tourtab="overview">Tour</button><button role="tab" data-tourtab="road">Road to 100</button></div>
     <div class="tourover" id="tourOver" hidden></div>
@@ -214,8 +215,7 @@ function renderTour() {
 function renderPress() {
   clearPageBg(); S.view = 'press'; renderChrome();
   $('#main').innerHTML = `<div class="wrap sitepg presspg">
-    <div class="cbulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <header class="vidhead"><h1 class="vidh1">Soul <span>Press</span></h1><p class="cs">Features, reviews, interviews and a press kit.</p></header>
+    ${pageHead('Features, reviews and interviews', 'Press')}
     <div class="psseg" role="tablist" aria-label="Press"><button role="tab" data-pstab="coverage">Coverage</button><button role="tab" data-pstab="kit">Press kit</button></div>
     <div id="pressCoverage"><div id="pressFind"></div><div id="pressBody"></div></div>
     <div id="pressKit" hidden></div>

@@ -230,8 +230,8 @@ await step('Video tab: Freestyles (originals + remixes together), Music Videos a
   assert.equal(await page.evaluate(() => document.querySelectorAll('#tabs [data-nav]').length), 6, 'six tabs');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => b.dataset.nav)), ['home', 'library', 'video', 'tour', 'press', 'lore'], 'Video sits right next to Music');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs [data-nav]')].map((b) => [b.tagName, b.getAttribute('href')])), [['A', '/'], ['A', '/vault'], ['A', '/media/videos'], ['A', '/tour'], ['A', '/press'], ['A', '/lore']], 'the menu is real links with an address');
-  const look = await page.evaluate(() => ({ h1: getComputedStyle(document.querySelector('.vidh1')).textAlign, sub: getComputedStyle(document.querySelector('.vidhead .cs')).textAlign, tabs: document.querySelectorAll('.vidtabs, [data-vidtab]').length, rows: [...document.querySelectorAll('.vcrh h3')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()) }));
-  assert.deepEqual([look.h1, look.sub, look.tabs, look.rows], ['center', 'center', 0, ['Originals 2', 'Remixes 1']], 'the title is centred; a section shows rows of posters (Freestyles: Originals and Remixes): ' + JSON.stringify(look));
+  const look = await page.evaluate(() => ({ h1: getComputedStyle(document.querySelector('.pghead .brand')).textTransform, sub: getComputedStyle(document.querySelector('.pghead .hello')).textAlign, tabs: document.querySelectorAll('.vidtabs, [data-vidtab]').length, rows: [...document.querySelectorAll('.vcrh h3')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()) }));
+  assert.deepEqual([look.h1, look.sub, look.tabs, look.rows], ['uppercase', 'left', 0, ['Originals 2', 'Remixes 1']], 'the page top is in the Music tab style; a section shows rows of posters (Freestyles: Originals and Remixes): ' + JSON.stringify(look));
   const posters = () => page.evaluate(() => [...document.querySelectorAll('.vpost')].map((e) => [e.querySelector('.vptitle').textContent, e.querySelector('.vpbadge').textContent]));
   const sortBtns = () => page.evaluate(() => [...document.querySelectorAll('[data-vidsortsel] option')].map((o) => o.textContent + (o.selected ? '*' : '')));
   assert.deepEqual(await sortBtns(), ['Newest*', 'A–Z', 'Most viewed', 'Most liked'], 'one Sort dropdown, newest first by default');
@@ -259,17 +259,17 @@ await step('Video tab: Freestyles (originals + remixes together), Music Videos a
   assert.ok(tabs.every((t) => t[0] && t[1]), 'every tab button fits on screen and is tappable: ' + JSON.stringify(tabs));
   await noSideways('press');
 });
-await step('Lore: only the new-release, share-links and Settings buttons are at the top (no Karibu tena / Soul Vault greeting)', async () => {
+await step('Lore: the top is the Music tab style (small line, Soul Lore) with only the share-links and Settings buttons for the owner', async () => {
   await page.evaluate(() => renderLore());
   await page.waitForSelector('.wrap.lore .home-h');
   const t = await page.evaluate(() => { const w = document.querySelector('.wrap.lore'), h = w.querySelector('.home-h'); return { first: w.firstElementChild === h, hello: !!h.querySelector('.hello'), brand: !!h.querySelector('.brand'), btns: ['[data-nav="shares"]', '[data-nav="vault"]', '[data-newrel]'].map((q) => !!h.querySelector(q)) }; });
-  assert.ok(t.first, 'it is the very first thing on the Lore page'); assert.equal(t.hello, false, 'no greeting on Lore'); assert.equal(t.brand, false, 'no Soul Vault name on Lore'); assert.deepEqual(t.btns, [true, true, false], 'share links and Settings only here (Studio has its own button; new releases are made under Studio)');
+  assert.ok(t.first, 'it is the very first thing on the Lore page'); assert.equal(t.hello, true, 'a small line on Lore'); assert.equal(await page.evaluate(() => document.querySelector('.wrap.lore .home-h .brand').textContent), 'Soul Lore'); assert.deepEqual(t.btns, [true, true, false], 'share links and Settings only here (Studio has its own button; new releases are made under Studio)');
   await noSideways('lore page'); await page.click('.wrap.lore .home-h [data-nav="vault"]');
   await seen('Check YouTube setup');                                                                         // the avatar opens Settings
   const fctx = await phoneContext(), fan = await fctx.newPage();
   await fan.goto('https://soulnicolas.com/?s=PUB'); await fan.waitForSelector('.tabs [data-nav="library"]', { state: 'attached', timeout: 15000 }); await fan.evaluate(() => renderLore()); await fan.waitForSelector('.wrap.lore .lorenums');
   const f = await fan.evaluate(() => ({ header: !!document.querySelector('.wrap.lore .home-h'), buttons: document.querySelectorAll('.wrap.lore .round, .wrap.lore .avatar').length }));
-  assert.ok(!f.header && f.buttons === 0, 'fans get no greeting and no owner buttons on Lore: ' + JSON.stringify(f));
+  assert.ok(f.header && f.buttons === 0, 'fans get the page top but no owner buttons on Lore: ' + JSON.stringify(f));
   await fctx.close();
 });
 await step('Website insights: visitors, pages with time on each, devices, cities, sources, and who is on the site now', async () => {
@@ -1305,10 +1305,10 @@ await step('Video tab: search, Up next, Play the song for a video that is a song
   await noSideways('video tab'); await page.evaluate(() => { audio.pause(); trk('trk_a1').video_url = ''; S.videoLists = null; });
 });
 await step('Header buttons: Studio, Share links and a Settings gear (no "NS" letters); Studio and Shop pages have the gear too', async () => {
-  await page.evaluate(() => { renderLore(); }); await page.waitForSelector('.home-h-bar .hbtns');
-  const h = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.home-h-bar .hbtns button')].map((b) => [b.getAttribute('data-nav'), b.getAttribute('aria-label'), !!b.querySelector('svg'), b.textContent.trim()]) }));
+  await page.evaluate(() => { renderLore(); }); await page.waitForSelector('.wrap.lore .home-h .hbtns');
+  const h = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.wrap.lore .home-h .hbtns button')].map((b) => [b.getAttribute('data-nav'), b.getAttribute('aria-label'), !!b.querySelector('svg'), b.textContent.trim()]) }));
   assert.deepEqual(h.btns, [['studio', 'Studio', true, ''], ['shares', 'Share links', true, ''], ['vault', 'Settings', true, '']], JSON.stringify(h.btns));
-  await page.click('.home-h-bar [data-nav="studio"]'); await page.waitForSelector('.studio .vh', { timeout: 8000 });
+  await page.click('.wrap.lore .home-h [data-nav="studio"]'); await page.waitForSelector('.studio .vh', { timeout: 8000 });
   await page.waitForSelector('.studio #stuBio', { timeout: 15000 });   // wait until Studio has finished loading, or its late redraw lands on top of the next page
   assert.equal(await page.evaluate(() => document.querySelector('.studio .vh').innerText.includes('Studio')), true);
   const g = await page.evaluate(() => [document.querySelector('.studio .vh [data-nav="vault"]').textContent.trim(), !!document.querySelector('.studio .vh [data-nav="vault"] svg')]);
@@ -1318,11 +1318,11 @@ await step('Header buttons: Studio, Share links and a Settings gear (no "NS" let
   await page.evaluate(() => { renderVault(); document.querySelectorAll('details.sset').forEach((d) => { d.open = true; }); }); await page.waitForSelector('.vh [data-nav="library"]');
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'NS')), false, 'no "NS" button left on the Settings page');
   await noSideways('settings header');
-  if (process.env.SHOT_HDR) { await page.evaluate(() => renderLore()); await page.waitForSelector('.home-h-bar'); await page.locator('.home-h-bar').screenshot({ path: process.env.SHOT_HDR }); }
+  if (process.env.SHOT_HDR) { await page.evaluate(() => renderLore()); await page.waitForSelector('.wrap.lore .home-h'); await page.locator('.wrap.lore .home-h').screenshot({ path: process.env.SHOT_HDR }); }
 });
 await step('Media tab: Videos and Photos (the photos moved here from Lore); /media addresses; the older /video address still opens Videos', async () => {
   await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; renderVideo(); }); await page.waitForSelector('.mediasw');
-  const m = await page.evaluate(() => ({ tab: document.querySelector('#tabs [data-nav="video"]').textContent.trim(), sw: [...document.querySelectorAll('[data-mtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), path: location.pathname, h1: document.querySelector('.vidh1').textContent }));
+  const m = await page.evaluate(() => ({ tab: document.querySelector('#tabs [data-nav="video"]').textContent.trim(), sw: [...document.querySelectorAll('[data-mtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), path: location.pathname, h1: document.querySelector('.pghead .brand').textContent }));
   assert.deepEqual([m.tab, m.sw, m.path, m.h1], ['Media', ['Videos*', 'Photos'], '/media/videos', 'Soul Media'], JSON.stringify(m));
   await page.click('[data-mtab="photos"]'); await page.waitForSelector('.mphgrid .mph1');
   const p = await page.evaluate(() => ({ sw: [...document.querySelectorAll('[data-mtab]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), path: location.pathname, n: document.querySelectorAll('.mphgrid:not(.rel) .mph1').length, title: document.title }));

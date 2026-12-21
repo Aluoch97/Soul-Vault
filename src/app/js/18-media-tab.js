@@ -20,7 +20,7 @@ function renderMediaPhotos() {
   const soul = SITE.photos.map((f, i) => `<button type="button" role="listitem" class="mph1" data-lphoto="${i}" aria-label="Open photo ${i + 1}"><img src="/photos/${esc(f)}.jpg" alt="Nicólas Soul" loading="lazy" onerror="this.parentNode.remove()"><span class="mphlab">Photo ${i + 1}</span></button>`).join('');
   const rels = phRels.map(x => `<button type="button" role="listitem" class="mph1 mphrel" data-lore-phrel="${esc(x.r.release_id)}"><span class="mphimg"><img data-ss-src="${esc(x.ph[0].file_id)}" alt="" loading="lazy"></span><span class="mphtxt"><b>${esc(x.r.title)}</b><span class="cs">${x.ph.length} ${x.ph.length === 1 ? 'photo' : 'photos'}</span></span></button>`).join('');
   $('#main').innerHTML = `<div class="wrap sitepg presspg videopg mediapg">
-    <header class="vidhead"><h1 class="vidh1">Soul <span>Media</span></h1><p class="cs">Videos and photos.</p></header>
+    ${pageHead('Videos and photos', 'Media')}
     ${mediaSwitch()}${photoViewMenu(view)}
     <section class="mphsec" aria-label="Photos of Nicólas Soul"><h2 class="sh"><span><b>Photos</b> of Soul</span></h2>
       <div class="mphgrid ${view}" role="list">${soul}</div></section>
