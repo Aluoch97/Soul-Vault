@@ -1972,6 +1972,8 @@ await step('Story pictures: a song (Now Playing > More) and a project (release S
   assert.deepEqual(dims, [1080, 1920, true], 'a Story-sized picture');
   await page.click('[data-sc-share]'); await page.waitForFunction(() => window.__shared, null, { timeout: 12000 }).catch(async () => { throw new Error('share did not fire; toast: ' + (await page.evaluate(() => document.querySelector('#toast').textContent)) + ' / stage: ' + (await page.evaluate(() => window.__scStage)) + ' / scErr: ' + (await page.evaluate(() => window.__scErr)) + ' / modal: ' + (await page.evaluate(() => document.querySelector('#modal').className + ' hidden=' + document.querySelector('#modal').hidden))); });
   const sh = await page.evaluate(() => window.__shared); assert.equal(sh.files.length, 1, 'the picture goes to the share sheet as a file'); assert.equal(sh.files[0][1], 'image/png');
+  await page.evaluate(() => { window.__shared = null; }); await page.click('[data-sc-save]'); await page.waitForFunction(() => window.__shared, null, { timeout: 12000 }).catch(() => { throw new Error('Save picture did not open the share sheet (the way to reach Photos)'); });
+  assert.equal(await page.evaluate(() => window.__shared.files.length), 1, 'Save picture hands the picture to the share sheet, where an iPhone offers Save Image');
   await page.click('.scsheet [data-close]');
   await page.evaluate(() => { const r = rel(S.now.t.release_id); S.releaseId = r.release_id; openShareChoice(); });
   await page.waitForSelector('[data-story-card="release"]'); await page.click('[data-story-card="release"]'); await page.waitForSelector('.scsheet #scCan'); await page.click('.scsheet [data-close]');
