@@ -1,6 +1,6 @@
 /* ── Booking form (Dec 21, 2026, Nick) ──
    "Book Nicólas Soul" on Home opens a small form in place: what the booking is for, the date, where, how much they are paying and other details.
-   Sending calls the public edge function `bookingSubmit` (functions/_lib/booking.js), which e-mails support@nrnszn.com with the sender as the reply address.
+   Sending calls the public edge function `bookingSubmit` (functions/_lib/booking.js), which e-mails booking@soulnicolas.com with the sender as the reply address.
    After it goes, the form says "Thank you for your submission!". The button toggles the form; typed text stays while it is open. */
 const BOOKING_TYPES = ['Live show', 'Festival', 'Private event', 'Corporate event', 'Feature or collaboration', 'Interview or press', 'Other'];
 function wireBooking() {

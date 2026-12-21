@@ -599,7 +599,7 @@ await step('Booking form: the Book button opens a form in place; it checks the r
   const mails = [...w.mail, ...w.cfMail].filter((m) => /Booking request/.test(m.subject || ''));
   assert.equal(mails.length, 1, 'one e-mail went out');
   const m = mails[0], to = [].concat(m.to).map((x) => (x && x.address) || x).join(), body = String(m.text || '');
-  assert.equal(to, 'support@nrnszn.com', 'it goes to support@nrnszn.com'); assert.equal(m.reply_to, 'pat@example.com', 'replying answers the sender');
+  assert.equal(to, 'booking@soulnicolas.com', 'it goes to booking@soulnicolas.com'); assert.equal(m.reply_to, 'pat@example.com', 'replying answers the sender');
   for (const bit of ['Live show', '2027-03-20', 'Knoxville, TN', '$750', '45 minute set', 'Pat Promoter']) assert.ok(body.includes(bit), 'the e-mail has: ' + bit);
   await noSideways('booking form');
   await page.click('[data-book-done]'); assert.equal(await page.evaluate(() => document.querySelectorAll('#bookpanel').length), 0);

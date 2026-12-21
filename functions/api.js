@@ -841,7 +841,7 @@ export async function onRequestPost(ctx) {
         const r = await FN.joinSubmit(env.DB, args[0], request.headers.get('cf-connecting-ip'));
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
-    } else if (env.DB && fn === 'bookingSubmit') {   // the "Book Nicólas Soul" form on Home: public, e-mailed to support@nrnszn.com
+    } else if (env.DB && fn === 'bookingSubmit') {   // the "Book Nicólas Soul" form on Home: public, e-mailed to booking@soulnicolas.com
       try { return json({ ok: true, result: await BOOK.bookingSubmit(env, env.DB, args[0], request.headers.get('cf-connecting-ip')) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && fn === 'tribeEarly') {   // owner only: e-mail the Soul Tribe a private early-listen link to one release
