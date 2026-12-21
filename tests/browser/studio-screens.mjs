@@ -1601,6 +1601,9 @@ await step('Booking is ONE button on Home (mailto); Press kit and Tour no longer
   await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('a.bookbtn');
   const b = await page.evaluate(() => [...document.querySelectorAll('a.bookbtn')].map((a) => a.getAttribute('href').startsWith('mailto:' + SITE.booking)));
   assert.deepEqual(b, [true], 'one booking button on Home');
+  const row = await page.evaluate(() => { const s = document.querySelector('.homepg .support'), k = document.querySelector('.homepg .bookbtn'), rs = s.getBoundingClientRect(), rk = k.getBoundingClientRect(); const cs = getComputedStyle(s), ck = getComputedStyle(k); return { sameRow: Math.abs(rs.top - rk.top) < 4, apart: rk.left >= rs.right - 1, font: cs.fontFamily === ck.fontFamily && cs.fontSize === ck.fontSize && cs.fontWeight === ck.fontWeight && cs.letterSpacing === ck.letterSpacing && cs.textTransform === ck.textTransform }; });
+  assert.ok(row.sameRow && row.apart && row.font, 'Support and Book are on one row in the same type: ' + JSON.stringify(row));
+  await noSideways('home buttons');
   await page.evaluate(() => { S.pressTab = 'kit'; renderPress(); }); await page.waitForSelector('#pressKit .pksec', { state: 'attached' });
   assert.ok(!(await page.evaluate(() => /booking|Email booking/i.test(document.querySelector('.presspg').innerText))), 'no booking info on Press');
   await page.evaluate(() => { S.tourTab = 'overview'; renderTour(); }); await page.waitForSelector('.tourpg .pghead .tourseg button');
