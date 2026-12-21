@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.50 · Dec 21, 2026
+The terms page now has a short "Booking requests" section: the Book Nicólas Soul form sends a request, not a contract, and nothing is booked until the details are agreed in writing. The date at the top is updated.
+
 ## 5.49 · Dec 21, 2026
 The Support and Book panels side by side no longer run off the edge of the screen: they now share the page column evenly and stay fully inside it.
 
