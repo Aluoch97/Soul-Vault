@@ -1975,6 +1975,10 @@ await step('Music tab: the flip button is on the Large covers, Small covers and 
     assert.ok(/Year|year/.test(back.text) || /\d/.test(back.text), view + ': facts shown: ' + back.text);
     assert.ok(/songs/i.test(back.text), view + ': has the song count: ' + back.text);
     assert.ok(back.inside, view + ': the back stays inside its card'); assert.ok(!back.over, view + ': the facts fit without being cut: ' + JSON.stringify(back));
+    if (view === 'large') {
+      const g = await page.evaluate(() => { const w = [...document.querySelectorAll('.allgrid.large .agw')].slice(0, 4).map((x) => Math.round(x.querySelector('.agc img').getBoundingClientRect().width)); const f = document.querySelector('.agw.flipped'), b = f.querySelector('.slideback').getBoundingClientRect(), i = f.querySelector('.agc img').getBoundingClientRect(); return { w, same: Math.abs(b.width - i.width) < 2 && Math.abs(b.height - i.height) < 2, cap: getComputedStyle(f.querySelector('.agt')).visibility, yr: getComputedStyle(f.querySelector('.agc .cs')).visibility }; });
+      assert.ok(g.w.every((x) => Math.abs(x - g.w[0]) <= 1), 'all the covers are the same width: ' + g.w); assert.ok(g.same, 'the back is exactly the size of the cover'); assert.deepEqual([g.cap, g.yr], ['hidden', 'hidden'], 'no title or year left showing under a flipped cover');
+    }
     await noSideways('flip ' + view);
     await page.click(wrap + '.flipped .slideflip', { timeout: 6000 }); await page.waitForFunction((w) => !document.querySelector(w + '.flipped'), wrap, { timeout: 3000 });
     assert.equal(await page.evaluate(() => document.querySelectorAll('.slideback').length), 0, view + ': turned back, the back is gone');

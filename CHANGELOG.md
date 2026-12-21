@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.60 · Dec 21, 2026
+On Large covers, a flipped cover is now exactly the size of the front, and the title and year under it are hidden (the back already shows the year). Covers in that view also fill their column evenly; before, a short title could make a cover narrower than its neighbours.
+
 ## 5.59 · Dec 21, 2026
 The flip button with the stats is now on every Music tab view, not just the scrolling shelf. On Large covers and Small covers a small round button sits on each cover; tap it and the cover turns over to show the year, songs, features, videos, photos and reviews, and tap again to turn it back. On the List view the button is at the right end of each row and swaps the row to the same numbers in one line.
 
