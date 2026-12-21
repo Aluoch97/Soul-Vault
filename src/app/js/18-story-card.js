@@ -53,8 +53,8 @@ async function scDraw(canvas, r, t, url, style) {
     : { txt: INK, sub: 'rgba(21,17,13,.6)', bar: RED, strip: INK, stripTxt: PAPER, stripSub: GOLD, edge: GOLD, qrBg: PAPER, qrInk: INK };
   if (style === 'kenya') {
     ctx.fillStyle = K.black; ctx.fillRect(0, 0, W, 620); ctx.fillStyle = K.white; ctx.fillRect(0, 620, W, 22);
-    ctx.fillStyle = K.red; ctx.fillRect(0, 642, W, 660); ctx.fillStyle = K.white; ctx.fillRect(0, 1302, W, 22);
-    ctx.fillStyle = K.green; ctx.fillRect(0, 1324, W, H - 1324);
+    ctx.fillStyle = K.red; ctx.fillRect(0, 642, W, 810); ctx.fillStyle = K.white; ctx.fillRect(0, 1452, W, 22);
+    ctx.fillStyle = K.green; ctx.fillRect(0, 1474, W, H - 1474);
   } else if (style === 'vinyl') {
     const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a0f3d'); g.addColorStop(.55, '#6b1d4f'); g.addColorStop(1, '#e8743b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   } else {
@@ -63,14 +63,14 @@ async function scDraw(canvas, r, t, url, style) {
   }
   if (style !== 'vinyl') for (let i = 0; i < 2600; i++) { ctx.fillStyle = style === 'poster' ? `rgba(60,40,20,${(rnd() * .09).toFixed(3)})` : `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3); }
   const img = await scCover(r);
-  const fw = 700, fx = (W - fw) / 2, fy = 280, pad = 30, cover = fw - pad * 2;
+  const fw = 640, fx = (W - fw) / 2, fy = 255, pad = 30, cover = fw - pad * 2;
   if (style === 'vinyl' || style === 'kenya') {
     // a record: grooves, the cover as its label, a gold rim
-    const cx = W / 2, cy = fy + fw / 2 + 10, R = 370;
+    const cx = W / 2, cy = fy + fw / 2 + 10, R = 335;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; for (let rr = 250; rr < R - 6; rr += 11) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; for (let rr = 228; rr < R - 6; rr += 11) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.stroke(); }
     ctx.strokeStyle = style === 'kenya' ? '#fff' : GOLD; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, 7); ctx.stroke();
-    const L = 232; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, L, 0, 7); ctx.clip();
+    const L = 210; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, L, 0, 7); ctx.clip();
     if (img) { const sc = Math.max(L * 2 / img.width, L * 2 / img.height); ctx.drawImage(img, cx - img.width * sc / 2, cy - img.height * sc / 2, img.width * sc, img.height * sc); } else { ctx.fillStyle = GOLD; ctx.fillRect(cx - L, cy - L, L * 2, L * 2); }
     ctx.restore(); ctx.fillStyle = '#0b0710'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, 7); ctx.fill();
   } else {
@@ -83,18 +83,18 @@ async function scDraw(canvas, r, t, url, style) {
   }
   // title: big stencil letters
   const title = String(t ? t.title : r.title).toUpperCase();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = th.txt; let fs = 128; ctx.font = `${fs}px ${HEAD}`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = th.txt; let fs = 118; ctx.font = `${fs}px ${HEAD}`;
   let tl = scWrap(ctx, title, fw, 2); while (fs > 70 && tl.some(l => ctx.measureText(l).width > fw)) { fs -= 8; ctx.font = `${fs}px ${HEAD}`; tl = scWrap(ctx, title, fw, 2); }
-  let ty = fy + fw + (style === 'poster' ? 170 : 200); tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.02; });
-  const lb = ty - fs * 1.02; ctx.fillStyle = th.bar; ctx.fillRect(fx, lb + 26, 150, 10);
-  ctx.fillStyle = th.txt; ctx.font = font(800, 38); ctx.fillText(String((t && t.artist) || relArtist(r)).toUpperCase().slice(0, 40), fx, lb + 96);
-  if (t) { ctx.fillStyle = th.sub; ctx.font = font(600, 30); ctx.fillText(String(r.title).slice(0, 48), fx, lb + 140); }
+  let ty = fy + fw + (style === 'poster' ? 180 : 215); tl.forEach(l => { ctx.fillText(l, fx, ty); ty += fs * 1.1; });
+  const lb = ty - fs * 1.1; ctx.fillStyle = th.bar; ctx.fillRect(fx, lb + 44, 150, 10);
+  ctx.fillStyle = th.txt; ctx.font = font(800, 38); ctx.fillText(String((t && t.artist) || relArtist(r)).toUpperCase().slice(0, 40), fx, lb + 124);
+  if (t) { ctx.fillStyle = th.sub; ctx.font = font(600, 30); ctx.fillText(String(r.title).slice(0, 48), fx, lb + 176); }
   // strip: QR (a picture cannot be tapped, but it can be scanned) and the address in words
-  const sy = 1470, sh = 230, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
+  const sy = 1500, sh = 210, qr = await scQrMatrix(url), shown = String(url).replace(/^https?:\/\//, '');
   ctx.fillStyle = th.strip; ctx.fillRect(0, sy, W, sh); ctx.fillStyle = th.edge; ctx.fillRect(0, sy - 8, W, 8);
   let tx = fx;
   if (qr) {
-    const box = 190, qx = fx, qy = sy + (sh - box) / 2; ctx.fillStyle = th.qrBg; ctx.fillRect(qx, qy, box, box);
+    const box = 170, qx = fx, qy = sy + (sh - box) / 2; ctx.fillStyle = th.qrBg; ctx.fillRect(qx, qy, box, box);
     const m = 12, cell = (box - m * 2) / qr.n; ctx.fillStyle = th.qrInk;
     for (let rr = 0; rr < qr.n; rr++) for (let c = 0; c < qr.n; c++) if (qr.dark(rr, c)) ctx.fillRect(qx + m + c * cell, qy + m + rr * cell, Math.ceil(cell), Math.ceil(cell));
     tx = qx + box + 36;
