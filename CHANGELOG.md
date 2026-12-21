@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.42 · Dec 21, 2026
+On Media > Photos the View button now sits on the same row as Videos and Photos. In a video section, Back and the Sort menu share one centred row above the title and search. The × on the video pop-up is centred in its circle.
+
 ## 5.41 · Dec 21, 2026
 The close button on the video pop-up now sits in its own bar above the video, so it no longer covers the YouTube title. The row of gold dots above the Videos and Photos tabs is gone. On Soul Tour the Tour and Road to 100 tabs are now small and sit in the top right corner. Booking is now ONE button on Home (under Support); the booking lines on Press and Tour are gone.
 
