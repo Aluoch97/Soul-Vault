@@ -133,6 +133,7 @@ function renderHome() {
       <figcaption><span class="latlabel">${label}</span><span class="lattitle2">${esc(v[1])}</span></figcaption></figure>`;
   $('#main').innerHTML = `<div class="wrap sitepg homepg">
     <section class="sitehero">
+      <img class="herologo" src="/logo-wings.png" width="900" height="514" alt="" decoding="async">
       <h1 class="herot">Nicólas <span>Soul</span></h1>
       <p class="herop">${esc(SITE.tagline)}</p>
       <div class="linkgrid" role="group" aria-label="Social icons">${SITE.links.map(l => `<a class="soc" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" title="${esc(l[0])}">${BRAND[l[0]] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${BRAND[l[0]]}"/></svg>` : esc(l[0])}</a>`).join('')}</div>
