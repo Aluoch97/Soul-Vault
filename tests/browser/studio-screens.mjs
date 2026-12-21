@@ -577,7 +577,7 @@ await step('Start from a SoundCloud link in the New release form; Songs on links
   await page.evaluate(() => closeModal());
 });
 await step('Media: the Videos | Photos tabs sit on the left on the Videos landing, a video section and Photos', async () => {
-  const left = () => page.evaluate(() => { const r = document.querySelector('.mediasw').getBoundingClientRect(); return r.left < 24 && r.width < innerWidth * 0.8; });
+  const left = () => page.evaluate(() => { const b = [...document.querySelectorAll('.mediasw button')], f = b[0].getBoundingClientRect(), l = b[b.length - 1].getBoundingClientRect(); return f.left < 24 && l.right < innerWidth * 0.8; });
   await page.evaluate(() => { S.mediaTab = 'videos'; S.videoHome = true; renderVideo(); }); await page.waitForSelector('.mediasw');
   assert.equal(await left(), true, 'Videos landing: tabs on the left');
   await page.evaluate(() => { S.videoHome = false; S.videoTab = 'freestyles'; try { renderVideo(); } catch (e) { /* section may need a key */ } });
@@ -588,6 +588,7 @@ await step('Booking form: the Book button opens a form in place; it checks the r
   await page.evaluate(() => { S.view = 'home'; renderHome(); }); await page.waitForSelector('[data-book-open]');
   await page.click('[data-book-open]'); await page.waitForSelector('#bookpanel form');
   assert.equal(await page.evaluate(() => document.querySelector('#bookpanel select').options.length), 8, 'a dropdown of what the booking is for');
+  assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.tagName), 'SELECT', 'opening the form does not pop the dropdown open by itself');
   await page.click('#bookpanel [type=submit]'); assert.match(await page.textContent('.bookerr'), /what you are booking/i, 'asks for the type first');
   await page.selectOption('#bookpanel [name=type]', 'Live show'); await page.fill('#bookpanel [name=date]', '2027-03-20'); await page.fill('#bookpanel [name=where]', 'Knoxville, TN');
   await page.fill('#bookpanel [name=budget]', '$750'); await page.fill('#bookpanel [name=details]', 'A 45 minute set at a small festival.');

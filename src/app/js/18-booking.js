@@ -43,7 +43,6 @@ function wireBooking() {
         panel.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       } catch (x) { say((x && x.message) || 'That did not go through. Please try again, or e-mail ' + SITE.booking + '.'); send.disabled = false; send.textContent = 'Send request'; }
     });
-    panel.querySelector('select').focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }
