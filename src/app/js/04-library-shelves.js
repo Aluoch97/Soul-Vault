@@ -1,11 +1,13 @@
 /* ── library ── */
 // The top of the Music and Lore pages: the greeting and Soul Vault name, and for the owner the new-release, share-links and Settings buttons.
+// The top of every page, in the Music tab's style (Dec 21, 2026, Nick): a small dim line, then the big two-colour name. `right` is optional extra HTML (the owner's buttons on Lore).
+function pageHead(kicker, name, right) { return `<header class="home-h pghead"><div><div class="hello">${esc(kicker)}</div><div class="brand">Soul <span>${esc(name)}</span></div></div>${right || ''}</header>`; }
 function homeHeader(withButtons) {
   if (withButtons) {   // the Lore page: no greeting or name, only the owner's buttons (nothing at all for fans)
-    return OWNER ? `<header class="home-h home-h-bar"><div class="hbtns">
+    return pageHead('The story so far', 'Lore', OWNER ? `<div class="hbtns">
           <button class="round" data-nav="studio" aria-label="Studio">${I.edit}</button>
           <button class="round" data-nav="shares" aria-label="Share links">${I.link}</button>
-          <button class="round" data-nav="vault" aria-label="Settings">${I.gear}</button></div></header>` : '';
+          <button class="round" data-nav="vault" aria-label="Settings">${I.gear}</button></div>` : '');
   }
   return `<header class="home-h">
         <div><div class="hello">${OWNER ? 'Karibu tena' : 'Karibu, ' + esc((S.share && S.share.fan_name) || 'family')}</div><div class="brand">Soul <span>Vault</span></div></div>

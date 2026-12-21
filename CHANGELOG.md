@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.38 · Dec 21, 2026
+Every page now starts the way the Music tab does: a small dim line, then the big name in two colours (Soul Press, Soul Media, Soul Tour, Soul Lore). The old centred titles are gone, and Lore now has a title for everyone.
+
 ## 5.37 · Dec 20, 2026
 Media > Videos now looks like NuCinema. It opens on a wide Feature with a Watch now button and a tile for Freestyles, Music Videos and Press. A tile shows rows of tall posters (Freestyles has an Originals row and a Remixes row), with search and sort. Tap a poster and the video plays in a pop-up player with its title, buttons, an Autoplay switch and the list of the other videos. Songs with no cover now show their title on the scrolling shelf too, and the title text on drawn covers is smaller.
 
