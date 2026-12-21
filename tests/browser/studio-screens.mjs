@@ -1301,6 +1301,14 @@ await step('Video tab: search, Up next, Play the song for a video that is a song
   await page.uncheck('#vbAuto'); assert.equal(await page.evaluate(() => S.videoNext), null, 'switched off: nothing plays next');
   await page.check('#vbAuto'); assert.equal(await page.evaluate(() => typeof S.videoNext), 'function', 'switched on again');
   await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
+  // Shorts loop and never say "ended": the clock decides (near the end, or time jumping back to the start)
+  const clk = (info) => page.evaluate((i) => { const fr = document.querySelector('.vblb iframe'); window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source: fr.contentWindow, data: JSON.stringify({ event: 'infoDelivery', info: i }) })); return document.querySelector('#vbTitle').textContent; }, info);
+  assert.equal(await clk({ duration: 20, currentTime: 5 }), 'Alpha one', 'mid-clip does not skip');
+  assert.equal(await clk({ currentTime: 19.8 }), 'Bravo <b>two</b>', 'reaching the end of the clip plays the next one');
+  await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
+  await clk({ duration: 20, currentTime: 18.5 });
+  assert.equal(await clk({ currentTime: 0.3 }), 'Bravo <b>two</b>', 'a looping clip jumping back to the start counts as finished');
+  await page.click('.vbep:has-text("Alpha one")'); await page.waitForFunction(() => document.querySelector('#vbTitle').textContent === 'Alpha one');
   await page.click('[data-vb-song]'); await page.waitForFunction(() => S.now && S.now.t.track_id === 'trk_a1' && !document.querySelector('.vblb'), null, { timeout: 6000 });   // the pop-up closes and the song plays
   await noSideways('video tab'); await page.evaluate(() => { audio.pause(); trk('trk_a1').video_url = ''; S.videoLists = null; });
 });

@@ -80,7 +80,7 @@ function openVideoBox(list, i, secLabel) {
     const v = list[n]; if (!v) return; S.videoCur = n;
     $('#vbBadge').textContent = v.tag || ''; $('#vbTitle').textContent = vidTitle(v.title); $('#vbMeta').textContent = vidMeta(v);
     const f = document.createElement('iframe'); f.className = 'latplayer'; f.title = vidTitle(v.title); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; web-share'; f.allowFullscreen = true;
-    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     f.addEventListener('load', () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com'); } catch (x) { /* no end notice: autoplay next just will not happen */ } });
     $('#vbPlayer').replaceChildren(f);
     const song = S.lib && S.lib.tracks.find(t => ytId(t.video_url) === v.id && !hidden(t) && primaryOf(t));

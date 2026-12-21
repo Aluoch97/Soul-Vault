@@ -6,7 +6,21 @@ window.addEventListener('message', e => {
   const fr = document.querySelector('.vblb iframe'); if (!fr || e.source !== fr.contentWindow) return;
   let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
   const state = d && (d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info ? d.info.playerState : null);
-  if (state === 0) { const next = S.videoNext; S.videoNext = null; next(); }   // 0 = ended
+  let over = state === 0;   // 0 = ended
+  // YouTube Shorts (most of the freestyles) loop in the player and never say "ended": watch the clock too. A clip is over when it reaches its last
+  // moments, or when its time jumps back to the start after it had been near the end (the loop). Reset for each new player.
+  const info = d && d.info && (d.event === 'infoDelivery' || d.event === 'initialDelivery') ? d.info : null;
+  if (!over && info) {
+    const c = fr.__clk || (fr.__clk = { dur: 0, last: 0, near: false });
+    if (typeof info.duration === 'number' && info.duration > 0) c.dur = info.duration;
+    if (typeof info.currentTime === 'number') {
+      const t = info.currentTime;
+      if (c.near && t < c.last - 1) over = true;
+      else if (c.dur > 3 && t >= c.dur - 0.3) over = true;
+      c.near = c.dur > 3 && t >= c.dur - 2; c.last = t;
+    }
+  }
+  if (over) { const next = S.videoNext; S.videoNext = null; if (next) next(); }
 });
 
 /* ── Video tab speed ──

@@ -954,11 +954,12 @@ test('Video tab: each video carries its upload date, views and likes (likes can 
   w.env.YOUTUBE_API_KEY = 'test-yt-key';
   const ids = Array.from({ length: 60 }, (_, i) => 'v' + String(i).padStart(10, '0'));
   w.youtube.videos = Object.fromEntries(ids.map((id, i) => [id, 'Song ' + i]));
-  w.youtube.stats = Object.fromEntries(ids.map((id, i) => [id, { at: '2025-01-' + String(1 + (i % 28)).padStart(2, '0') + 'T10:00:00Z', views: i * 10, likes: i === 3 ? null : i }]));
+  w.youtube.stats = Object.fromEntries(ids.map((id, i) => [id, { at: '2025-01-' + String(1 + (i % 28)).padStart(2, '0') + 'T10:00:00Z', views: i * 10, likes: i === 3 ? null : i, comments: i === 3 ? null : i * 2 }]));
   w.youtube.playlists = { [O]: { title: 'Originals', videos: ids.map((id, i) => ({ id, title: 'Song ' + i })) }, [R]: { title: 'Remixes', videos: [{ id: ids[0], title: 'Song 0' }] } };
   const r = (await w.call('getVideoLists', [])).result.lists;
   assert.equal(r[0].videos.length, 60); assert.deepEqual([r[0].videos[7].views, r[0].videos[7].likes, r[0].videos[7].at], [70, 7, '2025-01-08T10:00:00Z']);
   assert.equal(r[0].videos[3].likes, null, 'hidden likes are null, not 0');
+  assert.equal(r[0].videos[7].comments, 14); assert.equal(r[0].videos[3].comments, null, 'comments switched off are null, not 0');
   assert.equal(r[0].videos[59].views, 590, 'the second batch of 50 is read too');
   assert.equal(w.ytCalls.filter(c => c.path === 'videos').length >= 2, true);
 }));
