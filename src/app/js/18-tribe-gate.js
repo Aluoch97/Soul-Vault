@@ -16,7 +16,7 @@ runFetch = function (fn, ...a) {
     const sid = tribeSid();
     if (fn === 'getShare' && sid) a = [a[0], sid];
     else if (fn === 'getPlaylists' && sid) a = [a[0], a[1], sid];
-    else if (fn === 'getMilestones') a = [sid];
+    else if (fn === 'getMilestones') a = [sid, BOOT.token || ''];
   } else if (fn === 'getMilestones') a = [BOOT.key];
   return __runFetchTribe(fn, ...a);
 };

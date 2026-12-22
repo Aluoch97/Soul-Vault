@@ -71,6 +71,8 @@ test('tribe: sign-in link -> session -> everything; links work once; same answer
   assert.equal((await w.owner('saveMilestones', [{ title: 'First show' }])).ok, true);
   assert.equal((await w.call('getMilestones', [v.sid])).result.length, 1, 'members read the milestones');
   assert.deepEqual((await w.call('getMilestones', ['f'.repeat(48)])).result, [], 'a made-up session gets none');
+  assert.deepEqual((await w.call('getMilestones', ['', 'PUB'])).result, [], 'the public link alone gets none');
+  assert.equal((await w.call('getMilestones', ['', 'FAN'])).result.length, 1, 'a personal fan link sees them');
   assert.equal((await w.call('getShare', ['PUB', 'f'.repeat(48)])).result.tribe.member, false);
   assert.equal((await w.call('tribeSignOut', [v.sid])).ok, true);
   assert.equal((await w.call('getShare', ['PUB', v.sid])).result.tribe.member, false, 'signed out');

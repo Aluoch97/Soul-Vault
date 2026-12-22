@@ -108,6 +108,8 @@ async function edgeShare(ctx, args) {
 }
 // The public site's own link (site.config.json publicToken; PUBLIC_TOKEN can stand in for it, the tests use that).
 const isPublicToken = (env, token) => { const p = String((env && env.PUBLIC_TOKEN) || cfg.publicToken || ''); return !!p && String(token || '') === p; };
+// A personal "all" link Nick made for someone (not the public site's link): it sees everything, the Lore's milestones included.
+const personalAllLink = async (ctx, token) => { if (!token || isPublicToken(ctx.env, token)) return false; const lib = await library(ctx); const s = lib && findShare(lib, String(token), new Date()); return !!(s && s.target_type === 'all'); };
 // Calls that would hand the whole library to a stranger if Apps Script (the spare) answered them for the public link: never sent there.
 const noSpare = (env, fn, a) => (fn === 'getShare' && isPublicToken(env, a[0])) || (fn === 'getPlaylists' && isPublicToken(env, a[1])) || (fn === 'getMilestones');
 
@@ -828,7 +830,7 @@ export async function onRequestPost(ctx) {
         return json({ ok: true, result: fn === 'pushStatus' ? Object.assign(await PU.pushStatus(env.DB, env), { auto: await AP.getAutoSettings(env.DB) }) : await PU.pushSend(env.DB, env, args[1]) });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (fn === 'getMilestones' && env.DB) {   // the Lore page's milestones: the owner and signed-in Soul Tribe subscribers (args[0] = owner key or Tribe session)
-      if (!isOwner(env, args[0]) && !(await TRIBE.member(env.DB, args[0]))) return json({ ok: true, result: [] });
+      if (!isOwner(env, args[0]) && !(await TRIBE.member(env.DB, args[0])) && !(await personalAllLink(ctx, args[1]))) return json({ ok: true, result: [] });
       return json({ ok: true, result: await MILE.getMilestones(env.DB) });
     } else if (env.DB && TRIBE.TRIBE_PUBLIC.indexOf(fn) > -1) {   // Soul Tribe sign-in: an emailed one-time link opens the members-only parts on that device
       try {

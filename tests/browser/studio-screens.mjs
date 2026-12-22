@@ -2058,6 +2058,27 @@ await step('fans never see the hidden test release', async () => {
   const lib = (await w.call('getShare', ['PUB'])).result;
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');
 });
+await step('Soul Tribe only: on the public link a stranger sees locked cards (Unreleased, Lore), asks for a link; the emailed link signs the phone in and opens them', async () => {
+  w.env.PUBLIC_TOKEN = 'PUB';   // in this test world the public site's link is PUB
+  const tctx = await phoneContext(), fan = await tctx.newPage(); fan.on('pageerror', (e) => problems.push('tribe page error: ' + e.message));
+  try {
+    await fan.goto('https://soulnicolas.com/vault?s=PUB'); await fan.waitForSelector('.tgate[data-tgate="unreleased"]', { state: 'attached', timeout: 15000 });
+    assert.equal(await fan.locator('#unreleased').count(), 0, 'no real Unreleased area for a stranger');
+    await fan.evaluate(() => document.querySelector('.tgate [data-tg-in]').click()); await fan.fill('.tgate [data-tg-form] input', 'nobody@example.com');
+    await fan.evaluate(() => document.querySelector('.tgate [data-tg-form] button[type="submit"]').click());
+    await fan.waitForFunction(() => /If nobody@example\.com is in the Soul Tribe/.test((document.querySelector('.tgate .tg-msg') || {}).textContent || ''), null, { timeout: 8000 });
+    await fan.evaluate(() => renderLore()); await fan.waitForSelector('.tgate[data-tgate="lore"]', { state: 'attached', timeout: 8000 });
+    assert.equal(await fan.locator('#loreTimeline').count(), 0, 'no Lore for a stranger');
+    assert.equal((await w.call('joinSubmit', [{ firstName: 'Amani', email: 'amani.tribe@example.com', emailConsent: true }])).ok, true);
+    const before = w.mail.length; assert.equal((await w.call('tribeLink', ['amani.tribe@example.com'])).ok, true);
+    const code = (String((w.mail[before] || {}).text || '').match(/\?tribe=([0-9a-f]{48})/) || [])[1]; assert.ok(code, 'a sign-in link was emailed');
+    await fan.goto('https://soulnicolas.com/?s=PUB&tribe=' + code);
+    await fan.waitForFunction(() => /You're in the/.test((document.querySelector('#tribe') || {}).textContent || ''), null, { timeout: 15000 });
+    assert.ok(!/tribe=/.test(fan.url()), 'the code is taken out of the address');
+    await fan.evaluate(() => renderLibrary()); await fan.waitForSelector('#unreleased', { state: 'attached', timeout: 8000 });
+    assert.equal(await fan.locator('.tgate').count(), 0, 'no locked cards once signed in');
+  } finally { delete w.env.PUBLIC_TOKEN; await tctx.close(); }
+});
 await step('no console errors or page errors the whole time', async () => { assert.deepEqual(problems, [], problems.join(' | ').slice(0, 500)); });
 
 await browser.close(); w.done();
