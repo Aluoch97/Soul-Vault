@@ -12,7 +12,7 @@ function normalizeLib(lib) {
 }
 
 /* ── instant start: show the last catalog right away, then refresh ── */
-const libCacheKey = () => 'sv_lib_cache:' + (BOOT.token ? 'share:' + BOOT.token : 'owner');
+const libCacheKey = () => 'sv_lib_cache:' + (BOOT.token ? 'share:' + BOOT.token + (tribeSid() ? ':tribe' : '') : 'owner');   // a signed-in Soul Tribe copy is kept apart (18-tribe-gate.js)
 function libCacheGet() {
   try { const c = JSON.parse(localStorage.getItem(libCacheKey()) || 'null'); return c && Date.now() - c.at < 14 * 864e5 ? c.lib : null; } catch (e) { return null; }
 }

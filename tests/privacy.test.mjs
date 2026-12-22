@@ -14,3 +14,8 @@ test('privacy page: the booking form is explained', () => {
   for (const must of ['booking request', 'booking@soulnicolas.com'])
     assert.ok(page.includes(must), 'the privacy page should mention: ' + must);
 });
+
+test('privacy page: the Soul Tribe sign-in is explained', () => {
+  for (const must of ['Sign in to the Soul Tribe parts', 'one-time sign-in link', 'Sign out on this device'])
+    assert.ok(page.includes(must), 'the privacy page should mention: ' + must);
+});

@@ -66,7 +66,8 @@ async function runFetch(fn, ...a) {
   try { ({ r, j } = await call(BOOT.api)); }
   catch (e) {
     firstErr = String((e && e.message) || e).slice(0, 80);
-    if (BOOT.gas && BOOT.gas !== BOOT.api) { try { ({ r, j } = await call(BOOT.gas)); } catch (e2) { throw new Error('Could not reach Soul Vault. Check your internet connection.'); } }
+    // (not for the public library: the spare does not know the Soul Tribe rules, see 18-tribe-gate.js)
+    if (BOOT.gas && BOOT.gas !== BOOT.api && !(BOOT.token && /^(getShare|getPlaylists|getMilestones|tribe[A-Z]\w*)$/.test(fn))) { try { ({ r, j } = await call(BOOT.gas)); } catch (e2) { throw new Error('Could not reach Soul Vault. Check your internet connection.'); } }
     else throw new Error('Could not reach Soul Vault. Check your internet connection.');
   }
   if (!j.ok && j.error === 'Unknown action.' && firstErr) throw new Error('Soul Vault did not answer this request (' + firstErr + '). Wait a moment and try again.');   // the spare (Apps Script) does not know edge-only calls: say what really went wrong
