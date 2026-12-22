@@ -239,6 +239,12 @@
       function fit() { try { var d = frame.contentDocument; if (d && d.body) frame.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (e) {} }
       frame.addEventListener('load', function () { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) {} });
 
+      // DEMO ONLY (throwaway preview branch, never merged): ?demo=1 on a pages.dev preview shows the signed-in view with made-up data.
+      if (/\.pages\.dev$/.test(location.hostname) && /[?&]demo=1/.test(location.search)) {
+        var T = ['PASSION', 'IDK WHAT U NEED', 'HOLD ME TIGHTER', 'I JUST WANT YOU', 'SAIL AWAY!', 'LETTING GO', 'WE JUST FRIENDS', 'I MESSED UP', 'DONE WITH ME', 'YLIC'];
+        openUnlocked({ tag: 7, album: { title: 'A LOVE LETTER TO KENYA', cover: '', tracks: T.map(function (t, i) { return { title: t, no: i + 1, duration: ['1:42', '3:18', '3:05', '2:57', '3:31', '3:12', '2:49', '3:26', '3:03', '2:54'][i], src: '/merch-audio?t=' + '0'.repeat(48) }; }) } }, false);
+        return;
+      }
       // Signed in on this phone already: open straight away (and drop the session if the tag was turned off or it ran out).
       var sid = getSid();
       if (sid) api('merchAlbum', [sid]).then(function (al) { openUnlocked({ album: al }, false); }, function () { setSid(''); });
