@@ -12,14 +12,17 @@
     The page the NFC tags on Nicólas Soul merch open (soulnicolas.com/soulkey). Not linked anywhere on the site,
     kept out of search (noindex here, X-Robots-Tag in _headers, not in the sitemap).
     A buyer gets a thank-you, joins the Soul Tribe (the sign-up is saved with source ".../join?src=merch"),
-    and then the hidden extra opens. "Already in the Tribe" opens it too, so nobody has to sign up twice.
-    Honest limit: anyone who has this address can open the extra; it is "hidden", not locked.
-    TO CHOOSE THE EXTRA: edit EXTRA below (kind 'youtube' with a video id, or 'audio' with an https file address).
+    and then two extras open: Nick's thank-you video (THANKS_VIDEO below, an unlisted YouTube video id) and the vaulted
+    A LOVE LETTER TO KENYA release. "Already in the Tribe?" asks for their email instead of a second sign-up.
+    The album link is NOT in this page: the edge call merchUnlock (functions/_lib/merch.js) checks the email is on the
+    Soul Tribe list and hands back one shared share link (Settings > Share links, "Merch owners (NFC)"; turn it off there to close it).
+    Honest limit: anyone can join with any email, and the album link can be passed on until it is turned off.
   -->
   <style>
     :root { --bg: #0d0d0d; --ink: #f5f4f0; --muted: #a3a3a3; --red: #bb0000; --red-bright: #e8392e; --green: #006600; --green-bright: #008a1f; --line: rgba(255,255,255,.16);
       --font-display: 'Fraunces', serif; --font-body: 'Inter', -apple-system, sans-serif; --font-mono: 'IBM Plex Mono', monospace; }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
     body { display: flex; justify-content: center; padding: 0 14px 40px; }
     .card { width: 100%; max-width: 460px; }
@@ -53,7 +56,17 @@
     .play { width: 100%; height: 100%; border: 0; background: linear-gradient(135deg, #1a0000, #001a00); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
     .play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
     .play span { position: relative; background: var(--red); padding: 10px 18px; border-radius: 999px; font-weight: 600; }
-    audio { width: 100%; margin-top: 8px; }
+    .sub { font-family: var(--font-body); font-size: 15px; font-weight: 600; margin: 18px 0 6px; }
+    .small { font-size: 14px !important; margin: 0 0 10px !important; }
+    .err { color: #ff8a80 !important; min-height: 0; }
+    .err:empty { display: none; }
+    .vaultbtn { display: block; text-align: center; background: var(--red); color: #fff; text-decoration: none; font-weight: 600; padding: 14px 18px; border-radius: 999px; }
+    .vaultbtn:focus-visible, .go:focus-visible, #mailIn:focus-visible { outline: 2px solid var(--green-bright); outline-offset: 3px; }
+    .askmail label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .mailrow { display: flex; gap: 8px; }
+    #mailIn { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: #151515; color: var(--ink); }
+    .go { flex: none; border: 0; border-radius: 10px; padding: 0 16px; background: var(--red); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .go:disabled { opacity: .6; }
     .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
     .foot { text-align: center; font-size: 14px; color: var(--muted); margin-top: 24px; line-height: 1.6; }
     .foot a { color: var(--ink); }
@@ -67,7 +80,7 @@
     <img class="logo" src="/logo-wings.png" alt="" width="92" height="92">
     <p class="kicker">Merch owners only</p>
     <h1>You tapped in. <em>Asante.</em></h1>
-    <p class="lead">You didn't just buy merch, you bought a piece of the journey. What you're wearing is a key, and this page is what it opens.<span class="sign">Nicólas Soul</span></p>
+    <p class="lead">You didn't just buy merch, you bought a piece of the journey. What you're wearing is a key, and this page is what it opens: a thank-you from me and an early way into my next album.<span class="sign">Nicólas Soul</span></p>
 
     <section class="box signup" aria-labelledby="lockTitle">
       <div class="lock">
@@ -75,15 +88,28 @@
         <div><h2 id="lockTitle">Something just for you</h2><p>Join the Soul Tribe and it opens right here.</p></div>
       </div>
       <iframe class="join" id="joinFrame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=merch" loading="eager"></iframe>
-      <button type="button" class="already" id="alreadyBtn">Already in the Tribe? Open it</button>
+      <button type="button" class="already" id="alreadyBtn">Already in the Tribe? Open it with your email</button>
     </section>
 
     <section class="box extra" id="extra" aria-labelledby="extraTitle" tabindex="-1">
       <p class="kicker">Unlocked</p>
       <h2 id="extraTitle">For the ones wearing it</h2>
-      <p id="extraNote"></p>
-      <div id="extraBody"></div>
+      <p>A thank-you from me, and a door into the vault.</p>
+      <h3 class="sub">A thank-you from Soul</h3>
+      <div id="videoBody"></div>
+      <h3 class="sub">A LOVE LETTER TO KENYA</h3>
+      <p class="small">The album is sealed in the vault until it comes out. You're in early. Please keep this one between us.</p>
+      <a class="vaultbtn" id="vaultBtn" href="#" hidden>Open the vaulted album</a>
+      <p class="small err" id="vaultMsg" role="status"></p>
     </section>
+
+    <div class="box askmail" id="askMail" hidden>
+      <form id="mailForm" novalidate>
+        <label for="mailIn">The email you joined with</label>
+        <div class="mailrow"><input id="mailIn" type="email" inputmode="email" autocomplete="email" required><button type="submit" class="go">Open it</button></div>
+        <p class="small err" id="mailErr" role="alert"></p>
+      </form>
+    </div>
 
     <p class="foot">New music, shows and more at <a href="/">soulnicolas.com</a></p>
     <p class="heritage">An Ja Karachuonyo Kokoth</p>
@@ -91,69 +117,82 @@
 
   <script>
     (function () {
-      // ---- THE HIDDEN EXTRA (Nick picks this) ----
-      // kind: 'soon'    -> a "coming soon" note (what shows until Nick chooses)
-      //       'youtube' -> id: the YouTube video id (an unlisted video works); plays inside the page after a tap
-      //       'audio'   -> src: an https address of the audio file (for example on media.soulnicolas.com)
-      var EXTRA = {
-        kind: 'soon',
-        title: 'For the ones wearing it',
-        note: 'Something only merch owners get. It lands here soon, so keep this page.',
-        id: '',
-        src: ''
-      };
+      // ---- THE THANK-YOU VIDEO (Nick films it) ----
+      // Put the YouTube video id here once it is uploaded as Unlisted (the part after "v=" or after "youtu.be/").
+      // Until then the page says the video is coming.
+      var THANKS_VIDEO = '';
 
-      var KEY = 'sv_soulkey_open';
+      var KEY = 'sv_soulkey_open', URLKEY = 'sv_soulkey_vault';
       var page = document.getElementById('page');
       var extra = document.getElementById('extra');
-      var body = document.getElementById('extraBody');
-      document.getElementById('extraTitle').textContent = EXTRA.title;
-      document.getElementById('extraNote').textContent = EXTRA.note;
+      var vaultBtn = document.getElementById('vaultBtn'), vaultMsg = document.getElementById('vaultMsg');
+      var askMail = document.getElementById('askMail'), mailForm = document.getElementById('mailForm'), mailIn = document.getElementById('mailIn'), mailErr = document.getElementById('mailErr');
 
-      function drawExtra() {
-        body.textContent = '';
-        if (EXTRA.kind === 'youtube' && /^[A-Za-z0-9_-]{6,20}$/.test(EXTRA.id)) {
+      function drawVideo() {
+        var body = document.getElementById('videoBody'); body.textContent = '';
+        if (/^[A-Za-z0-9_-]{6,20}$/.test(THANKS_VIDEO)) {
           var wrap = document.createElement('div'); wrap.className = 'media';
-          var b = document.createElement('button'); b.type = 'button'; b.className = 'play'; b.setAttribute('aria-label', 'Play ' + EXTRA.title);
-          var img = document.createElement('img'); img.alt = ''; img.src = 'https://i.ytimg.com/vi/' + EXTRA.id + '/hqdefault.jpg';
-          var s = document.createElement('span'); s.textContent = '▶ Play';
-          b.appendChild(img); b.appendChild(s); wrap.appendChild(b); body.appendChild(wrap);
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'play'; b.setAttribute('aria-label', 'Play the thank-you video');
+          var img = document.createElement('img'); img.alt = ''; img.src = 'https://i.ytimg.com/vi/' + THANKS_VIDEO + '/hqdefault.jpg';
+          var sp = document.createElement('span'); sp.textContent = '▶ Play';
+          b.appendChild(img); b.appendChild(sp); wrap.appendChild(b); body.appendChild(wrap);
           b.addEventListener('click', function () {
-            var f = document.createElement('iframe'); f.title = EXTRA.title;
+            var f = document.createElement('iframe'); f.title = 'A thank-you from Nicólas Soul';
             f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-            f.src = 'https://www.youtube-nocookie.com/embed/' + EXTRA.id + '?autoplay=1&rel=0&playsinline=1';
+            f.src = 'https://www.youtube-nocookie.com/embed/' + THANKS_VIDEO + '?autoplay=1&rel=0&playsinline=1';
             b.replaceWith(f);
           });
-        } else if (EXTRA.kind === 'audio' && /^https:\/\//.test(EXTRA.src)) {
-          var a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = EXTRA.src;
-          a.setAttribute('controlsList', 'nodownload'); body.appendChild(a);
         } else {
-          var d = document.createElement('div'); d.className = 'soon'; d.textContent = 'Coming soon. Tap your merch again in a little while.'; body.appendChild(d);
+          var d = document.createElement('div'); d.className = 'soon'; d.textContent = 'My thank-you video lands here soon. Tap your merch again in a little while.'; body.appendChild(d);
         }
       }
 
-      function unlock(fromUser) {
-        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      function showVault(url) {
+        if (/^https:\/\/[^/]+\/\?s=[A-Za-z0-9]+$/.test(url || '')) { vaultBtn.href = url; vaultBtn.hidden = false; vaultMsg.textContent = ''; }
+      }
+
+      function unlock(fromUser, url) {
+        try { localStorage.setItem(KEY, '1'); if (url) localStorage.setItem(URLKEY, url); } catch (e) {}
+        showVault(url);
+        askMail.hidden = true;
         if (page.classList.contains('unlocked')) return;
-        drawExtra(); page.classList.add('unlocked');
+        drawVideo(); page.classList.add('unlocked');
         if (fromUser) { extra.focus(); extra.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
       }
 
-      // The sign-up form inside the page says when it worked (or the email was already on the list).
+      // Ask the site for the vaulted album link: it checks the email is on the Soul Tribe list.
+      function askVault(email) {
+        return fetch('/api', { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: 'merchUnlock', args: [email] }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j && j.ok && j.result && j.result.url) return j.result.url; throw new Error((j && j.error) || 'Something went wrong. Try again.'); });
+      }
+
+      // The sign-up form inside the page says when it worked (or the email was already on the list), with the email.
       window.addEventListener('message', function (e) {
         var f = document.getElementById('joinFrame');
         if (e.origin !== location.origin || !f || e.source !== f.contentWindow) return;
-        if (e.data && e.data.type === 'sv-join' && (e.data.result === 'joined' || e.data.result === 'already')) setTimeout(function () { unlock(true); }, 1400);
+        if (!e.data || e.data.type !== 'sv-join' || (e.data.result !== 'joined' && e.data.result !== 'already')) return;
+        var email = String(e.data.email || '');
+        setTimeout(function () {
+          unlock(true);
+          askVault(email).then(function (url) { unlock(false, url); }, function (er) { vaultMsg.textContent = er.message; });
+        }, 1400);
       });
-      document.getElementById('alreadyBtn').addEventListener('click', function () { unlock(true); });
+
+      document.getElementById('alreadyBtn').addEventListener('click', function () { askMail.hidden = false; mailIn.focus(); });
+      mailForm.addEventListener('submit', function (e) {
+        e.preventDefault(); mailErr.textContent = '';
+        var go = mailForm.querySelector('.go'); go.disabled = true;
+        askVault(mailIn.value.trim()).then(function (url) { go.disabled = false; unlock(true, url); }, function (er) { go.disabled = false; mailErr.textContent = er.message; });
+      });
 
       // Fit the form's height to its content (same site, so the page can measure it).
       var frame = document.getElementById('joinFrame');
       function fit() { try { var d = frame.contentDocument; if (d && d.body) frame.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (e) {} }
       frame.addEventListener('load', function () { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) {} });
 
-      // Someone who opened it before goes straight to the extra on their next tap.
-      try { if (localStorage.getItem(KEY) === '1') unlock(false); } catch (e) {}
+      // Someone who opened it before goes straight to the extras on their next tap.
+      try { var kept = localStorage.getItem(URLKEY); if (localStorage.getItem(KEY) === '1' && kept) unlock(false, kept); } catch (e) {}
     })();
   </script>
 </body>

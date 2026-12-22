@@ -919,10 +919,10 @@
         }
       }
 
-      // When this form sits inside another page of this site (the merch page), tell that page the sign-up worked,
-      // so it can open what it was holding back. Same site only; nothing personal is sent.
+      // When this form sits inside another page of this site (the merch page), tell that page the sign-up worked
+      // and with which email, so it can open what it was holding back. Sent to this same site only.
       function tellParent(what) {
-        try { if (window.parent !== window) window.parent.postMessage({ type: 'sv-join', result: what }, location.origin); } catch (e) {}
+        try { if (window.parent !== window) window.parent.postMessage({ type: 'sv-join', result: what, email: emailInput.value.trim() }, location.origin); } catch (e) {}
       }
 
       function submit(skippingOptional) {
