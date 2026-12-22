@@ -349,13 +349,14 @@ function listenEnd(finished) {
   ls.set(LQ_KEY, q.slice(-200));
   if (q.length >= 10) flushListens();
 }
+function listenSid() { return !OWNER && typeof tribeSid === 'function' ? tribeSid() : ''; }   // a signed-in Soul Tribe fan's session: the server only marks the listen member / not member
 function listenPayload(q) { return q.map(e => Object.assign({}, e, { ago: Math.max(0, (Date.now() - e.t) / 1000) })); }
 async function flushListens() {
   if (S.lqBusy) return;
   const q = ls.get(LQ_KEY, []); if (!q.length) return;
   S.lqBusy = true;
   try {
-    await run('logListens', BOOT.key, BOOT.token, deviceId(), listenPayload(q));
+    await run('logListens', BOOT.key, BOOT.token, deviceId(), listenPayload(q), listenSid());
     const now = ls.get(LQ_KEY, []); ls.set(LQ_KEY, now.slice(q.length));   // keep anything added while sending
   } catch (e) { /* stays queued; retried on the next flush */ }
   S.lqBusy = false;
@@ -365,7 +366,7 @@ function flushOnLeave() {
   if (S.lt) listenEnd(false);
   if (S.nowSent && BOOT.api && navigator.sendBeacon) { navigator.sendBeacon(BOOT.api, new Blob([JSON.stringify({ fn: 'listeningNow', args: [BOOT.key, BOOT.token, deviceId(), '', 'x'] })], { type: 'text/plain' })); S.nowSent = ''; }   // leaving: no longer "listening now"
   const q = ls.get(LQ_KEY, []); if (!q.length || !BOOT.api || !navigator.sendBeacon) return;
-  const body = JSON.stringify({ fn: 'logListens', args: [BOOT.key, BOOT.token, deviceId(), listenPayload(q)] });
+  const body = JSON.stringify({ fn: 'logListens', args: [BOOT.key, BOOT.token, deviceId(), listenPayload(q), listenSid()] });
   if (navigator.sendBeacon(BOOT.api, new Blob([body], { type: 'text/plain' }))) ls.set(LQ_KEY, []);
 }
 setInterval(flushListens, 60000);
@@ -492,6 +493,15 @@ function insightsBody(d) {
       d.releases.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${esc(r.title)}</td><td class="n">${r.plays}</td></tr>`).join('')) : ''}
     ${d.links.length ? table('<b>By</b> share link', '<th>Link</th><th class="n">Streams</th><th class="n">Listeners</th>',
       d.links.map(l => `<tr><td>${esc(l.label)}${l.active ? '' : '<span class="sub">switched off</span>'}</td><td class="n">${l.plays}</td><td class="n">${l.listeners}</td></tr>`).join('')) : ''}
+    ${d.tribe ? (() => { const m = d.tribe.members, o = d.tribe.others; return `<h2 class="sh"><span><b>Soul Tribe</b> vs everyone else</span></h2>
+      <div class="ins-wrap"><table class="instable"><thead><tr><th></th><th class="n">Soul Tribe</th><th class="n">Everyone else</th></tr></thead><tbody>
+        <tr><td>Listeners</td><td class="n">${m.listeners}</td><td class="n">${o.listeners}</td></tr>
+        <tr><td>Streams</td><td class="n">${m.plays}</td><td class="n">${o.plays}</td></tr>
+        <tr><td>Streams per listener</td><td class="n">${m.perListener.toFixed(1)}</td><td class="n">${o.perListener.toFixed(1)}</td></tr>
+        <tr><td>Finish rate</td><td class="n">${m.finishRate}%</td><td class="n">${o.finishRate}%</td></tr>
+      </tbody></table></div>
+      ${d.tribe.songs.length ? `<h2 class="sh"><span><b>What</b> the Soul Tribe plays</span></h2><div class="ins-wrap"><table class="instable"><thead><tr><th class="rk">#</th><th>Song</th><th class="n">Streams</th><th class="n">Listeners</th></tr></thead><tbody>${d.tribe.songs.map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${esc(s.title)}<span class="sub">${esc(s.release)}</span></td><td class="n">${s.plays}</td><td class="n">${s.listeners}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <p class="cs">Soul Tribe = fans signed in on that device when they listened. Counted from ${esc(d.tribe.since)}, without names.</p>`; })() : ''}
     <p class="cs">A stream is 30 seconds or more. Shorter listens you moved on from count as skips. Listeners are counted by device, once each, without names (one person on two devices counts twice). Arrows compare with the same number of days just before.</p>`;
 }
 
