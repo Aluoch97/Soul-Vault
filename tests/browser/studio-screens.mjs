@@ -2066,7 +2066,7 @@ await step('Soul Tribe only: on the public link a stranger sees locked cards (Un
     const now = (await w.call('getShare', ['PUB'])).result, rel2 = (t) => now.releases.find((r) => r.release_id === t.release_id) || {};
     const open = now.tracks.filter((t) => !(t.unreleased === true || rel2(t).unreleased === true));
     assert.ok(open.length, 'an open song exists');
-    if (open.length === now.tracks.length) assert.equal((await w.call('studioSaveTrack', [KEY, open[open.length - 1].track_id, { fields: {}, unreleased: true }])).ok, true);
+    if (open.length === now.tracks.length && open.length > 1) assert.equal((await w.call('studioSaveTrack', [KEY, open[open.length - 1].track_id, { fields: {}, unreleased: true }])).ok, true);
     assert.ok(open.length > 1 || now.tracks.length > open.length, 'an Unreleased song exists');
   }
   w.env.PUBLIC_TOKEN = 'PUB';   // in this test world the public site's link is PUB
