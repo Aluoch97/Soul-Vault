@@ -215,6 +215,23 @@ function fanSrcLabel(src) {
   if (/soulnicolas\.com|script\.google|wix/i.test(src)) return 'Website form';
   return src ? 'Other' : 'Not recorded';
 }
+// Merch NFC tags (functions/_lib/merch.js): which tag belongs to which fan. Off = stops that tag (and signs its phones out); Free up = the next email can claim it.
+async function drawMerchTags() {
+  const box = $('#fnTags'); if (!box) return;
+  let d; try { d = await run('merchTags', BOOT.key); } catch (e) { return; }
+  if (!d || !d.total) return;
+  box.hidden = false;
+  $('#fnTagsSum').textContent = `Merch tags: ${d.claimed} of ${d.total} claimed`;
+  const when = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  $('#fnTagList').innerHTML = d.tags.length ? d.tags.map(t => `<div class="fntag"><span><b>Tag ${t.n}</b> ${esc(t.email)} <span class="cs">${esc(when(t.at))}${t.off ? ' · off' : ''}</span></span><span><button class="pill soft" type="button" data-mt="${t.n}" data-mt-do="${t.off ? 'on' : 'off'}">${t.off ? 'Turn on' : 'Turn off'}</button><button class="pill soft" type="button" data-mt="${t.n}" data-mt-do="free">Free up</button></span></div>`).join('') : '<p class="cs">No tag has been claimed yet.</p>';
+  $('#fnTagList').onclick = async e => {
+    const b = e.target.closest('[data-mt]'); if (!b) return;
+    const what = b.dataset.mtDo, n = b.dataset.mt;
+    if (what === 'free' && !confirm(`Free up tag ${n}? The next person who taps it and joins will own it.`)) return;
+    b.disabled = true;
+    try { await run('merchTagSet', BOOT.key, Number(n), what); toast(what === 'free' ? 'Tag freed' : what === 'off' ? 'Tag turned off' : 'Tag turned on'); drawMerchTags(); } catch (er) { b.disabled = false; toast((er && er.message) || 'Could not change the tag.'); }
+  };
+}
 // [[label, count], ...], biggest first.
 function fanSrcCounts(rows) {
   const n = {}; (rows || []).forEach(r => { const k = fanSrcLabel(r.source); n[k] = (n[k] || 0) + 1; });
@@ -224,6 +241,7 @@ async function openFans() {
   const m = $('#modal'); m.className = 'modal';
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Soul Tribe fan list"><h2>Soul Tribe fan list</h2><p class="cs" id="fnSt">Loading…</p>
     <div class="fnsrc" id="fnSrc" aria-label="Where fans signed up"></div>
+    <details class="fntags2" id="fnTags" hidden><summary id="fnTagsSum">Merch tags</summary><div id="fnTagList"></div></details>
     <div class="fnbar"><input class="field" id="fnQ" type="search" placeholder="Search fans" aria-label="Search the fan list by name, email or location" disabled><button class="pill soft" id="fnCsv" disabled>Download CSV</button></div>
     <div id="fnList" class="fnlist"></div>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
@@ -247,6 +265,7 @@ async function openFans() {
   };
   try { rows = await run('getFans', BOOT.key); } catch (e) { $('#fnSt').textContent = (e && e.message) || 'Could not load the list.'; return; }
   const bySrc = fanSrcCounts(rows);
+  drawMerchTags();
   $('#fnSrc').innerHTML = bySrc.length ? `<span class="cs">Where they signed up</span>` + bySrc.map(([k, n]) => `<span class="tag">${esc(k)} <b>${n}</b></span>`).join('') : '';
   draw(); $('#fnQ').disabled = false; $('#fnCsv').disabled = false;
   $('#fnQ').addEventListener('input', e => { q = e.target.value; draw(); });

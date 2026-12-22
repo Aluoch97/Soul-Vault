@@ -2,6 +2,8 @@
 // so the code under test and the helpers the tests poke at share the same state.
 export { onRequestPost, syncMirror } from '../functions/api.js';
 export { onRequestPut } from '../functions/upload.js';
+export { onRequestGet as merchAudioGet } from '../functions/merch-audio.js';
+export * as merch from '../functions/_lib/merch.js';
 export * as mirror from '../functions/_lib/mirror.js';
 export * as auth from '../functions/_lib/auth.js';
 export * as studio from '../functions/_lib/studio.js';

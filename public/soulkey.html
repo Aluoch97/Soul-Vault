@@ -11,12 +11,11 @@
   <!--
     The page the NFC tags on Nicólas Soul merch open (soulnicolas.com/soulkey). Not linked anywhere on the site,
     kept out of search (noindex here, X-Robots-Tag in _headers, not in the sitemap).
-    A buyer gets a thank-you, joins the Soul Tribe (the sign-up is saved with source ".../join?src=merch"),
-    and then two extras open: Nick's thank-you video (THANKS_VIDEO below, an unlisted YouTube video id) and the vaulted
-    A LOVE LETTER TO KENYA release. "Already in the Tribe?" asks for their email instead of a second sign-up.
-    The album link is NOT in this page: the edge call merchUnlock (functions/_lib/merch.js) checks the email is on the
-    Soul Tribe list and hands back one shared share link (Settings > Share links, "Merch owners (NFC)"; turn it off there to close it).
-    Honest limit: anyone can join with any email, and the album link can be passed on until it is turned off.
+    Each NFC tag holds its own address, /soulkey?t=<code> (one code per tag; tools/make-merch-codes.mjs). A buyer joins the Soul Tribe
+    (sign-up saved with source ".../join?src=merch"), and their email claims that tag: the tag then works for that email only.
+    While that email is signed in on this phone (a session id kept in localStorage), the page shows the thank-you video (THANKS_VIDEO below)
+    and streams the vaulted A LOVE LETTER TO KENYA through short-lived /merch-audio tickets. No download button, no shared link.
+    Without a tag code the page offers the sign-up only. Backend: functions/_lib/merch.js.
   -->
   <style>
     :root { --bg: #0d0d0d; --ink: #f5f4f0; --muted: #a3a3a3; --red: #bb0000; --red-bright: #e8392e; --green: #006600; --green-bright: #008a1f; --line: rgba(255,255,255,.16);
@@ -60,8 +59,19 @@
     .small { font-size: 14px !important; margin: 0 0 10px !important; }
     .err { color: #ff8a80 !important; min-height: 0; }
     .err:empty { display: none; }
-    .vaultbtn { display: block; text-align: center; background: var(--red); color: #fff; text-decoration: none; font-weight: 600; padding: 14px 18px; border-radius: 999px; }
-    .vaultbtn:focus-visible, .go:focus-visible, #mailIn:focus-visible { outline: 2px solid var(--green-bright); outline-offset: 3px; }
+    .center { text-align: center; color: var(--muted); }
+    .album { display: flex; gap: 12px; align-items: center; margin-top: 18px; }
+    .acover { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; flex: none; }
+    .album .sub { margin-top: 0; }
+    .tracks { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+    .tracks li { border-bottom: 1px solid var(--line); }
+    .tracks button { width: 100%; display: flex; gap: 10px; align-items: center; background: none; border: 0; color: var(--ink); font: inherit; font-size: 15px; text-align: left; padding: 12px 4px; min-height: 44px; cursor: pointer; }
+    .tracks button:disabled { color: var(--muted); cursor: default; }
+    .tracks .no { width: 22px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; flex: none; }
+    .tracks .tt { flex: 1; min-width: 0; }
+    .tracks .du { color: var(--muted); font-size: 13px; flex: none; }
+    .tracks li.on button { color: var(--green-bright); font-weight: 600; }
+    .tracks button:focus-visible, .go:focus-visible, #mailIn:focus-visible { outline: 2px solid var(--green-bright); outline-offset: 3px; }
     .askmail label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
     .mailrow { display: flex; gap: 8px; }
     #mailIn { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: #151515; color: var(--ink); }
@@ -89,27 +99,34 @@
       </div>
       <iframe class="join" id="joinFrame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=merch" loading="eager"></iframe>
       <button type="button" class="already" id="alreadyBtn">Already in the Tribe? Open it with your email</button>
+      <p class="small err" id="claimMsg" role="alert"></p>
     </section>
 
     <section class="box extra" id="extra" aria-labelledby="extraTitle" tabindex="-1">
-      <p class="kicker">Unlocked</p>
+      <p class="kicker">Unlocked · Tag <span id="tagNo"></span></p>
       <h2 id="extraTitle">For the ones wearing it</h2>
-      <p>A thank-you from me, and a door into the vault.</p>
+      <p>A thank-you from me, and a door into the vault. This tag is yours now: it opens for your email only.</p>
       <h3 class="sub">A thank-you from Soul</h3>
       <div id="videoBody"></div>
-      <h3 class="sub">A LOVE LETTER TO KENYA</h3>
-      <p class="small">The album is sealed in the vault until it comes out. You're in early. Please keep this one between us.</p>
-      <a class="vaultbtn" id="vaultBtn" href="#" hidden>Open the vaulted album</a>
-      <p class="small err" id="vaultMsg" role="status"></p>
+      <div class="album">
+        <img class="acover" id="aCover" alt="" hidden>
+        <div><h3 class="sub" id="aTitle">A LOVE LETTER TO KENYA</h3><p class="small">Sealed in the vault until it comes out. You're hearing it early, so please keep it between us.</p></div>
+      </div>
+      <ol class="tracks" id="tracks"></ol>
+      <audio id="player" controls controlslist="nodownload noplaybackrate" preload="none" hidden></audio>
+      <p class="small err" id="albumMsg" role="status"></p>
+      <button type="button" class="already" id="signOut">Sign out on this phone</button>
     </section>
 
     <div class="box askmail" id="askMail" hidden>
       <form id="mailForm" novalidate>
-        <label for="mailIn">The email you joined with</label>
+        <label for="mailIn">The email you joined the Soul Tribe with</label>
         <div class="mailrow"><input id="mailIn" type="email" inputmode="email" autocomplete="email" required><button type="submit" class="go">Open it</button></div>
         <p class="small err" id="mailErr" role="alert"></p>
       </form>
     </div>
+
+    <p class="small center" id="noTag" hidden>Tap the tag on your merch to open what's inside. Each tag opens for one person.</p>
 
     <p class="foot">New music, shows and more at <a href="/">soulnicolas.com</a></p>
     <p class="heritage">An Ja Karachuonyo Kokoth</p>
@@ -122,11 +139,21 @@
       // Until then the page says the video is coming.
       var THANKS_VIDEO = '';
 
-      var KEY = 'sv_soulkey_open', URLKEY = 'sv_soulkey_vault';
-      var page = document.getElementById('page');
-      var extra = document.getElementById('extra');
-      var vaultBtn = document.getElementById('vaultBtn'), vaultMsg = document.getElementById('vaultMsg');
+      var SID = 'sv_soulkey_sid';
+      var page = document.getElementById('page'), extra = document.getElementById('extra');
       var askMail = document.getElementById('askMail'), mailForm = document.getElementById('mailForm'), mailIn = document.getElementById('mailIn'), mailErr = document.getElementById('mailErr');
+      var claimMsg = document.getElementById('claimMsg'), albumMsg = document.getElementById('albumMsg');
+      var player = document.getElementById('player'), list = document.getElementById('tracks');
+      // The tag's code from its address (/soulkey?t=...). Only the expected shape is used.
+      var CODE = (function () { try { var c = (new URLSearchParams(location.search).get('t') || '').toLowerCase(); return /^[a-hj-km-np-z2-9]{16}$/.test(c) ? c : ''; } catch (e) { return ''; } })();
+      function getSid() { try { return localStorage.getItem(SID) || ''; } catch (e) { return ''; } }
+      function setSid(v) { try { if (v) localStorage.setItem(SID, v); else localStorage.removeItem(SID); } catch (e) {} }
+
+      function api(fn, args) {
+        return fetch('/api', { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, args: args }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j && j.ok) return j.result; throw new Error((j && j.error) || 'Something went wrong. Try again.'); });
+      }
 
       function drawVideo() {
         var body = document.getElementById('videoBody'); body.textContent = '';
@@ -147,24 +174,41 @@
         }
       }
 
-      function showVault(url) {
-        if (/^https:\/\/[^/]+\/\?s=[A-Za-z0-9]+$/.test(url || '')) { vaultBtn.href = url; vaultBtn.hidden = false; vaultMsg.textContent = ''; }
+      function drawAlbum(al) {
+        document.getElementById('aTitle').textContent = al.title || 'A LOVE LETTER TO KENYA';
+        var cv = document.getElementById('aCover');
+        if (/^https:\/\/media\.soulnicolas\.com\//.test(al.cover || '')) { cv.src = al.cover; cv.hidden = false; cv.onerror = function () { cv.hidden = true; }; }
+        list.textContent = '';
+        (al.tracks || []).forEach(function (t) {
+          var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+          var no = document.createElement('span'); no.className = 'no'; no.textContent = String(t.no);
+          var tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = t.title;
+          var du = document.createElement('span'); du.className = 'du'; du.textContent = t.src ? (t.duration || '') : 'not ready yet';
+          b.appendChild(no); b.appendChild(tt); b.appendChild(du); li.appendChild(b); list.appendChild(li);
+          if (!/^\/merch-audio\?t=[0-9a-f]{48}$/.test(t.src || '')) { b.disabled = true; du.textContent = 'not ready yet'; return; }
+          b.setAttribute('aria-label', 'Play ' + t.title);
+          b.addEventListener('click', function () {
+            [].forEach.call(list.children, function (x) { x.classList.remove('on'); }); li.classList.add('on');
+            player.hidden = false; player.src = t.src; player.play().catch(function () {});
+          });
+        });
+        if (!(al.tracks || []).some(function (t) { return t.src; })) albumMsg.textContent = 'The songs are still being loaded into the vault. Check back soon.';
       }
+      player.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      player.addEventListener('error', function () { if (player.src) albumMsg.textContent = 'That song stopped. Tap your merch tag again to sign back in.'; });
 
-      function unlock(fromUser, url) {
-        try { localStorage.setItem(KEY, '1'); if (url) localStorage.setItem(URLKEY, url); } catch (e) {}
-        showVault(url);
-        askMail.hidden = true;
-        if (page.classList.contains('unlocked')) return;
-        drawVideo(); page.classList.add('unlocked');
+      function openUnlocked(res, fromUser) {
+        setSid(res.sid || getSid());
+        var tag = res.tag || (res.album && res.album.tag); if (tag) document.getElementById('tagNo').textContent = '#' + tag;
+        askMail.hidden = true; claimMsg.textContent = '';
+        drawVideo(); drawAlbum(res.album || res);
+        page.classList.add('unlocked');
         if (fromUser) { extra.focus(); extra.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
       }
 
-      // Ask the site for the vaulted album link: it checks the email is on the Soul Tribe list.
-      function askVault(email) {
-        return fetch('/api', { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: 'merchUnlock', args: [email] }) })
-          .then(function (r) { return r.json(); })
-          .then(function (j) { if (j && j.ok && j.result && j.result.url) return j.result.url; throw new Error((j && j.error) || 'Something went wrong. Try again.'); });
+      function claim(email, fromUser) {
+        if (!CODE) return Promise.reject(new Error('Tap the tag on your merch to open the album.'));
+        return api('merchClaim', [CODE, email]).then(function (r) { openUnlocked(r, fromUser); });
       }
 
       // The sign-up form inside the page says when it worked (or the email was already on the list), with the email.
@@ -172,18 +216,22 @@
         var f = document.getElementById('joinFrame');
         if (e.origin !== location.origin || !f || e.source !== f.contentWindow) return;
         if (!e.data || e.data.type !== 'sv-join' || (e.data.result !== 'joined' && e.data.result !== 'already')) return;
+        if (!CODE) return;
         var email = String(e.data.email || '');
-        setTimeout(function () {
-          unlock(true);
-          askVault(email).then(function (url) { unlock(false, url); }, function (er) { vaultMsg.textContent = er.message; });
-        }, 1400);
+        setTimeout(function () { claim(email, true).catch(function (er) { claimMsg.textContent = er.message; }); }, 1400);
       });
 
-      document.getElementById('alreadyBtn').addEventListener('click', function () { askMail.hidden = false; mailIn.focus(); });
+      var already = document.getElementById('alreadyBtn');
+      if (!CODE) { already.hidden = true; document.getElementById('noTag').hidden = false; }
+      already.addEventListener('click', function () { askMail.hidden = false; mailIn.focus(); });
       mailForm.addEventListener('submit', function (e) {
         e.preventDefault(); mailErr.textContent = '';
         var go = mailForm.querySelector('.go'); go.disabled = true;
-        askVault(mailIn.value.trim()).then(function (url) { go.disabled = false; unlock(true, url); }, function (er) { go.disabled = false; mailErr.textContent = er.message; });
+        claim(mailIn.value.trim(), true).then(function () { go.disabled = false; }, function (er) { go.disabled = false; mailErr.textContent = er.message; });
+      });
+      document.getElementById('signOut').addEventListener('click', function () {
+        var sid = getSid(); setSid(''); player.pause(); player.removeAttribute('src'); player.load();
+        api('merchSignOut', [sid]).catch(function () {}).then(function () { location.replace(location.pathname + location.search); });
       });
 
       // Fit the form's height to its content (same site, so the page can measure it).
@@ -191,8 +239,10 @@
       function fit() { try { var d = frame.contentDocument; if (d && d.body) frame.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (e) {} }
       frame.addEventListener('load', function () { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) {} });
 
-      // Someone who opened it before goes straight to the extras on their next tap.
-      try { var kept = localStorage.getItem(URLKEY); if (localStorage.getItem(KEY) === '1' && kept) unlock(false, kept); } catch (e) {}
+      // Signed in on this phone already: open straight away (and drop the session if the tag was turned off or it ran out).
+      var sid = getSid();
+      if (sid) api('merchAlbum', [sid]).then(function (al) { openUnlocked({ album: al }, false); }, function () { setSid(''); });
+
     })();
   </script>
 </body>

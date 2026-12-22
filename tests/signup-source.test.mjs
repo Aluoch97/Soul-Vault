@@ -44,32 +44,67 @@ test('join page keeps only a short plain ?src= word; merch page is hidden from s
   assert.ok(!/soulkey/.test(build.match(/const pages = \[[^\n]*/)[0]));   // not in the sitemap or crawler links
 });
 
-// ---------------------------------------------------------------- merch page unlock (functions/_lib/merch.js)
-const kenyaLib = () => { const l = fixtureLib(); l.releases.find(r => r.release_id === 'rel_seal').title = 'A LOVE LETTER TO KENYA'; return l; };
+// ---------------------------------------------------------------- merch tags (functions/_lib/merch.js, functions/merch-audio.js)
+const kenyaLib = () => {
+  const l = fixtureLib();
+  l.releases.find(r => r.release_id === 'rel_seal').title = 'A LOVE LETTER TO KENYA';
+  l.tracks.push({ track_id: 'trk_s2', release_id: 'rel_seal', track_no: 2, title: 'Drive Only', hidden: false, lyrics: '', category: 'Main', unreleased: false });
+  l.versions.find(v => v.version_id === 'ver_s1').audio = 'r2:audio/kenya-1.mp3';
+  l.versions.push({ version_id: 'ver_s2', track_id: 'trk_s2', label: 'Original', is_primary: true, hidden: false, audio: 'drive:abc', url: '' });
+  return l;
+};
+const CODE_A = 'abcdefghjkmnpq23', CODE_B = 'zyxwvutsrqpnmk98';
+async function setup(w) {
+  for (const [code, n] of [[CODE_A, 901], [CODE_B, 902]]) await w.db.prepare('CREATE TABLE IF NOT EXISTS merch_codes (h TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE)').run().then(() => w.t.merch.codeHash(code)).then(h => w.db.prepare('INSERT INTO merch_codes (h, n) VALUES (?, ?)').bind(h, n).run());
+  await w.media.put('audio/kenya-1.mp3', new Uint8Array(Array.from({ length: 100 }, (_, i) => i)), { httpMetadata: { contentType: 'audio/mpeg' } });
+  for (const [n, e] of [[1, 'fan1@example.com'], [2, 'fan2@example.com']]) await w.call('joinSubmit', [{ firstName: 'Fan' + n, email: e, emailConsent: true, source: 'https://soulnicolas.com/join?src=merch' }], { ip: '9.9.9.' + n });
+}
+const audio = (w, src, range) => w.t.merchAudioGet({ env: w.env, request: new Request('https://soulnicolas.com' + src, { headers: range ? { range } : {} }) });
 
-test('merch unlock: only Soul Tribe emails get the link, it opens only the vaulted ALLTK release, one link reused, closes when turned off', () => withWorld({ lib: kenyaLib() }, async (w) => {
-  assert.match((await w.call('merchUnlock', ['fan1@example.com'])).error, /not switched on/, 'needs share links on Cloudflare first');
-  await w.owner('adoptDomain', 'activity');
-  assert.match((await w.call('merchUnlock', ['nope'])).error, /email/);
-  assert.match((await w.call('merchUnlock', ['fan1@example.com'])).error, /isn't in the Soul Tribe/);
-  await w.call('joinSubmit', [{ firstName: 'Fan1', email: 'fan1@example.com', emailConsent: true, source: 'https://soulnicolas.com/join?src=merch' }], { ip: '9.9.9.1' });
-  await w.call('joinSubmit', [{ firstName: 'Fan2', email: 'fan2@example.com', emailConsent: true }], { ip: '9.9.9.2' });
-  const a = (await w.call('merchUnlock', ['FAN1@example.com '])).result;
-  assert.equal(a.title, 'A LOVE LETTER TO KENYA');
-  const token = /\?s=([A-Za-z0-9]+)$/.exec(a.url)[1];
-  assert.deepEqual((await w.call('getShare', [token])).result.releases.map(r => r.release_id), ['rel_seal'], 'opens only the vaulted album');
-  assert.ok(!(await w.call('getShare', ['PUB'])).result.releases.some(r => r.release_id === 'rel_seal' && !r.locked), 'the public site stays closed');
-  assert.equal((await w.call('merchUnlock', ['fan2@example.com'])).result.url, a.url, 'everyone gets the same link (one row in Share links)');
-  const shares = (await w.owner('getShares')).result || [];
-  if (Array.isArray(shares) && shares.length) assert.equal(shares.filter(s => s.label === 'Merch owners (NFC)').length, 1);
-  await w.owner('setShareActive', token, false);
-  assert.match((await w.call('merchUnlock', ['fan1@example.com'])).error, /closed/, 'turning the link off in Settings closes it');
+test('merch tags: one tag, one email; the album streams only while signed in; no shared link', () => withWorld({ lib: kenyaLib() }, async (w) => {
+  await setup(w);
+  assert.match((await w.call('merchClaim', ['nottherightcode1', 'fan1@example.com'])).error, /isn't one of ours/);
+  assert.match((await w.call('merchClaim', [CODE_A, 'stranger@example.com'])).error, /isn't in the Soul Tribe/);
+  const a = (await w.call('merchClaim', [CODE_A.toUpperCase(), ' FAN1@example.com'])).result;
+  assert.equal(a.tag, 901); assert.equal(a.album.title, 'A LOVE LETTER TO KENYA');
+  assert.deepEqual(a.album.tracks.map(t => [t.title, !!t.src]), [['Song trk_s1', true], ['Drive Only', false]], 'only songs on our own storage play');
+  assert.ok(!JSON.stringify(a).includes('kenya-1.mp3') && !JSON.stringify(a).includes('?s='), 'no storage address and no share link reach the phone');
+  assert.match((await w.call('merchClaim', [CODE_A, 'fan2@example.com'])).error, /belongs to someone else/, 'the tag is taken');
+  const again = (await w.call('merchClaim', [CODE_A, 'fan1@example.com'])).result;   // same email on a second phone
+  assert.notEqual(again.sid, a.sid);
+  assert.equal((await w.call('merchClaim', [CODE_B, 'fan2@example.com'])).result.tag, 902, 'another tag, another fan');
+
+  const src = a.album.tracks[0].src;
+  let r = await audio(w, src); assert.equal(r.status, 200); assert.equal((await r.arrayBuffer()).byteLength, 100);
+  assert.match(r.headers.get('cache-control'), /no-store/);
+  r = await audio(w, src, 'bytes=10-19'); assert.equal(r.status, 206); assert.equal(r.headers.get('content-range'), 'bytes 10-19/100'); assert.deepEqual([...new Uint8Array(await r.arrayBuffer())], [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  assert.equal((await audio(w, '/merch-audio?t=' + 'f'.repeat(48))).status, 403);
+  assert.equal((await w.call('merchAlbum', [a.sid])).result.tracks.length, 2);
+
+  await w.call('merchSignOut', [a.sid]);
+  assert.match((await w.call('merchAlbum', [a.sid])).error, /signed out/);
+  assert.equal((await audio(w, src)).status, 403, 'signing out stops the song');
+
+  assert.equal((await w.call('merchTags', ['wrong'])).ok, false);
+  const tags = (await w.owner('merchTags')).result;
+  assert.equal(tags.claimed, 2); assert.deepEqual(tags.tags.map(t => [t.n, t.email]), [[901, 'fan1@example.com'], [902, 'fan2@example.com']]);
+  await w.owner('merchTagSet', 901, 'off');
+  assert.match((await w.call('merchAlbum', [again.sid])).error, /signed out/, 'turning a tag off signs its phones out');
+  assert.match((await w.call('merchClaim', [CODE_A, 'fan1@example.com'])).error, /turned off/);
+  await w.owner('merchTagSet', 901, 'free');
+  assert.equal((await w.call('merchClaim', [CODE_A, 'fan2@example.com'])).result.tag, 901, 'a freed tag can be claimed again');
 }));
 
-test('merch unlock: no ALLTK release means a plain message, and too many tries are refused', () => withWorld(async (w) => {
-  await w.owner('adoptDomain', 'activity');
-  await w.call('joinSubmit', [{ firstName: 'Fan1', email: 'fan1@example.com', emailConsent: true }], { ip: '9.9.9.1' });
-  assert.match((await w.call('merchUnlock', ['fan1@example.com'], { ip: '7.7.7.7' })).error, /not set up yet/);
-  for (let i = 0; i < 19; i++) await w.call('merchUnlock', ['x@example.com'], { ip: '7.7.7.7' });
-  assert.match((await w.call('merchUnlock', ['fan1@example.com'], { ip: '7.7.7.7' })).error, /Too many/);
+test('merch tags: no ALLTK release gives a plain message, and too many tries are refused', () => withWorld(async (w) => {
+  await setup(w);
+  assert.match((await w.call('merchClaim', [CODE_A, 'fan1@example.com'], { ip: '7.7.7.7' })).error, /not set up yet/);
+  for (let i = 0; i < 19; i++) await w.call('merchClaim', ['x', 'x@example.com'], { ip: '7.7.7.7' });
+  assert.match((await w.call('merchClaim', [CODE_A, 'fan1@example.com'], { ip: '7.7.7.7' })).error, /Too many/);
 }));
+
+test('merch codes file holds hashes only (no plain codes in this public repo)', () => {
+  const f = JSON.parse(readFileSync(new URL('../merch-codes.json', import.meta.url), 'utf8'));
+  assert.ok(f.codes.length >= 1);
+  assert.ok(f.codes.every(c => /^[0-9a-f]{64}$/.test(c.h) && Number.isInteger(c.n) && Object.keys(c).length === 2));
+  assert.equal(new Set(f.codes.map(c => c.n)).size, f.codes.length);
+});
