@@ -11,8 +11,10 @@ const tag = (h, re) => { const m = re.exec(h); return m ? m[1] : null; };
 const TITLE = 'Nicólas Soul | Kenyan Heal Hop Artist';
 const DESC = 'Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist making R&amp;B and hip-hop about healing, self-work and reinvention.';
 const BIO = 'Nick Aluoch, known as Nicólas Soul, is a Kenyan heal hop artist blending R&amp;B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.';
-const LINKS = [['YouTube', 'https://www.youtube.com/@NicolasSoul'], ['Spotify', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH'],
-  ['Apple Music', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995'], ['Instagram', 'https://www.instagram.com/soulnicolas'], ['Bandsintown', 'https://www.bandsintown.com/a/15507350-nicolas-soul']];
+const LINKS = [['Spotify', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH'], ['Apple Music', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995'],
+  ['YouTube', 'https://www.youtube.com/channel/UCbmmYh6O9kaXltKu5pazb6g'], ['Bandcamp', 'https://nrnszn.bandcamp.com/music'], ['SoundCloud', 'https://soundcloud.com/nrnszn'],
+  ['Instagram', 'https://www.instagram.com/soulnicolas'], ['TikTok', 'https://www.tiktok.com/@soulnicolas'], ['Threads', 'https://www.threads.com/@soulnicolas'],
+  ['Facebook', 'https://www.facebook.com/soulnicolas'], ['Bandsintown', 'https://www.bandsintown.com/a/15507350-nicolas-soul']];
 
 test('homepage head: title, og/twitter titles and descriptions, one canonical', () => {
   assert.equal(tag(home, /<title>([^<]*)<\/title>/), TITLE);
@@ -45,7 +47,7 @@ test('the homepage has ONE JSON-LD block: the requested MusicGroup fields exactl
     genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: undefined, foundingLocation: undefined,
   });
   assert.deepEqual(ld.foundingLocation, { '@type': 'Place', name: 'Nashville, TN' });
-  assert.deepEqual(ld.sameAs.slice(0, 5), LINKS.map((l) => l[1]), 'the requested five come first');
+  assert.deepEqual(ld.sameAs.slice(0, 5), ['https://www.youtube.com/@NicolasSoul', 'https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH', 'https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995', 'https://www.instagram.com/soulnicolas', 'https://www.bandsintown.com/a/15507350-nicolas-soul'], 'the requested five come first');
   assert.equal(new Set(ld.sameAs).size, ld.sameAs.length, 'no link twice');
   for (const u of ['https://nrnszn.bandcamp.com/music', 'https://www.tiktok.com/@soulnicolas', 'https://soundcloud.com/nrnszn']) assert.ok(ld.sameAs.includes(u), u + ' kept');
 });
@@ -63,4 +65,11 @@ test('the other pages keep their own head: one canonical each, their own title, 
 test('the sitemap is as before (homepage and tab addresses, no new entries)', () => {
   const sm = fs.readFileSync('dist/sitemap.xml', 'utf8');
   assert.ok(sm.includes('<loc>https://soulnicolas.com/</loc>') && sm.includes('<loc>https://soulnicolas.com/vault</loc>'));
+});
+
+test('the footer carries every icon Home shows, same address and same order (Dec 22, 2026)', () => {
+  const js = fs.readFileSync('src/app/js/03-home-tour-press.js', 'utf8');
+  const homeLinks = [...(/^  links: \[([\s\S]*?)^  \],/m.exec(js)[1]).matchAll(/\['([^']+)', '([^']+)'\]/g)].map((m) => [m[1], m[2]]);
+  assert.ok(homeLinks.length >= 9, 'Home links found');
+  assert.deepEqual(LINKS.slice(0, homeLinks.length), homeLinks);
 });

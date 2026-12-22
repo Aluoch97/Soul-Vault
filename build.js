@@ -60,6 +60,10 @@ if (!page.includes('<main id="main"></main>')) throw new Error('index.html: empt
 const brandIcons = JSON.parse((fs.readFileSync('src/app/js/03-home-tour-press.js', 'utf8').match(/^const BRAND = (\{.*?\});/m) || [, 'null'])[1]);
 if (!brandIcons) throw new Error('build.js: BRAND icons not found in js/03-home-tour-press.js');
 brandIcons.Bandsintown = 'M5 5h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6V7a2 2 0 0 1 2-2zM9 8.5v7h1.5v-7zM13 8.5v7h1.5v-7z';
+// Home's icons and the footer stay the same (Dec 22, 2026, his ask): every link on Home (SITE.links in js/03-home-tour-press.js) must be in follow, same address.
+const homeLinks = [...((fs.readFileSync('src/app/js/03-home-tour-press.js', 'utf8').match(/^  links: \[([\s\S]*?)^  \],/m) || [, ''])[1]).matchAll(/\['([^']+)', '([^']+)'\]/g)].map(m => [m[1], m[2]]);
+if (!homeLinks.length) throw new Error('build.js: Home links (SITE.links) not found in js/03-home-tour-press.js');
+for (const [name, url] of homeLinks) if (!cfg.follow.some(l => l[0] === name && l[1] === url)) throw new Error('site.config.json follow: missing Home icon "' + name + '" (' + url + '); the footer must match Home');
 const followItems = cfg.follow.map(l => {
   if (!brandIcons[l[0]]) throw new Error('build.js: no icon for "' + l[0] + '" (site.config.json follow)');
   return '<li><a class="soc lf-ic" href="' + attr(l[1]) + '" target="_blank" rel="noopener me" aria-label="' + attr(l[0]) + '" title="' + attr(l[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="' + brandIcons[l[0]] + '"/></svg><span class="sr-only">' + attr(l[0]) + '</span></a></li>';
@@ -96,7 +100,7 @@ home = swapOnce(home, /<meta name="twitter:description" content="[^"]*">/, '<met
 if (!home.includes('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>')) throw new Error('homepage: crawlable heading not found');
 home = home.replace('<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.description) + '</p>', () => '<h1>' + attr(cfg.siteName) + '</h1><p>' + attr(cfg.homeBio) + '</p>');
 const homeLd = { '@context': 'https://schema.org', '@type': 'MusicGroup', '@id': siteUrl + '/#artist', name: cfg.siteName, alternateName: 'Nicolas Soul', url: siteUrl + '/', image: siteUrl + '/og-image.png',
-  description: cfg.homeDescription, genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: cfg.follow.map(l => l[1]) };
+  description: cfg.homeDescription, genre: ['Heal hop', 'R&B', 'Hip-Hop'], sameAs: (cfg.homeSameAs || cfg.follow.map(l => l[1])) };   // homeSameAs: the five profiles Nick asked to lead the homepage block (kept when the footer grew, Dec 22)
 // ONE artist block on the homepage: Nick's block, plus what the shared block had that his does not (foundingLocation, the other profiles). His fields win.
 const mergedLd = Object.assign({}, homeLd, { foundingLocation: artist.foundingLocation, sameAs: [...new Set([...homeLd.sameAs, ...artist.sameAs])] });
 if (!home.includes(artistTag)) throw new Error('homepage: the shared artist block was not found');

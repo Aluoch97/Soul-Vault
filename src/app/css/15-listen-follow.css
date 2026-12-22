@@ -6,7 +6,7 @@
 .lf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
 .lf-list a:not(.soc) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--ink, #f6f3ef); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
 .lf-list a:not(.soc):hover, .lf-list a:not(.soc):focus-visible { text-decoration-color: currentColor; }
-.lf-list { gap: 10px; margin-top: 8px; }
+.lf-list { gap: 10px; margin-top: 8px; max-width: 300px; }   /* 10 icons: two even rows of five */
 .lf-list .lf-ic { width: 48px; height: 48px; }
 .lf-list .lf-ic svg { width: 22px; height: 22px; }
 /* The shared footer sits under every page. It carries the room that main used to keep for the tab bar and mini player. */
