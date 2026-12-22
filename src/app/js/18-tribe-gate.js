@@ -157,3 +157,21 @@ document.addEventListener('click', async e => {
   try { if (sid) await runFetch('tribeSignOut', sid); } catch (x) {}
   tribeForget(); location.reload();
 });
+// DEMO BRANCH ONLY (never merge): ?insdemo=1 draws the Studio's Insights with MADE-UP numbers, for screenshots.
+if (/[?&]insdemo=1/.test(location.search)) {
+  const fake = () => {
+    const now = Date.now(), dk = ms => new Date(ms).toISOString().slice(0, 10), perDay = [];
+    for (let i = 29; i >= 0; i--) perDay.push({ d: dk(now - i * 864e5), n: [3, 5, 2, 8, 6, 4, 9][i % 7], l: [2, 3, 2, 4, 3, 2, 5][i % 7] });
+    const h = new Array(24).fill(0).map((_, i) => (i > 17 ? 9 : i > 11 ? 5 : i > 7 ? 2 : 1)), wd = [12, 6, 7, 8, 9, 18, 21];
+    return { days: 30, totals: { plays: 164, skips: 21, listeners: 58, seconds: 164 * 170, finishRate: 61, perListener: 2.8 }, prev: { plays: 140, listeners: 51, seconds: 140 * 165, finishRate: 57, perListener: 2.7 },
+      audience: { newListeners: 37, returning: 21 }, perDay, hours: h, weekdays: wd, devices: { phone: 121, desktop: 43 },
+      songs: [{ title: 'QLC', release: 'soulLESS', plays: 31, listeners: 19, finish: 72 }, { title: 'IDK WHAT U NEED', release: 'IDK WHAT U NEED', plays: 24, listeners: 15, finish: 66 }, { title: 'SAIL AWAY!', release: 'Single', plays: 18, listeners: 12, finish: 58 }],
+      skipped: [], releases: [{ title: 'soulLESS', plays: 52 }, { title: 'IDK WHAT U NEED', plays: 24 }], links: [{ label: 'Fan club link', plays: 150, listeners: 54, active: true }],
+      tribe: { since: dk(now), members: { plays: 41, listeners: 6, seconds: 41 * 190, finishRate: 78, perListener: 6.8 }, others: { plays: 123, listeners: 52, seconds: 123 * 160, finishRate: 55, perListener: 2.4 },
+        songs: [{ title: 'HOLD ME TIGHTER', release: 'Unreleased', plays: 12, listeners: 5 }, { title: 'PASSION', release: 'Unreleased', plays: 9, listeners: 4 }, { title: 'QLC', release: 'soulLESS', plays: 7, listeners: 3 }, { title: 'IDK WHAT U NEED', release: 'IDK WHAT U NEED', plays: 6, listeners: 4 }] } };
+  };
+  const go = () => { const m = document.getElementById('main'); if (!S.lib || !m) return setTimeout(go, 500);
+    m.innerHTML = '<div class="wrap insights"><p style="background:#222;color:#fff;padding:8px 10px;border-radius:8px;font-size:13px">Demo with made-up numbers. The real Insights is in your Studio.</p><h1 class="page-h"><b>Insights</b></h1><div id="insBody"></div></div>';
+    try { insightsBody(fake()); } catch (e) { m.insertAdjacentHTML('beforeend', '<pre>' + String(e) + '</pre>'); } };
+  setTimeout(go, 1500);
+}
