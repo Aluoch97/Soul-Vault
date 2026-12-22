@@ -2059,8 +2059,16 @@ await step('fans never see the hidden test release', async () => {
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');
 });
 await step('Soul Tribe only: on the public link a stranger sees locked cards (Unreleased, Lore), asks for a link; the emailed link signs the phone in and opens them', async () => {
-  const open = (await w.call('getShare', ['PUB'])).result.tracks.find((t) => !t.unreleased);
-  if (open) assert.equal((await w.call('studioSaveTrack', [KEY, open.track_id, { fields: {}, unreleased: true }])).ok, true, 'one more Unreleased song for this step');
+  {   // this step needs at least one open song (else a stranger gets "nothing to play") and at least one Unreleased song
+    const all = (await w.call('getShare', ['PUB'])).result, relOf = (t) => all.releases.find((r) => r.release_id === t.release_id) || {};
+    const isU = (t) => t.unreleased === true || relOf(t).unreleased === true;
+    if (!all.tracks.some((t) => !isU(t))) { const t = all.tracks[0]; await w.call('studioSaveTrack', [KEY, t.track_id, { fields: {}, unreleased: false }]); await w.call('studioSaveRelease', [KEY, t.release_id, { unreleased: false }]); }
+    const now = (await w.call('getShare', ['PUB'])).result, rel2 = (t) => now.releases.find((r) => r.release_id === t.release_id) || {};
+    const open = now.tracks.filter((t) => !(t.unreleased === true || rel2(t).unreleased === true));
+    assert.ok(open.length, 'an open song exists');
+    if (open.length === now.tracks.length) assert.equal((await w.call('studioSaveTrack', [KEY, open[open.length - 1].track_id, { fields: {}, unreleased: true }])).ok, true);
+    assert.ok(open.length > 1 || now.tracks.length > open.length, 'an Unreleased song exists');
+  }
   w.env.PUBLIC_TOKEN = 'PUB';   // in this test world the public site's link is PUB
   const tctx = await phoneContext(), fan = await tctx.newPage(); fan.on('pageerror', (e) => problems.push('tribe page error: ' + e.message));
   try {
