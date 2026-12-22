@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.66 · Dec 22, 2026
+The "Listen and follow" footer under every page now has the same icons as Home: Spotify, Apple Music, YouTube, Bandcamp, SoundCloud, Instagram, TikTok, Threads and Facebook, in Home's order, plus Bandsintown for shows. On a phone they sit in two even rows of five. If an icon is ever added to Home, the site won't build until the footer has it too.
+
 ## 5.65 · Dec 22, 2026
 Unreleased, Soul's Picks, Coming attractions and the Lore are now for the Soul Tribe only. Anyone else sees a locked card in their place that says what is inside (for example "12 songs that never came out") with two buttons: Join the Soul Tribe (the sign-up form opens right in the card) and I'm already in (type your email, get a sign-in link). The link works once, for 30 minutes, and keeps that phone or computer signed in for six months. The locked parts are not just hidden on the page: the site never sends them to someone who is not signed in. Unsubscribing, or being removed from the fan list, closes them again. A signed-in fan sees "You're in the Soul Tribe" on Home, with Sign out on this device. The privacy page explains the sign-in.
 
