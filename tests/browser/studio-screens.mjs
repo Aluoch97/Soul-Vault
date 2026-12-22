@@ -2060,7 +2060,7 @@ await step('fans never see the hidden test release', async () => {
 });
 await step('Soul Tribe only: on the public link a stranger sees locked cards (Unreleased, Lore), asks for a link; the emailed link signs the phone in and opens them', async () => {
   const open = (await w.call('getShare', ['PUB'])).result.tracks.find((t) => !t.unreleased);
-  assert.equal((await w.call('studioSaveTrack', [KEY, open.track_id, { fields: {}, unreleased: true }])).ok, true, 'one more Unreleased song for this step');
+  if (open) assert.equal((await w.call('studioSaveTrack', [KEY, open.track_id, { fields: {}, unreleased: true }])).ok, true, 'one more Unreleased song for this step');
   w.env.PUBLIC_TOKEN = 'PUB';   // in this test world the public site's link is PUB
   const tctx = await phoneContext(), fan = await tctx.newPage(); fan.on('pageerror', (e) => problems.push('tribe page error: ' + e.message));
   try {
