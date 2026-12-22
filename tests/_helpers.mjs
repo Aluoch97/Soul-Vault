@@ -53,6 +53,15 @@ export function makeBucket() {
       m.set(key, { buf, opts: opts || {} });
     },
     async head(key) { const o = m.get(key); return o ? { size: o.buf.length, httpMetadata: o.opts.httpMetadata } : null; },
+    async get(key, { range } = {}) {   // like R2: range may be the request's Headers (its Range header is read), answers { body, size, range, httpMetadata }
+      const o = m.get(key); if (!o) return null;
+      const size = o.buf.length; let r;
+      const hdr = range && typeof range.get === 'function' ? range.get('range') : null, mm = hdr && /^bytes=(\d*)-(\d*)$/.exec(hdr);
+      if (mm && mm[1] === '' && mm[2]) r = { suffix: Number(mm[2]) };
+      else if (mm) { const off = Number(mm[1]), end = mm[2] ? Math.min(Number(mm[2]), size - 1) : size - 1; r = { offset: off, length: end - off + 1 }; }
+      const part = !r ? o.buf : r.suffix != null ? o.buf.subarray(size - r.suffix) : o.buf.subarray(r.offset, r.offset + r.length);
+      return { body: new Uint8Array(part), size, range: r, httpMetadata: o.opts.httpMetadata || {} };
+    },
     async delete(key) { m.delete(key); },
     async list({ prefix = '' } = {}) { return { objects: [...m.keys()].filter(k => k.startsWith(prefix)).map(k => ({ key: k, size: m.get(k).buf.length, uploaded: new Date() })) }; },
   };

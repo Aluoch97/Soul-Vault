@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.62 · Dec 22, 2026
+Two new ways into the Soul Tribe, and you can see which one works. A QR code link (soulnicolas.com/join?src=qr) opens the usual sign-up form and marks the sign-up as "QR code". The NFC tags on merch open a merch-only page (soulnicolas.com/soulkey): each tag has its own code, the first Soul Tribe email that uses it owns it, and after that it opens only for that email. Once signed in, the page shows a thank-you video and plays the vaulted A LOVE LETTER TO KENYA right there, with no download button and no link to pass around. Those sign-ups are marked "Merch tap (NFC)". The Soul Tribe fan list now shows a count of where people signed up, and which merch tag belongs to whom (with Turn off and Free up). The merch page is not linked anywhere and is kept out of search engines.
+
 ## 5.61 · Dec 21, 2026
 Flipping a cover on the scrolling shelf no longer makes the shelf slide sideways while the card turns (this also cut off the start of the facts), and on every view the facts now start below the round flip button instead of running under it.
 

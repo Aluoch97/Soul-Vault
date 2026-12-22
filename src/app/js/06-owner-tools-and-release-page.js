@@ -203,9 +203,45 @@ async function openBackups() {
     b.disabled = false;
   });
 }
+// Where a fan signed up, in words (the sign-up saves the address it came from). QR codes use /join?src=qr, the NFC tags on merch
+// open /soulkey, whose form saves /join?src=merch. Any other ?src=<word> shows as that word.
+function fanSrcLabel(src) {
+  src = String(src || '');
+  const tag = (src.match(/[?&]src=([a-z0-9-]{1,32})/) || [])[1];
+  if (tag === 'merch') return 'Merch tap (NFC)';
+  if (tag === 'qr') return 'QR code';
+  if (tag) return 'Link: ' + tag;
+  if (/^Imported contact/i.test(src)) return 'Imported by hand';
+  if (/soulnicolas\.com|script\.google|wix/i.test(src)) return 'Website form';
+  return src ? 'Other' : 'Not recorded';
+}
+// Merch NFC tags (functions/_lib/merch.js): which tag belongs to which fan. Off = stops that tag (and signs its phones out); Free up = the next email can claim it.
+async function drawMerchTags() {
+  const box = $('#fnTags'); if (!box) return;
+  let d; try { d = await run('merchTags', BOOT.key); } catch (e) { return; }
+  if (!d || !d.total) return;
+  box.hidden = false;
+  $('#fnTagsSum').textContent = `Merch tags: ${d.claimed} of ${d.total} claimed`;
+  const when = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  $('#fnTagList').innerHTML = d.tags.length ? d.tags.map(t => `<div class="fntag"><span><b>Tag ${t.n}</b> ${esc(t.email)} <span class="cs">${esc(when(t.at))}${t.off ? ' · off' : ''}</span></span><span><button class="pill soft" type="button" data-mt="${t.n}" data-mt-do="${t.off ? 'on' : 'off'}">${t.off ? 'Turn on' : 'Turn off'}</button><button class="pill soft" type="button" data-mt="${t.n}" data-mt-do="free">Free up</button></span></div>`).join('') : '<p class="cs">No tag has been claimed yet.</p>';
+  $('#fnTagList').onclick = async e => {
+    const b = e.target.closest('[data-mt]'); if (!b) return;
+    const what = b.dataset.mtDo, n = b.dataset.mt;
+    if (what === 'free' && !confirm(`Free up tag ${n}? The next person who taps it and joins will own it.`)) return;
+    b.disabled = true;
+    try { await run('merchTagSet', BOOT.key, Number(n), what); toast(what === 'free' ? 'Tag freed' : what === 'off' ? 'Tag turned off' : 'Tag turned on'); drawMerchTags(); } catch (er) { b.disabled = false; toast((er && er.message) || 'Could not change the tag.'); }
+  };
+}
+// [[label, count], ...], biggest first.
+function fanSrcCounts(rows) {
+  const n = {}; (rows || []).forEach(r => { const k = fanSrcLabel(r.source); n[k] = (n[k] || 0) + 1; });
+  return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
 async function openFans() {
   const m = $('#modal'); m.className = 'modal';
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Soul Tribe fan list"><h2>Soul Tribe fan list</h2><p class="cs" id="fnSt">Loading…</p>
+    <div class="fnsrc" id="fnSrc" aria-label="Where fans signed up"></div>
+    <details class="fntags2" id="fnTags" hidden><summary id="fnTagsSum">Merch tags</summary><div id="fnTagList"></div></details>
     <div class="fnbar"><input class="field" id="fnQ" type="search" placeholder="Search fans" aria-label="Search the fan list by name, email or location" disabled><button class="pill soft" id="fnCsv" disabled>Download CSV</button></div>
     <div id="fnList" class="fnlist"></div>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
@@ -214,7 +250,7 @@ async function openFans() {
   const FIELDS = [['first_name', 'First name'], ['last_name', 'Last name'], ['email', 'Email'], ['city', 'Location'], ['birth_year', 'Birth year'], ['social', 'Social'], ['how_heard', 'How they heard about you'], ['favorite', 'Favorite release']];
   const when = r => new Date(r.at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const nameOf = r => [r.first_name, r.last_name].filter(Boolean).join(' ');
-  const facts = r => [['Email', r.email], ['Location', r.city], ['Birth year', r.birth_year], ['Social', r.social], ['Heard about you from', r.how_heard], ['Favorite release', r.favorite], ['Signed up', when(r) + (r.source ? ' · ' + r.source : '')], ['Agreed to emails', r.consent ? 'Yes' : 'No'], ['Newsletter', r.news ? 'On' : 'Off']].filter(x => x[1]);
+  const facts = r => [['Email', r.email], ['Location', r.city], ['Birth year', r.birth_year], ['Social', r.social], ['Heard about you from', r.how_heard], ['Favorite release', r.favorite], ['Signed up', when(r) + (r.source ? ' · ' + fanSrcLabel(r.source) : '')], ['Agreed to emails', r.consent ? 'Yes' : 'No'], ['Newsletter', r.news ? 'On' : 'Off']].filter(x => x[1]);
   const rowHtml = r => `<details class="fnrow" data-fan="${r.id}"><summary><span class="fnname"><b>${esc(nameOf(r))}</b><span class="cs">${esc(r.email)}</span></span><span class="fntags">${r.city ? `<span class="tag">${esc(r.city)}</span>` : ''}${r.news ? '' : '<span class="tag warn">No newsletter</span>'}</span></summary>
     <div class="fnbody"><dl class="fnfacts">${facts(r).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><div class="end"><button class="pill soft" type="button" data-fn-edit="${r.id}">${I.edit}Edit</button></div></div></details>`;
   const editHtml = r => `<form class="fnedit" data-fn-form="${r.id}" novalidate>
@@ -228,6 +264,9 @@ async function openFans() {
     $('#fnList').innerHTML = (list.slice(0, needle ? 500 : shown).map(rowHtml).join('') || '<p class="cs">No one matches.</p>') + (!needle && list.length > shown ? `<button class="pill soft" type="button" data-fn-more>Show more (${list.length - shown} left)</button>` : '');
   };
   try { rows = await run('getFans', BOOT.key); } catch (e) { $('#fnSt').textContent = (e && e.message) || 'Could not load the list.'; return; }
+  const bySrc = fanSrcCounts(rows);
+  drawMerchTags();
+  $('#fnSrc').innerHTML = bySrc.length ? `<span class="cs">Where they signed up</span>` + bySrc.map(([k, n]) => `<span class="tag">${esc(k)} <b>${n}</b></span>`).join('') : '';
   draw(); $('#fnQ').disabled = false; $('#fnCsv').disabled = false;
   $('#fnQ').addEventListener('input', e => { q = e.target.value; draw(); });
   const cols = ['at', 'first_name', 'last_name', 'email', 'consent', 'city', 'birth_year', 'social', 'how_heard', 'favorite', 'source', 'news'];

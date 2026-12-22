@@ -13,6 +13,7 @@ import * as AC from './_lib/activity.js';
 import * as ST from './_lib/site.js';
 import * as FN from './_lib/fans.js';
 import * as BOOK from './_lib/booking.js';
+import * as MERCH from './_lib/merch.js';
 import { tribeEarly } from './_lib/early.js';
 import * as MS from './_lib/missing.js';
 import * as BK from './_lib/backup.js';
@@ -840,6 +841,16 @@ export async function onRequestPost(ctx) {
       try {
         const r = await FN.joinSubmit(env.DB, args[0], request.headers.get('cf-connecting-ip'));
         return json({ ok: true, result: r });
+      } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
+    } else if (env.DB && (MERCH.MERCH_PUBLIC.indexOf(fn) > -1 || MERCH.MERCH_OWNER.indexOf(fn) > -1)) {   // the merch NFC page (/soulkey): one code per tag, the vaulted ALLTK album for the email that claimed it
+      try {
+        if (MERCH.MERCH_OWNER.indexOf(fn) > -1) {
+          if (!isOwner(env, args[0])) return json({ ok: false, error: 'Not allowed.' });
+          return json({ ok: true, result: fn === 'merchTags' ? await MERCH.merchTags(env.DB) : await MERCH.merchTagSet(env.DB, args[1], args[2]) });
+        }
+        if (fn === 'merchSignOut') return json({ ok: true, result: await MERCH.merchSignOut(env.DB, args[0]) });
+        const deps = { db: env.DB, lib: await library(ctx), mediaBase: MEDIA_BASE };
+        return json({ ok: true, result: fn === 'merchClaim' ? await MERCH.merchClaim(deps, args[0], args[1], request.headers.get('cf-connecting-ip')) : await MERCH.merchAlbum(deps, args[0]) });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && fn === 'bookingSubmit') {   // the "Book Nicólas Soul" form on Home: public, e-mailed to booking@soulnicolas.com
       try { return json({ ok: true, result: await BOOK.bookingSubmit(env, env.DB, args[0], request.headers.get('cf-connecting-ip')) }); }
