@@ -50,7 +50,7 @@
     .unlocked .extra { display: block; }
     .unlocked .signup { display: none; }
     .extra .kicker { text-align: left; color: var(--green-bright); }
-    .media { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; margin-top: 6px; }
+    .media { position: relative; width: 100%; max-width: 300px; margin: 6px auto 0; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
     .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .play { width: 100%; height: 100%; border: 0; background: linear-gradient(135deg, #1a0000, #001a00); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
     .play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
@@ -137,7 +137,7 @@
       // ---- THE THANK-YOU VIDEO (Nick films it) ----
       // Put the YouTube video id here once it is uploaded as Unlisted (the part after "v=" or after "youtu.be/").
       // Until then the page says the video is coming.
-      var THANKS_VIDEO = '';
+      var THANKS_VIDEO = 'VKtT92TmLhg';   // Nick's thank-you Short, sent Dec 22, 2026 (vertical, so the frame is 9:16)
 
       var SID = 'sv_soulkey_sid';
       var page = document.getElementById('page'), extra = document.getElementById('extra');
