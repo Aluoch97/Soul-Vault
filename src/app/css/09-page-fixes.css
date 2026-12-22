@@ -249,3 +249,9 @@ body.mini-off .mini { display: none !important; }
 .allgrid.small .agw .slideback { padding-top: 32px; }
 .slide .slideback { padding-top: 56px; }
 .allgrid.small .agw .sbfacts { grid-template-columns: 1fr 1fr; gap: 0 6px; }
+/* Soul Tribe fan list: counts by where people signed up (QR code, merch tap, website form) */
+.fnsrc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 10px; }
+.fnsrc:empty { display: none; }
+.fnsrc > .cs { width: 100%; }
+.fnsrc .tag { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.1); }
+.fnsrc .tag b { margin-left: 4px; }

@@ -744,7 +744,10 @@
       // Change this if you ever copy this widget onto a different page or
       // link (a merch table iPad, a QR code on a flyer, etc.) so signups
       // can be told apart by where they actually came from.
-      const SIGNUP_SOURCE = 'https://soulnicolas.com/join';
+      // A link can say where it was printed or tapped: /join?src=qr (QR codes), /join?src=merch (the NFC
+      // tags on merch, through /soulkey). Only short plain words are kept, so the fan list can count them.
+      const SRC_TAG = (function () { try { const v = new URLSearchParams(location.search).get('src') || ''; return /^[a-z0-9-]{1,32}$/.test(v) ? v : ''; } catch (e) { return ''; } })();
+      const SIGNUP_SOURCE = 'https://soulnicolas.com/join' + (SRC_TAG ? '?src=' + SRC_TAG : '');
       // Same script.google.com URL as the deployed backend. Hardcoded
       // here because this HTML now lives directly in Wix, not on
       // Apps Script, so there's no automatic way to know it otherwise.
@@ -907,11 +910,19 @@
         if (res && res.ok) {
           current = TOTAL_STEPS;
           showStep(current);
+          tellParent('joined');
         } else if (res && res.duplicate) {
           showStatus("Looks like you're already in the Tribe with that email.");
+          tellParent('already');
         } else {
           showStatus((res && res.error) || 'Something went wrong. Try again.');
         }
+      }
+
+      // When this form sits inside another page of this site (the merch page), tell that page the sign-up worked,
+      // so it can open what it was holding back. Same site only; nothing personal is sent.
+      function tellParent(what) {
+        try { if (window.parent !== window) window.parent.postMessage({ type: 'sv-join', result: what }, location.origin); } catch (e) {}
       }
 
       function submit(skippingOptional) {
