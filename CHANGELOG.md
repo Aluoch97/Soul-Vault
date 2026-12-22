@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.64 · Dec 22, 2026
+The thank-you video is on the merch page now. It is a YouTube Short, so it plays in a tall phone-shaped frame after the fan taps Play.
+
 ## 5.63 · Dec 22, 2026
 The merch page's words now read right before and after A LOVE LETTER TO KENYA comes out: it no longer says the album is sealed until release or that fans are hearing it early.
 
