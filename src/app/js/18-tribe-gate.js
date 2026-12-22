@@ -58,8 +58,8 @@ const TRIBE_WHAT = {
 };
 function tribeGate(kind, opts) {
   const w = TRIBE_WHAT[kind]();
-  return `<section class="vsec secret tgate" data-tgate="${esc(kind)}" aria-label="${esc(w.kicker)}, for the Soul Tribe">
-    <div class="vs-ribbon"><span class="vs-lock">${I.lock}</span><span class="vs-acc">Soul Tribe only</span><i class="vs-dot" aria-hidden="true"></i><span class="vs-sub">${esc(w.kicker)}</span></div>
+  return `<section class="vsec ${kind === 'picks' ? 'picks' : 'secret'} tgate" data-tgate="${esc(kind)}" aria-label="${esc(w.kicker)}, for the Soul Tribe">
+    <div class="vs-ribbon${kind === 'picks' ? ' pickribbon' : ''}"><span class="vs-lock">${I.lock}</span><span class="vs-acc">Soul Tribe only</span><i class="vs-dot" aria-hidden="true"></i><span class="vs-sub">${esc(w.kicker)}</span></div>
     ${opts && opts.noTitle ? '' : `<div class="vs-head"><h2 class="sh"><span>${w.title}</span></h2></div>`}
     <p class="cs vs-blurb tg-line">${w.line}</p>
     <div class="tg-acts"><button type="button" class="pill main" data-tg-join>${I.mail}Join the Soul Tribe</button><button type="button" class="pill soft" data-tg-in aria-expanded="false">I'm already in</button></div>
@@ -89,8 +89,8 @@ document.addEventListener('click', e => {
     const acts = g.querySelector('.tg-acts'), f = g.querySelector('[data-tg-form]');
     if (g.querySelector('.tribeframe')) return;
     if (f) f.hidden = true;
-    acts.insertAdjacentHTML('afterend', `<iframe class="tribeframe tg-frame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=gate"></iframe>`);
-    acts.hidden = true;
+    acts.insertAdjacentHTML('beforebegin', `<iframe class="tribeframe tg-frame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=gate"></iframe>`);
+    acts.querySelector('[data-tg-join]').hidden = true;   // "I'm already in" stays, in case they are
     const fr = g.querySelector('.tg-frame');
     const fit = () => { try { const d = fr.contentDocument; if (d && d.body) fr.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (x) {} };
     fr.addEventListener('load', () => { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(fr.contentDocument.body); } catch (x) {} });

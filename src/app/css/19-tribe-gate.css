@@ -1,6 +1,7 @@
 /* Soul Tribe only cards (Dec 22, 2026; js/18-tribe-gate.js): the locked card that stands in for Unreleased, Soul's Picks, Coming attractions,
    the Lore and an Unreleased/upcoming release page when the visitor is not signed in to the Soul Tribe. Same "secret access" look as Unreleased. */
-.tgate .tg-line { max-width: 56ch; color: rgba(255,255,255,.82); }
+.tgate .tg-line { max-width: 56ch; margin-top: 12px; color: rgba(255,255,255,.82); }
+.tgate .vs-head + .tg-line { margin-top: 0; }
 .tgate .tg-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
 .tgate .tg-acts .pill { min-height: 44px; justify-content: center; }
 .tgate .tg-form { margin: 12px 0 2px; }
