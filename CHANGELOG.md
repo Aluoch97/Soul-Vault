@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.65 · Dec 22, 2026
+Unreleased, Soul's Picks, Coming attractions and the Lore are now for the Soul Tribe only. Anyone else sees a locked card in their place that says what is inside (for example "12 songs that never came out") with two buttons: Join the Soul Tribe (the sign-up form opens right in the card) and I'm already in (type your email, get a sign-in link). The link works once, for 30 minutes, and keeps that phone or computer signed in for six months. The locked parts are not just hidden on the page: the site never sends them to someone who is not signed in. Unsubscribing, or being removed from the fan list, closes them again. A signed-in fan sees "You're in the Soul Tribe" on Home, with Sign out on this device. The privacy page explains the sign-in.
+
 ## 5.64 · Dec 22, 2026
 The thank-you video is on the merch page now. It is a YouTube Short, so it plays in a tall phone-shaped frame after the fan taps Play.
 

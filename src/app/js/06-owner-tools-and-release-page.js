@@ -210,6 +210,7 @@ function fanSrcLabel(src) {
   const tag = (src.match(/[?&]src=([a-z0-9-]{1,32})/) || [])[1];
   if (tag === 'merch') return 'Merch tap (NFC)';
   if (tag === 'qr') return 'QR code';
+  if (tag === 'gate') return 'Soul Tribe only card';
   if (tag) return 'Link: ' + tag;
   if (/^Imported contact/i.test(src)) return 'Imported by hand';
   if (/soulnicolas\.com|script\.google|wix/i.test(src)) return 'Website form';

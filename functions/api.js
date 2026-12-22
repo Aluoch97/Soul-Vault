@@ -14,6 +14,7 @@ import * as ST from './_lib/site.js';
 import * as FN from './_lib/fans.js';
 import * as BOOK from './_lib/booking.js';
 import * as MERCH from './_lib/merch.js';
+import * as TRIBE from './_lib/tribe.js';
 import { tribeEarly } from './_lib/early.js';
 import * as MS from './_lib/missing.js';
 import * as BK from './_lib/backup.js';
@@ -97,8 +98,18 @@ async function edgeShare(ctx, args) {
     const ttl = bodyTtl(body, now, 60);
     ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + ttl } })));
   }
-  return Object.assign({}, body, { share: shareBlock(s) });
+  const out = Object.assign({}, body, { share: shareBlock(s) });
+  const env = ctx.env;
+  if (!isPublicToken(env, token)) return out;
+  // The public site: Unreleased, Coming attractions, Soul's Picks and the Lore's bio are for signed-in Soul Tribe subscribers only (functions/_lib/tribe.js).
+  const m = await TRIBE.member(env.DB, args[1]);
+  if (m) return Object.assign(out, { tribe: { member: true, first: m.first } });
+  return Object.assign(TRIBE.lockBody(body), { share: shareBlock(s) });
 }
+// The public site's own link (site.config.json publicToken; PUBLIC_TOKEN can stand in for it, the tests use that).
+const isPublicToken = (env, token) => { const p = String((env && env.PUBLIC_TOKEN) || cfg.publicToken || ''); return !!p && String(token || '') === p; };
+// Calls that would hand the whole library to a stranger if Apps Script (the spare) answered them for the public link: never sent there.
+const noSpare = (env, fn, a) => (fn === 'getShare' && isPublicToken(env, a[0])) || (fn === 'getPlaylists' && isPublicToken(env, a[1])) || (fn === 'getMilestones');
 
 // The Video tab's playlists (public; YouTube is the book of record). Each list answers alone: { key, name, id, videos } plus error when it could not be read.
 const VIDEO_LISTS = [['originals', 'Originals', 'PLYYNnxWFsj19t22I4Qy6lke0ytPaFz3LK'], ['remixes', 'Remixes', 'PLYYNnxWFsj18iVfs3mLzki3VA2OesBnDV'], ['music', 'Music videos', 'PLYYNnxWFsj1_wIe3c0Lyj4EL9tMs9GQYU']];
@@ -694,6 +705,8 @@ async function adoptDomain(ctx, a, on) {
 }
 // Share links, plays, comments and error reports once "activity" is switched over. Returns undefined while they are still the Sheet's.
 const SITE = String(cfg.siteUrl || 'https://' + cfg.domain).replace(/\/$/, '');
+// Where an emailed sign-in link points: this site, or the preview it was asked from (a branch preview on pages.dev), never any other address.
+const linkBase = request => { try { const o = new URL(request.url).origin; return /^https:\/\/[a-z0-9-]+\.soul-vault\.pages\.dev$/.test(o) ? o : SITE; } catch (e) { return SITE; } };
 async function activityCall(ctx, fn, a) {
   const { env } = ctx, db = env.DB;
   const ow = await OW.loadOwned(db); if (!ow.domains.activity) return undefined;
@@ -733,7 +746,12 @@ async function ownedCall(ctx, fn, a) {
   if (fn === 'getPlaylists') {
     if (isOwner(env, a[0])) return OW.playlistsAnswer(lib, ow, null);
     const sh = findShare(lib, String(a[1] || ''), new Date()); if (!sh) return { error: 'This link has expired or been turned off.' };
-    return OW.playlistsAnswer(lib, ow, shareScope(sh, lib, new Date()));
+    const ans = OW.playlistsAnswer(lib, ow, shareScope(sh, lib, new Date()));
+    if (!isPublicToken(env, a[1]) || await TRIBE.member(env.DB, a[2])) return ans;
+    // not signed in to the Soul Tribe: no Soul's Picks, and no Unreleased song inside any playlist (same rule as the public library)
+    const pub = await edgeShare(ctx, [a[1]]), keep = new Set(((pub && pub.tracks) || []).map(t => t.track_id)), rels = new Set(((pub && pub.releases) || []).map(r => r.release_id)), attach = {};
+    Object.keys(ans.attach || {}).forEach(k => { if (rels.has(k)) attach[k] = ans.attach[k]; });
+    return { playlists: ans.playlists.filter(p => !p.pick).map(p => Object.assign({}, p, { tracks: p.tracks.filter(t => keep.has(t)) })).filter(p => p.tracks.length), attach };
   }
   guard();
   let out;
@@ -789,6 +807,7 @@ export async function onRequestPost(ctx) {
     if (fn === 'getShare' && env.DB) {
       const out = await edgeShare(ctx, args);
       if (out) return json({ ok: true, result: out });
+      if (noSpare(env, fn, args)) return json({ ok: false, error: 'Soul Vault is still waking up. Try again in a moment.' });
     } else if (fn === 'getVideoLists') {   // the Video tab: two YouTube playlists, read with our key, kept 15 minutes at the edge
       return json({ ok: true, result: await videoLists(ctx) });
     } else if (fn === 'getTourFeed') {   // Road to 100 numbers, shows so far and the next show: public to read
@@ -808,8 +827,17 @@ export async function onRequestPost(ctx) {
         if (fn === 'pushAuto') return json({ ok: true, result: args[1] && typeof args[1] === 'object' ? await AP.setAutoSettings(env.DB, args[1], (await autoData(ctx)) || { releases: [], shows: [] }) : await AP.getAutoSettings(env.DB) });
         return json({ ok: true, result: fn === 'pushStatus' ? Object.assign(await PU.pushStatus(env.DB, env), { auto: await AP.getAutoSettings(env.DB) }) : await PU.pushSend(env.DB, env, args[1]) });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
-    } else if (fn === 'getMilestones' && env.DB) {   // the Lore page's milestones: public to read
+    } else if (fn === 'getMilestones' && env.DB) {   // the Lore page's milestones: the owner and signed-in Soul Tribe subscribers (args[0] = owner key or Tribe session)
+      if (!isOwner(env, args[0]) && !(await TRIBE.member(env.DB, args[0]))) return json({ ok: true, result: [] });
       return json({ ok: true, result: await MILE.getMilestones(env.DB) });
+    } else if (env.DB && TRIBE.TRIBE_PUBLIC.indexOf(fn) > -1) {   // Soul Tribe sign-in: an emailed one-time link opens the members-only parts on that device
+      try {
+        if (fn === 'tribeLink') return json({ ok: true, result: await TRIBE.tribeLink({ db: env.DB, env, base: linkBase(request) }, args[0], request.headers.get('cf-connecting-ip')) });
+        if (fn === 'tribeVerify') return json({ ok: true, result: await TRIBE.tribeVerify(env.DB, args[0]) });
+        if (fn === 'tribeSignOut') return json({ ok: true, result: await TRIBE.tribeSignOut(env.DB, args[0]) });
+        const m = await TRIBE.member(env.DB, args[0]);
+        return json({ ok: true, result: m ? { member: true, first: m.first } : { member: false } });
+      } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (fn === 'saveMilestones' && env.DB) {
       if (!isOwner(env, args[0])) return json({ ok: false, error: 'This link is missing its owner key. Open the app from your owner link.' });
       try { return json({ ok: true, result: await MILE.saveMilestones(env.DB, args[1]) }); } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
@@ -907,6 +935,7 @@ export async function onRequestPost(ctx) {
     if (fn === 'edgeSync') return json({ ok: false, error: String((e && e.message) || e) });
     // anything else: fall through to Apps Script
   }
+  if (noSpare(env, fn, args)) return json({ ok: false, error: 'Soul Vault is busy for a moment. Try again.' });   // never the public library from the spare (it does not know the Soul Tribe rules)
   try {
     const res = await proxy(env, text);
     if (LIB_WRITES.has(fn) && env.DB && env.OWNER_KEY) {

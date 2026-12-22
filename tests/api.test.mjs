@@ -1065,7 +1065,7 @@ test('shop: anyone can read it, only the owner saves it, only https buy links, t
   assert.equal((await w.owner('saveShop', [])).ok, true); assert.deepEqual((await w.call('getShop', [])).result, []);
 }));
 
-test('milestones: anyone can read them, only the owner saves them, dates, voice-note keys and links are checked, max 60', () => withWorld(async (w) => {
+test('milestones: the owner (and signed-in Soul Tribe fans) read them, only the owner saves them, dates, voice-note keys and links are checked, max 60', () => withWorld(async (w) => {
   assert.deepEqual((await w.call('getMilestones', [])).result, []);
   assert.equal((await w.call('saveMilestones', ['wrong', [{ title: 'First radio play' }]])).ok, false);
   assert.deepEqual((await w.call('getMilestones', [])).result, [], 'a refused save changes nothing');
@@ -1075,13 +1075,14 @@ test('milestones: anyone can read them, only the owner saves them, dates, voice-
   const good = { title: 'First time on the radio', date: '2024-06-15', text: 'WNPL, late night.', audio: plan.key, audio_label: 'Hear it', url: 'https://example.com/clip', url_label: 'Watch' };
   const saved = await w.owner('saveMilestones', [good, { title: 'First show in Nashville', date: '2023' }, { title: 'No date yet' }]);
   assert.equal(saved.ok, true); assert.equal(saved.result.length, 3); assert.ok(saved.result.every((m) => /^[0-9a-f]{12}$/.test(m.id)), 'each gets an id');
-  const got = (await w.call('getMilestones', [])).result; assert.deepEqual([got[0].title, got[0].date, got[0].audio, got[1].date, got[2].date], ['First time on the radio', '2024-06-15', plan.key, '2023', '']);
+  assert.deepEqual((await w.call('getMilestones', [])).result, [], 'a stranger gets none (Lore is for the Soul Tribe)');
+  const got = (await w.owner('getMilestones')).result; assert.deepEqual([got[0].title, got[0].date, got[0].audio, got[1].date, got[2].date], ['First time on the radio', '2024-06-15', plan.key, '2023', '']);
   for (const bad of [{ title: '' }, { title: 'x', date: 'June 2024' }, { title: 'x', date: '2024-13' }, { title: 'x', audio: 'img/abc/400' }, { title: 'x', audio: 'milestones/../x.mp3' }, { title: 'x', url: 'javascript:alert(1)' }, { title: 'x', url: 'http://example.com' }, { title: 'x', url: 'https://user@evil.com' }]) {
     assert.equal((await w.owner('saveMilestones', [bad])).ok, false, JSON.stringify(bad));
   }
   assert.equal((await w.owner('saveMilestones', Array.from({ length: 61 }, (_, i) => ({ title: 'M' + i })))).ok, false);
-  assert.equal((await w.call('getMilestones', [])).result.length, 3, 'still the last good save');
-  assert.equal((await w.owner('saveMilestones', [])).ok, true); assert.deepEqual((await w.call('getMilestones', [])).result, []);
+  assert.equal((await w.owner('getMilestones')).result.length, 3, 'still the last good save');
+  assert.equal((await w.owner('saveMilestones', [])).ok, true); assert.deepEqual((await w.owner('getMilestones')).result, []);
 }));
 
 test('playlist cover: saved only as a plain picture id, kept when a save does not mention it, cleared with an empty string', () => withWorld(async (w) => {
