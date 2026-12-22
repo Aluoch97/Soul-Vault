@@ -10,26 +10,23 @@
   "homeTitle": "Nicólas Soul | Kenyan Heal Hop Artist",
   "homeDescription": "Nick Aluoch (Nicólas Soul) is a Kenyan heal hop artist making R&B and hip-hop about healing, self-work and reinvention.",
   "homeBio": "Nick Aluoch, known as Nicólas Soul, is a Kenyan heal hop artist blending R&B and hip-hop. Born in Homa Bay, Kenya, and raised in Tennessee from age six, he has been writing and recording since 2012. He calls his sound heal hop: songs about healing, self-work and reinvention. He also founded NuRenaissance, a creative production company.",
+  "homeSameAs": [
+    "https://www.youtube.com/@NicolasSoul",
+    "https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH",
+    "https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995",
+    "https://www.instagram.com/soulnicolas",
+    "https://www.bandsintown.com/a/15507350-nicolas-soul"
+  ],
   "follow": [
-    [
-      "YouTube",
-      "https://www.youtube.com/@NicolasSoul"
-    ],
-    [
-      "Spotify",
-      "https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH"
-    ],
-    [
-      "Apple Music",
-      "https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995"
-    ],
-    [
-      "Instagram",
-      "https://www.instagram.com/soulnicolas"
-    ],
-    [
-      "Bandsintown",
-      "https://www.bandsintown.com/a/15507350-nicolas-soul"
-    ]
+    ["Spotify", "https://open.spotify.com/artist/0trticneQHmkSeVLyPSIuH"],
+    ["Apple Music", "https://music.apple.com/us/artist/nic%C3%B3las-soul/1224416995"],
+    ["YouTube", "https://www.youtube.com/channel/UCbmmYh6O9kaXltKu5pazb6g"],
+    ["Bandcamp", "https://nrnszn.bandcamp.com/music"],
+    ["SoundCloud", "https://soundcloud.com/nrnszn"],
+    ["Instagram", "https://www.instagram.com/soulnicolas"],
+    ["TikTok", "https://www.tiktok.com/@soulnicolas"],
+    ["Threads", "https://www.threads.com/@soulnicolas"],
+    ["Facebook", "https://www.facebook.com/soulnicolas"],
+    ["Bandsintown", "https://www.bandsintown.com/a/15507350-nicolas-soul"]
   ]
 }
