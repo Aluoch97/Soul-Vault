@@ -157,3 +157,5 @@ document.addEventListener('click', async e => {
   try { if (sid) await runFetch('tribeSignOut', sid); } catch (x) {}
   tribeForget(); location.reload();
 });
+// DEMO BRANCH ONLY (never merge): ?tribedemo=1 draws Home's signed-in card with a made-up name, for screenshots. The data stays locked.
+if (/[?&]tribedemo=1/.test(location.search)) { const go = () => { if (!S.lib) return setTimeout(go, 500); S.tribe = Object.assign({}, S.tribe, { member: true, first: 'Amani' }); if (S.view === 'home') renderHome(); }; setTimeout(go, 1500); }
