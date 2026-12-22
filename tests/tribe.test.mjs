@@ -131,3 +131,33 @@ test('tribe: sealed counts follow the clock; the link points at the preview it w
   await (await w.t.onRequestPost(w.ctx(evil))).json(); await w.settle();
   assert.match(w.mail.at(-1).text, /https:\/\/soulnicolas\.com\/\?tribe=/);
 }));
+
+test('tribe split (Dec 22): a signed-in member\'s listen is marked member, anyone else\'s is not, the owner\'s is neither; Insights shows counts only', () => world(async (w) => {
+  await w.owner('adoptDomain', 'activity'); await w.owner('getInsights', 30, false);
+  assert.equal((await join(w, 'amani@example.com')).ok, true);
+  const sid = await signIn(w, 'amani@example.com');
+  const ev = (v, o = 'complete') => ({ v, o, s: 120, p: 100, ago: 5, d: 'phone' });
+  assert.equal((await w.call('logListens', ['', 'PUB', 'dev-m', [ev('ver_u1'), ev('ver_a1'), ev('ver_a1')], sid])).result, 3);
+  assert.equal((await w.call('logListens', ['', 'PUB', 'dev-x', [ev('ver_a1'), ev('ver_sg', 'skip')]])).result, 2);
+  assert.equal((await w.call('logListens', ['', 'PUB', 'dev-y', [ev('ver_a1')], 'f'.repeat(48)])).result, 1, 'a made-up session counts as not a member');
+  assert.equal((await w.owner('logListens', 'x', 'dev-o', [ev('ver_a1')], sid)).result, 1);
+  const rows = (await w.db.prepare('SELECT device_id, member FROM listens ORDER BY id').all()).results;
+  assert.deepEqual(rows.map(r => [r.device_id, r.member]), [['dev-m', 1], ['dev-m', 1], ['dev-m', 1], ['dev-x', 0], ['dev-x', 0], ['dev-y', 0], ['dev-o', null]]);
+  assert.ok(!JSON.stringify(rows).includes('amani'), 'no email in the listening history');
+  const d = (await w.owner('getInsights', 30, false)).result;
+  assert.deepEqual([d.tribe.members.plays, d.tribe.members.listeners, d.tribe.others.plays, d.tribe.others.listeners], [3, 1, 2, 2]);
+  assert.deepEqual(d.tribe.songs.map(s => [s.track_id, s.plays, s.listeners]), [['trk_a1', 2, 1], ['trk_u1', 1, 1]]);
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(d.tribe.since));
+  assert.ok(!JSON.stringify(d).includes('amani'), 'Insights holds no email');
+  await w.db.prepare('UPDATE listens SET member = NULL').run();
+  assert.equal((await w.owner('getInsights', 30, false)).result.tribe, undefined, 'listens from before the split are left out of it');
+}));
+
+test('tribe split: an older listens table gets the member column once', () => withWorld(async (w) => {
+  await w.db.prepare('CREATE TABLE listens (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, track_id TEXT, version_id TEXT, release_id TEXT, share_token TEXT, device_id TEXT, seconds INTEGER, pct INTEGER, outcome TEXT, device TEXT)').run();
+  await w.db.prepare("INSERT INTO listens (at, track_id, version_id, release_id, share_token, device_id, seconds, pct, outcome, device) VALUES (1, 'trk_a1', 'ver_a1', 'rel_pub', 'PUB', 'd', 60, 100, 'complete', 'phone')").run();
+  await w.owner('adoptDomain', 'activity'); await w.owner('getInsights', 30, false); await w.owner('getInsights', 30, false);
+  const cols = (await w.db.prepare('PRAGMA table_info(listens)').all()).results.map(c => c.name);
+  assert.equal(cols.filter(c => c === 'member').length, 1);
+  assert.equal((await w.db.prepare('SELECT member FROM listens').first()).member, null);
+}));

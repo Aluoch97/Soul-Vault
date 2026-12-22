@@ -722,7 +722,7 @@ async function activityCall(ctx, fn, a) {
     case 'setShareActive': need(); { const r = await AC.setShareActive(db, a[1], a[2]); await changed(); return r; }
     case 'quickShare': need(); { const r = await AC.quickShare(db, { targetType: a[1], targetId: a[2] }, SITE); await changed(); return r; }
     case 'recordPlay': return AC.recordPlay(db, lib, a[0]);
-    case 'logListens': return AC.logListens(db, lib, owner, a[1], a[2], a[3]);
+    case 'logListens': return AC.logListens(db, lib, owner, a[1], a[2], a[3], !owner && !!(await TRIBE.member(db, a[4])));   // a[4]: the fan's Soul Tribe session, only to mark the listen member / not member
     case 'getInsights': need(); return AC.getInsights(db, lib, a[1], a[2]);
     case 'listeningNow': return AC.listeningNow(db, lib, owner, a[1], a[2], a[3], a[4]);    // fans send a small "still listening" note while a song plays
     case 'getLive': need(); return AC.getLive(db, lib, a[1]);

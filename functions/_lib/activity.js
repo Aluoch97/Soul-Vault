@@ -7,13 +7,22 @@ const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b => 
 export const ACTIVITY_FNS = ['createShare', 'setShareActive', 'deleteShare', 'quickShare', 'recordPlay', 'logListens', 'getInsights', 'listeningNow', 'getLive', 'getComments', 'addComment', 'resolveComment', 'deleteComment', 'logClientError', 'errorSummary'];
 const DDL = [
   'CREATE TABLE IF NOT EXISTS shares (token TEXT PRIMARY KEY, target_type TEXT, target_id TEXT, label TEXT, allow_download INTEGER, expires TEXT, active INTEGER, plays INTEGER, created TEXT, fan_name TEXT, member_no INTEGER)',
-  'CREATE TABLE IF NOT EXISTS listens (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, track_id TEXT, version_id TEXT, release_id TEXT, share_token TEXT, device_id TEXT, seconds INTEGER, pct INTEGER, outcome TEXT, device TEXT)',
+  'CREATE TABLE IF NOT EXISTS listens (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, track_id TEXT, version_id TEXT, release_id TEXT, share_token TEXT, device_id TEXT, seconds INTEGER, pct INTEGER, outcome TEXT, device TEXT, member INTEGER)',
   'CREATE TABLE IF NOT EXISTS live (device_id TEXT PRIMARY KEY, at INTEGER, share_token TEXT, track_id TEXT, version_id TEXT, release_id TEXT, device TEXT)',
   'CREATE INDEX IF NOT EXISTS ix_listens_at ON listens (at)', 'CREATE INDEX IF NOT EXISTS ix_listens_dev ON listens (share_token, device_id, at)',
   'CREATE TABLE IF NOT EXISTS comments (comment_id TEXT PRIMARY KEY, version_id TEXT, token TEXT, name TEXT, time_sec REAL, text TEXT, created TEXT, resolved INTEGER)',
   'CREATE INDEX IF NOT EXISTS ix_comments_v ON comments (version_id)',
   'CREATE TABLE IF NOT EXISTS errors (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, mode TEXT, message TEXT)'];
-export const ensureTables = db => db.batch(DDL.map(s => db.prepare(s)));
+// Soul Tribe split (Dec 22, 2026): each listen says whether a signed-in Soul Tribe member played it (1) or not (0). Never who. Listens from
+// before this column existed stay NULL and are left out of the split. A table made before then gets the column once.
+const memberCol = new WeakSet();
+export async function ensureTables(db) {
+  await db.batch(DDL.map(s => db.prepare(s)));
+  if (memberCol.has(db)) return;
+  const cols = (await db.prepare('PRAGMA table_info(listens)').all()).results.map(c => c.name);
+  if (cols.indexOf('member') < 0) await db.prepare('ALTER TABLE listens ADD COLUMN member INTEGER').run();
+  memberCol.add(db);
+}
 
 // ── shares ──
 const shareOut = r => ({ token: r.token, target_type: r.target_type, target_id: r.target_id, label: r.label || '', allow_download: false, expires: r.expires || '', active: !!r.active,
@@ -62,7 +71,7 @@ export async function recordPlay(db, lib, token) {
 
 // ── listening history ──
 const OUTCOMES = { complete: 1, partial: 1, skip: 1 }, MAX_DEV_HOUR = 120, MAX_LINK_HOUR = 3000, MAX_ROWS = 400000;
-export async function logListens(db, lib, isOwner, token, deviceId, events) {
+export async function logListens(db, lib, isOwner, token, deviceId, events, isMember) {
   let shareTok = 'owner', allowed = null;
   if (!isOwner) {
     const s = findShare(lib, String(token || ''), new Date()); if (!s) return 0;
@@ -82,11 +91,11 @@ export async function logListens(db, lib, isOwner, token, deviceId, events) {
     const sec = Math.round(Number(e.s)), pct = Math.round(Number(e.p));
     if (!(sec >= 0 && sec <= 7200) || !(pct >= 0 && pct <= 100)) return;
     const ago = Math.min(7 * 86400, Math.max(0, Number(e.ago) || 0)), tid = vTrack[e.v];
-    rows.push([now - ago * 1000, tid, e.v, tRel[tid] || '', shareTok, dev, sec, pct, e.o, e.d === 'phone' ? 'phone' : 'desktop']);
+    rows.push([now - ago * 1000, tid, e.v, tRel[tid] || '', shareTok, dev, sec, pct, e.o, e.d === 'phone' ? 'phone' : 'desktop', isOwner ? null : (isMember ? 1 : 0)]);
   });
   if (rows.length > room) rows.length = room;
   if (!rows.length) return 0;
-  await db.batch(rows.map(r => db.prepare('INSERT INTO listens (at, track_id, version_id, release_id, share_token, device_id, seconds, pct, outcome, device) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...r)));
+  await db.batch(rows.map(r => db.prepare('INSERT INTO listens (at, track_id, version_id, release_id, share_token, device_id, seconds, pct, outcome, device, member) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...r)));
   return rows.length;
 }
 const TZ = 'America/Chicago';   // Nick's time zone (Nashville): days, hours and weekdays in the insights are Central time
@@ -143,6 +152,15 @@ export async function getInsights(db, lib, days, includeOwner) {
   out.songs = out.songs.filter(x => x.plays > 0).slice(0, 15);
   out.releases = Object.keys(relA).map(rid => ({ release_id: rid, title: (Rl[rid] || {}).title || '(removed release)', plays: relA[rid] })).sort((a, b) => b.plays - a.plays).slice(0, 10);
   out.links = Object.keys(link).map(tok => { const s = Sh[tok] || {}, lb = tok === 'owner' ? 'You' : (s.fan_name || s.label || (s.target_type === 'all' ? 'Fan club link' : 'Share link')); return { label: String(lb), plays: link[tok].plays, listeners: Object.keys(link[tok].devs).length, active: tok === 'owner' || !!s.active }; }).sort((a, b) => b.plays - a.plays).slice(0, 15);
+  // Soul Tribe vs everyone else: only fans' listens marked since the split began (member 1 or 0), never the owner's. Counts only, no names.
+  const marked = L.filter(x => x.share_token !== 'owner' && (x.member === 1 || x.member === 0));
+  if (marked.length) {
+    const M = marked.filter(x => x.member === 1), E = marked.filter(x => x.member === 0), ms = {};
+    M.forEach(x => { if (x.outcome === 'skip') return; const g = ms[x.track_id] = ms[x.track_id] || { plays: 0, devs: {} }; g.plays++; if (x.device_id) g.devs[x.device_id] = 1; });
+    const first = Math.min(...marked.map(x => Number(x.at) || now));
+    out.tribe = { since: dayKey(first), members: headline(M), others: headline(E),
+      songs: Object.keys(ms).map(tid => Object.assign(name(tid), { track_id: tid, plays: ms[tid].plays, listeners: Object.keys(ms[tid].devs).length })).sort((a, b) => b.plays - a.plays).slice(0, 8) };
+  }
   return out;
 }
 
