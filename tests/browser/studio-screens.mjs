@@ -2059,10 +2059,14 @@ await step('fans never see the hidden test release', async () => {
   assert.ok(!JSON.stringify(lib).includes('Browser Test EP'), 'the hidden release must not reach the public link');
 });
 await step('Soul Tribe only: on the public link a stranger sees locked cards (Unreleased, Lore), asks for a link; the emailed link signs the phone in and opens them', async () => {
+  const open = (await w.call('getShare', ['PUB'])).result.tracks.find((t) => !t.unreleased);
+  assert.equal((await w.call('studioSaveTrack', [KEY, open.track_id, { fields: {}, unreleased: true }])).ok, true, 'one more Unreleased song for this step');
   w.env.PUBLIC_TOKEN = 'PUB';   // in this test world the public site's link is PUB
   const tctx = await phoneContext(), fan = await tctx.newPage(); fan.on('pageerror', (e) => problems.push('tribe page error: ' + e.message));
   try {
-    await fan.goto('https://soulnicolas.com/vault?s=PUB'); await fan.waitForSelector('.tgate[data-tgate="unreleased"]', { state: 'attached', timeout: 15000 });
+    await fan.goto('https://soulnicolas.com/vault?s=PUB'); await fan.waitForFunction(() => typeof S !== 'undefined' && S.lib && S.tribe, null, { timeout: 15000 });
+    const tr = await fan.evaluate(() => S.tribe); assert.equal(tr.member, false); assert.ok(tr.counts.unreleased_songs > 0, JSON.stringify(tr));
+    await fan.evaluate(() => renderLibrary()); await fan.waitForSelector('.tgate[data-tgate="unreleased"]', { state: 'attached', timeout: 8000 });
     assert.equal(await fan.locator('#unreleased').count(), 0, 'no real Unreleased area for a stranger');
     await fan.evaluate(() => document.querySelector('.tgate [data-tg-in]').click()); await fan.fill('.tgate [data-tg-form] input', 'nobody@example.com');
     await fan.evaluate(() => document.querySelector('.tgate [data-tg-form] button[type="submit"]').click());
