@@ -92,7 +92,7 @@ document.addEventListener('click', e => {
     acts.insertAdjacentHTML('beforebegin', `<iframe class="tribeframe tg-frame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=gate"></iframe>`);
     acts.querySelector('[data-tg-join]').hidden = true;   // "I'm already in" stays, in case they are
     const fr = g.querySelector('.tg-frame');
-    const fit = () => { try { const d = fr.contentDocument; if (d && d.body) fr.style.height = Math.max(420, Math.ceil(d.body.scrollHeight + 2)) + 'px'; } catch (x) {} };
+    const fit = () => { try { const d = fr.contentDocument; if (d && d.body) fr.style.height = Math.max(420, Math.ceil(d.body.scrollHeight + 4)) + 'px'; } catch (x) {} };
     fr.addEventListener('load', () => { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(fr.contentDocument.body); } catch (x) {} });
   }
 });
