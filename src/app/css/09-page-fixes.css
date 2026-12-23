@@ -259,7 +259,3 @@ body.mini-off .mini { display: none !important; }
 .fntags2 > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .fntag { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .fntag .pill { margin-left: 6px; }
-/* Computer: the Discography shelf stops at the same left and right edges as Extras and Coming attractions (Dec 23, 2026, Nick); phones still bleed to the screen edge */
-@media (min-width: 900px) {
-  #main .shelf .ctrack { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding-left: 0; }
-}
