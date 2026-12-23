@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.68 · Dec 23, 2026
+The privacy policy now covers the merch page: tapping a tag asks for a Soul Tribe email, the first email to use a tag claims it, the page keeps its own sign-in code on the phone for up to 180 days, and a scrambled IP address is kept for a day to stop guessing. The terms now say that a merch tag opens its page for one person, that the album plays on the page only, and that the Soul Tribe parts of the site are for members who sign in (don't pass the sign-in link on). Phone notifications: the scrambled code made from a phone's connection, used only to stop floods of sign-ups, is now wiped once it is an hour old, and the privacy policy says so.
+
 ## 5.67 · Dec 22, 2026
 Insights in the Studio now compares the Soul Tribe with everyone else: listeners, streams, streams per listener and finish rate for each, plus the songs the Soul Tribe plays most. A play counts as Soul Tribe when the fan was signed in on that device. It is a yes or no only: the listening history never says which member, and holds no email. Counting starts with this version, so older plays are left out of the comparison. The privacy page says so.
 
