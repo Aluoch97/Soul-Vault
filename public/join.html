@@ -587,6 +587,78 @@
       .nav { flex-direction: column-reverse; align-items: stretch; }
       .btn-ghost { align-self: center; }
     }
+
+    /* ---------- The pass: what joining opens (Dec 23, 2026, Nick: "list out everything you get access to in a fun festive way that
+       makes it feel really premium"). Shown first, before Step 1, except on the merch page (src=merch) or with ?intro=0.
+       List ONLY what members really get: the four Soul Tribe parts of the site (functions/_lib/tribe.js), early listens
+       (functions/_lib/early.js) and the "Inside the Tribe" newsletter (functions/_lib/newsletter.js). ---------- */
+    .perks { position: relative; display: none; }
+    .perks.is-active { display: block; animation: rise 0.35s ease; }
+    .pass {
+      --gold: #f5c542; --stub: 118px;
+      position: relative; overflow: hidden; border-radius: 18px; padding: 20px 18px 0;
+      background:
+        radial-gradient(120% 60% at 100% 0%, rgba(245,197,66,.16), transparent 60%),
+        radial-gradient(90% 50% at 0% 100%, rgba(0,138,31,.18), transparent 65%),
+        linear-gradient(165deg, #22090c 0%, #120a0c 55%, #0b0b0c 100%);
+      border: 1px solid rgba(245,197,66,.45);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.4) inset, 0 18px 40px -18px rgba(232,57,46,.55), 0 0 32px -10px rgba(245,197,66,.35);
+      -webkit-mask: radial-gradient(circle 11px at 0 calc(100% - var(--stub)), #0000 97%, #000) left / 51% 100% no-repeat,
+                    radial-gradient(circle 11px at 100% calc(100% - var(--stub)), #0000 97%, #000) right / 51% 100% no-repeat;
+              mask: radial-gradient(circle 11px at 0 calc(100% - var(--stub)), #0000 97%, #000) left / 51% 100% no-repeat,
+                    radial-gradient(circle 11px at 100% calc(100% - var(--stub)), #0000 97%, #000) right / 51% 100% no-repeat;
+    }
+    /* gold foil light that sweeps across the pass */
+    .pass::before {
+      content: ''; position: absolute; inset: -40% -60%; pointer-events: none; z-index: 0;
+      background: linear-gradient(105deg, transparent 42%, rgba(255,226,140,.16) 48%, rgba(255,255,255,.22) 50%, rgba(255,226,140,.16) 52%, transparent 58%);
+      transform: translateX(-60%); animation: foil 6.5s ease-in-out 0.6s infinite;
+    }
+    @keyframes foil { 0% { transform: translateX(-60%); } 35%, 100% { transform: translateX(60%); } }
+    .pass > * { position: relative; z-index: 1; }
+    .pass-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .pass-kick { font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin: 0; }
+    .pass-free { flex: none; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+      color: #1a1204; background: linear-gradient(135deg, #ffe08a, var(--gold) 45%, #d9a21f); border-radius: 999px; padding: 4px 10px; }
+    .pass-title { font-family: var(--font-display); font-weight: 600; font-size: 27px; line-height: 1.12; margin: 0 0 6px; }
+    .pass-title em { font-style: italic; color: var(--green); text-shadow: 0 0 18px rgba(0,138,31,.45); }
+    .pass-title:focus { outline: 2px solid var(--gold); outline-offset: 6px; }
+    .pass-sub { margin: 0 0 14px; color: #b9b4aa; font-size: 14.5px; line-height: 1.45; }
+    .perk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .perk { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid rgba(245,197,66,.14);
+      opacity: 0; transform: translateY(8px); animation: perk-in .45s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(.15s + var(--i) * .09s); }
+    .perk:first-child { border-top: 0; }
+    @keyframes perk-in { to { opacity: 1; transform: none; } }
+    .pk-ic { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+    .pk-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pk-red { color: #ff6b5f; background: rgba(232,57,46,.14); box-shadow: 0 0 0 1px rgba(232,57,46,.35) inset, 0 0 16px -4px rgba(232,57,46,.6); }
+    .pk-gold { color: var(--gold); background: rgba(245,197,66,.12); box-shadow: 0 0 0 1px rgba(245,197,66,.35) inset, 0 0 16px -4px rgba(245,197,66,.55); }
+    .pk-green { color: #3fbf5a; background: rgba(0,138,31,.16); box-shadow: 0 0 0 1px rgba(63,191,90,.35) inset, 0 0 16px -4px rgba(63,191,90,.5); }
+    .pk-tx { min-width: 0; }
+    .pk-tx b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.25; color: var(--ink); }
+    .pk-tx span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: #b9b4aa; }
+    .pk-tx span .n { color: var(--gold); font-weight: 600; }
+    .pass-stub { margin: 14px -18px 0; padding: 16px 18px 16px; border-top: 2px dashed rgba(245,197,66,.4); background: rgba(0,0,0,.25); text-align: center; }
+    .btn-unlock { width: 100%; border: 0; border-radius: 999px; padding: 14px 20px; font-size: 17px; font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, #e8392e, #b3141f 70%); box-shadow: 0 10px 26px -10px rgba(232,57,46,.9), 0 0 0 1px rgba(255,255,255,.08) inset;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-unlock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-unlock:hover { filter: brightness(1.08); }
+    .btn-unlock:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .stub-fine { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: #b9b4aa; }
+    /* sparkles */
+    .spark { position: absolute; z-index: 2; width: 12px; height: 12px; pointer-events: none; opacity: 0; animation: twinkle 3.2s ease-in-out infinite; }
+    .spark::before { content: ''; position: absolute; inset: 0; background: currentColor;
+      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+    @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: .2; } }
+    .key-note { margin: 14px auto 0 !important; max-width: 40ch; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(245,197,66,.4);
+      background: rgba(245,197,66,.08); color: var(--ink) !important; font-size: 14px !important; }
+    .key-note b { color: #f5c542; }
+    @media (max-width: 480px) { .pass-title { font-size: 25px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .pass::before, .spark { animation: none !important; display: none; }
+      .perk { animation: none !important; opacity: 1; transform: none; }
+    }
     /* Shown inside the Home page (the Soul Tribe card opens this form in place): blend in, no back link, no frame */
     html.embedded, html.embedded body { background: transparent; }
     html.embedded body { padding: 0; }
@@ -600,6 +672,31 @@
   <div class="card">
     <div class="heritage-trim" aria-hidden="true"></div>
     <a class="back-home" href="/">&larr; Back to home</a>
+    <section class="perks" id="perksIntro" aria-labelledby="passTitle">
+      <div class="pass" id="pass">
+        <i class="spark" aria-hidden="true" style="top:14px;right:92px;color:#f5c542;animation-delay:.2s"></i>
+        <i class="spark" aria-hidden="true" style="top:58px;right:18px;color:#ff6b5f;animation-delay:1.3s;width:9px;height:9px"></i>
+        <i class="spark" aria-hidden="true" style="top:96px;right:64px;color:#3fbf5a;animation-delay:2.1s;width:8px;height:8px"></i>
+        <i class="spark" aria-hidden="true" style="top:40%;left:8px;color:#f5c542;animation-delay:.9s;width:8px;height:8px"></i>
+        <i class="spark" aria-hidden="true" style="bottom:150px;right:10px;color:#f5c542;animation-delay:2.6s;width:10px;height:10px"></i>
+        <div class="pass-top"><p class="pass-kick">Soul Tribe · All-access pass</p><span class="pass-free">Free</span></div>
+        <h1 class="pass-title" id="passTitle" tabindex="-1">Join The Soul <em>Tribe</em></h1>
+        <p class="pass-sub">Here's everything that opens up for you:</p>
+        <ul class="perk-list" aria-label="What Soul Tribe members get">
+        <li class="perk" style="--i:0"><span class="pk-ic pk-red" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="pk-tx"><b>Unreleased vault</b><span data-perk="unreleased">Songs that never came out, straight from the vault.</span></span></li>
+        <li class="perk" style="--i:1"><span class="pk-ic pk-gold" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.5"/></svg></span><span class="pk-tx"><b>Early listens</b><span data-perk="early">When new music is ready, you hear it before anyone else.</span></span></li>
+        <li class="perk" style="--i:2"><span class="pk-ic pk-green" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 2M9.5 2.5h5M12 2.5V6"/></svg></span><span class="pk-tx"><b>Coming attractions</b><span data-perk="coming">See what's next first, with a countdown to the drop.</span></span></li>
+        <li class="perk" style="--i:3"><span class="pk-ic pk-gold" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg></span><span class="pk-tx"><b>Soul's Picks</b><span data-perk="picks">Playlists I put together myself: the verses I'm proudest of and the songs where I sing my hardest.</span></span></li>
+        <li class="perk" style="--i:4"><span class="pk-ic pk-red" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5"/></svg></span><span class="pk-tx"><b>The Lore</b><span data-perk="lore">The full story: the bio, the numbers, every year and milestone, and the people behind the music.</span></span></li>
+        <li class="perk" style="--i:5"><span class="pk-ic pk-green" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><span class="pk-tx"><b>Inside the Tribe</b><span data-perk="news">My newsletter, twice a month: show announcements, the newest video, the Road to 100 count and behind the scenes.</span></span></li>
+        </ul>
+        <div class="pass-stub" id="passStub">
+          <button type="button" class="btn-unlock" id="unlockBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>Unlock everything</button>
+          <p class="stub-fine">It's free. On your phone or computer, it all opens with a sign-in link I email you.</p>
+        </div>
+      </div>
+    </section>
+
     <div class="progress" id="progress" aria-hidden="true">
       <div class="progress-seg" data-seg="0"><span></span></div>
       <div class="progress-seg" data-seg="1"><span></span></div>
@@ -714,6 +811,7 @@
           </div>
           <h2 tabindex="-1">You're in the Tribe now.</h2>
           <p>That's it, you're in. New music, shows, and the occasional behind the scenes will come straight to you first.</p>
+          <p class="key-note" id="keyNote" role="status" hidden></p>
           <svg viewBox="0 0 100 100" class="nyatiti-icon" aria-hidden="true">
             <path class="nyatiti-body" d="M22,68 C16,54 26,42 40,45 C54,42 64,54 58,68 C64,80 54,90 40,87 C26,90 16,80 22,68 Z" />
             <path class="nyatiti-neck" d="M46,48 C56,36 66,22 82,8" />
@@ -752,6 +850,12 @@
       // here because this HTML now lives directly in Wix, not on
       // Apps Script, so there's no automatic way to know it otherwise.
       let current = 0;
+      // The pass (what joining opens) comes first, except on the merch page, whose own words already say what the tag opens, or with ?intro=0.
+      const PARAMS = (function () { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+      const SHOW_INTRO = SRC_TAG !== 'merch' && PARAMS.get('intro') !== '0';
+      // After joining, email the sign-in link that opens the Soul Tribe parts of the site, when this page is on its own (QR codes, the
+      // /join address) or the page around it asks with &link=1 (the Home card). The locked cards and the merch page do this themselves.
+      const SEND_KEY = (function () { try { return window.top === window.self; } catch (e) { return false; } })() || PARAMS.get('link') === '1';
 
       const form = document.getElementById('fanForm');
       const steps = Array.from(form.querySelectorAll('.step'));
@@ -779,12 +883,80 @@
       const websiteInput = document.getElementById('extraField');
       const emailConsentError = document.getElementById('error-emailConsent');
       const outroHeading = document.querySelector('#outroContent h2');
+      const perksIntro = document.getElementById('perksIntro');
+      const passEl = document.getElementById('pass');
+      const passStub = document.getElementById('passStub');
+      const passTitle = document.getElementById('passTitle');
+      const unlockBtn = document.getElementById('unlockBtn');
+      const keyNote = document.getElementById('keyNote');
+      let onIntro = false;
 
       const headCopy = [
-        { label: 'Step 1 of 3', title: 'Join The Soul <em>Tribe</em>', sub: "Get new music before anyone else, show announcements, and behind the scenes content." },
+        { label: 'Step 1 of 3', title: 'Join The Soul <em>Tribe</em>', sub: SHOW_INTRO ? "Your name and email, and you're in. Everything on the pass opens up." : "Get new music before anyone else, show announcements, and behind the scenes content." },
         { label: 'Step 2 of 3', title: 'A little <em>about you</em>', sub: "Optional, skip it if you're in a hurry." },
         { label: 'Step 3 of 3', title: 'How we <em>met</em>', sub: "Last one, also optional." }
       ];
+
+      // The pass: notches sit where the stub starts, so they line up whatever the text wraps to.
+      function fitPass() { if (passEl && passStub) passEl.style.setProperty('--stub', passStub.offsetHeight + 'px'); }
+      function showIntro(isInitial) {
+        onIntro = true;
+        perksIntro.classList.add('is-active');
+        form.style.display = 'none'; progress.style.display = 'none'; panelHead.style.display = 'none';
+        navRow.style.display = 'none'; skipRow.style.display = 'none';
+        hideStatus(); fitPass();
+        if (!isInitial) passTitle.focus();
+      }
+      function leaveIntro() {
+        onIntro = false;
+        perksIntro.classList.remove('is-active');
+        form.style.display = '';
+        current = 0; showStep(0);
+      }
+      unlockBtn.addEventListener('click', leaveIntro);
+      window.addEventListener('resize', fitPass);
+
+      // Numbers from the page around this form (the site knows how many unreleased songs, picks and upcoming projects there are).
+      // Only the same site is listened to, and only numbers are used.
+      const plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+      const PERK_LINES = {
+        unreleased: function (c) { const n = +c.unreleased_songs || 0, p = +c.unreleased_projects || 0; return n ? '<span class="n">' + plural(n, 'song') + '</span> that never came out' + (p ? ', across ' + plural(p, 'project') : '') + ', straight from the vault.' : ''; },
+        picks: function (c) { const n = +c.picks || 0; return n ? '<span class="n">' + plural(n, 'playlist') + "</span> I put together myself: the verses I'm proudest of and the songs where I sing my hardest." : ''; },
+        coming: function (c) { const n = +c.coming || 0; return n ? '<span class="n">' + plural(n, 'project') + '</span> on the way, with a countdown to the drop. You see it first.' : ''; }
+      };
+      window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== 'sv-tribe-counts') return;
+        const c = e.data.counts || {};
+        Object.keys(PERK_LINES).forEach(function (k) {
+          const el = document.querySelector('[data-perk="' + k + '"]'), html = PERK_LINES[k](c);
+          if (el && html) el.innerHTML = html;
+        });
+        fitPass();
+      });
+      try { if (window.parent !== window) window.parent.postMessage({ type: 'sv-tribe-ask' }, location.origin); } catch (e) {}
+
+      // The sign-in link ("key") that opens everything on this phone or computer.
+      function sendKey(email, already) {
+        if (!SEND_KEY || !email) return;
+        const device = /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'phone' : 'device';
+        fetch('/api', { method: 'POST', body: JSON.stringify({ fn: 'tribeLink', args: [email] }), credentials: 'omit' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (!j || !j.ok) throw new Error((j && j.error) || '');
+            const mins = (j.result && j.result.minutes) || 30;
+            if (already) { showStatus("You're already in the Tribe with that email. I just sent your sign-in link to " + email + '. Open it on this ' + device + ' to unlock everything.'); return; }
+            keyNote.innerHTML = '';
+            keyNote.appendChild(document.createTextNode('Your key is on its way. Check '));
+            const b = document.createElement('b'); b.textContent = email; keyNote.appendChild(b);
+            keyNote.appendChild(document.createTextNode(' for your sign-in link and open it on this ' + device + '. It works once, for ' + mins + ' minutes, and unlocks everything on the pass.'));
+            keyNote.hidden = false;
+          })
+          .catch(function () {
+            const msg = 'Your sign-in link did not send. Tap "I\'m already in" on any locked part of the site to get one.';
+            if (already) showStatus("Looks like you're already in the Tribe with that email. " + msg);
+            else { keyNote.textContent = msg; keyNote.hidden = false; }
+          });
+      }
 
       function showStep(index, isInitial) {
         steps.forEach(function (el) {
@@ -812,7 +984,7 @@
           skipRow.style.display = 'none';
         } else {
           navRow.style.display = 'flex';
-          backBtn.style.visibility = index === 0 ? 'hidden' : 'visible';
+          backBtn.style.visibility = index === 0 && !SHOW_INTRO ? 'hidden' : 'visible';
           skipRow.style.display = OPTIONAL_STEPS.indexOf(index) !== -1 ? 'block' : 'none';
           nextBtn.textContent = index === TOTAL_STEPS - 1 ? 'Join the list' : 'Next';
         }
@@ -911,9 +1083,11 @@
           current = TOTAL_STEPS;
           showStep(current);
           tellParent('joined');
+          sendKey(emailInput.value.trim(), false);
         } else if (res && res.duplicate) {
           showStatus("Looks like you're already in the Tribe with that email.");
           tellParent('already');
+          sendKey(emailInput.value.trim(), true);
         } else {
           showStatus((res && res.error) || 'Something went wrong. Try again.');
         }
@@ -968,7 +1142,7 @@
       });
 
       backBtn.addEventListener('click', function () {
-        if (current === 0) return;
+        if (current === 0) { if (SHOW_INTRO) showIntro(false); return; }
         current -= 1;
         showStep(current);
       });
@@ -980,7 +1154,7 @@
         }
       });
 
-      showStep(0, true);
+      if (SHOW_INTRO) { showStep(0, true); showIntro(true); } else showStep(0, true);
     })();
   </script>
 </body>

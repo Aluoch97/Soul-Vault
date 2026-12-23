@@ -174,7 +174,7 @@ function wireTribe() {
   btn.addEventListener('click', () => {
     card.classList.add('open');
     card.innerHTML = `<div class="tribehead"><div class="tt2">Join the <b>Soul Tribe</b></div><button type="button" class="tribeclose" data-tribe-close aria-label="Close the sign-up form">✕</button></div>
-      <iframe class="tribeframe" title="Join the Soul Tribe" src="${esc(card.dataset.join)}?embed=1"></iframe>`;
+      <iframe class="tribeframe" title="Join the Soul Tribe" src="${esc(card.dataset.join)}?embed=1${BOOT.api ? '&amp;link=1' : ''}"></iframe>`;
     const f = card.querySelector('iframe');
     const fit = () => { try { const d = f.contentDocument; if (d && d.body) f.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (e) {} };
     f.addEventListener('load', () => { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) {} });

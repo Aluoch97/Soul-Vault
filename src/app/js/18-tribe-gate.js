@@ -114,6 +114,15 @@ window.addEventListener('message', e => {
   setTimeout(() => tgSendLink(g, email).then(ok => { if (ok) { const m = g.querySelector('.tg-msg'); m.textContent = (e.data.result === 'joined' ? "You're in the Soul Tribe. " : '') + `Check ${email} for your sign-in link and open it on this ${/Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'phone' : 'device'}. It works once, for 30 minutes.`; } }), 600);
 });
 
+// The sign-up form shows a pass of everything members get; it asks the page around it for the numbers (how many unreleased songs, picks
+// and upcoming projects). Only numbers go back, only to a form on this same site, and only while this visitor is not a member.
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'sv-tribe-ask' || !e.source) return;
+  const fr = [...document.querySelectorAll('iframe.tribeframe')].find(x => x.contentWindow === e.source); if (!fr) return;
+  const c = (S.tribe && S.tribe.counts) || {}, pick = k => Math.max(0, Math.min(9999, Number(c[k]) || 0));
+  try { e.source.postMessage({ type: 'sv-tribe-counts', counts: { unreleased_songs: pick('unreleased_songs'), unreleased_projects: pick('unreleased_projects'), picks: pick('picks'), coming: pick('coming') } }, location.origin); } catch (x) { /* the form keeps its plain words */ }
+});
+
 /* the four places */
 const __unreleasedSectionTribe = unreleasedSection;
 unreleasedSection = function () { return tribeLocked() ? (tribeCount('unreleased_songs') ? tribeGate('unreleased', { noTitle: true }) : '') : __unreleasedSectionTribe(); };

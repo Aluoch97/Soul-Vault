@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.69 · Dec 23, 2026
+The Join the Soul Tribe pop-up now opens on an "all-access pass" that lists everything members get: the Unreleased vault, early listens, Coming attractions, Soul's Picks, the Lore and the Inside the Tribe newsletter. On the site it shows the real numbers (for example how many unreleased songs). It has a gold foil shine, little sparkles and a big "Unlock everything" button, and goes still for people who turn off motion on their phone. The form, the consent box and the privacy wording are the same. Joining from Home or from the plain sign-up address now also emails the sign-in link that opens those parts on that phone, so new members can use what the pass promised right away. The merch page still goes straight to the form.
+
 ## 5.68 · Dec 23, 2026
 The privacy policy now covers the merch page: tapping a tag asks for a Soul Tribe email, the first email to use a tag claims it, the page keeps its own sign-in code on the phone for up to 180 days, and a scrambled IP address is kept for a day to stop guessing. The terms now say that a merch tag opens its page for one person, that the album plays on the page only, and that the Soul Tribe parts of the site are for members who sign in (don't pass the sign-in link on). Phone notifications: the scrambled code made from a phone's connection, used only to stop floods of sign-ups, is now wiped once it is an hour old, and the privacy policy says so.
 
