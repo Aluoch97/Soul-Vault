@@ -92,7 +92,7 @@ document.addEventListener('click', e => {
     acts.insertAdjacentHTML('beforebegin', `<iframe class="tribeframe tg-frame" title="Join the Soul Tribe" src="/join?embed=1&amp;src=gate"></iframe>`);
     acts.querySelector('[data-tg-join]').hidden = true;   // "I'm already in" stays, in case they are
     const fr = g.querySelector('.tg-frame');
-    const fit = () => { try { const d = fr.contentDocument; if (d && d.body) fr.style.height = Math.max(420, Math.ceil(d.documentElement.scrollHeight)) + 'px'; } catch (x) {} };
+    const fit = () => { try { const d = fr.contentDocument; if (d && d.body) fr.style.height = Math.max(420, Math.ceil(d.body.scrollHeight + 4)) + 'px'; } catch (x) {} };
     fr.addEventListener('load', () => { fit(); try { if (window.ResizeObserver) new ResizeObserver(fit).observe(fr.contentDocument.body); } catch (x) {} });
   }
 });
@@ -112,6 +112,15 @@ window.addEventListener('message', e => {
   fr.remove();
   tgMsg(g, (e.data.result === 'joined' ? "You're in the Soul Tribe. " : "You're already in. ") + 'One more step:');
   setTimeout(() => tgSendLink(g, email).then(ok => { if (ok) { const m = g.querySelector('.tg-msg'); m.textContent = (e.data.result === 'joined' ? "You're in the Soul Tribe. " : '') + `Check ${email} for your sign-in link and open it on this ${/Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'phone' : 'device'}. It works once, for 30 minutes.`; } }), 600);
+});
+
+// The sign-up form shows a pass of everything members get; it asks the page around it for the numbers (how many unreleased songs, picks
+// and upcoming projects). Only numbers go back, only to a form on this same site, and only while this visitor is not a member.
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'sv-tribe-ask' || !e.source) return;
+  const fr = [...document.querySelectorAll('iframe.tribeframe')].find(x => x.contentWindow === e.source); if (!fr) return;
+  const c = (S.tribe && S.tribe.counts) || {}, pick = k => Math.max(0, Math.min(9999, Number(c[k]) || 0));
+  try { e.source.postMessage({ type: 'sv-tribe-counts', counts: { unreleased_songs: pick('unreleased_songs'), unreleased_projects: pick('unreleased_projects'), picks: pick('picks'), coming: pick('coming') } }, location.origin); } catch (x) { /* the form keeps its plain words */ }
 });
 
 /* the four places */
