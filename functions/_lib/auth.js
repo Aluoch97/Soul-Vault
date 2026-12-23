@@ -24,3 +24,13 @@ export const PW_MIN = 10;
 // Five wrong tries from one address lock that address out for 15 minutes.
 export const MAX_TRIES = 5, LOGIN_LOCK_MS = 15 * 60 * 1000;
 export const failKey = ip => 'lf:' + String(ip || 'unknown').slice(0, 64);
+
+/** The owner key check without stopping at the first wrong character (security pass, Dec 23, 2026). False when no key is set. */
+export function ownerKeyOk(want, given) {
+  want = String(want || ''); given = String(given || '');
+  if (!want) return false;
+  const a = enc.encode(want), b = enc.encode(given);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a[i] || 0) ^ (b[i] || 0);
+  return d === 0;
+}
