@@ -123,7 +123,8 @@
       color: var(--green);
     }
 
-    .panel-head:focus,
+    .panel-head:focus { outline: none; }
+    .panel-head:focus-visible,
     .outro h2:focus {
       outline: 2px solid var(--red-bright);
       outline-offset: 6px;
@@ -622,7 +623,7 @@
       color: #1a1204; background: linear-gradient(135deg, #ffe08a, var(--gold) 45%, #d9a21f); border-radius: 999px; padding: 4px 10px; }
     .pass-title { font-family: var(--font-display); font-weight: 600; font-size: 27px; line-height: 1.12; margin: 0 0 6px; }
     .pass-title em { font-style: italic; color: var(--green); text-shadow: 0 0 18px rgba(0,138,31,.45); }
-    .pass-title:focus { outline: 2px solid var(--gold); outline-offset: 6px; }
+    .pass-title:focus { outline: none; } .pass-title:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
     .pass-sub { margin: 0 0 14px; color: #b9b4aa; font-size: 14.5px; line-height: 1.45; }
     .perk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .perk { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid rgba(245,197,66,.14);
@@ -647,7 +648,7 @@
     .btn-unlock:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
     .stub-fine { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: #b9b4aa; }
     /* sparkles */
-    .spark { position: absolute; z-index: 2; width: 12px; height: 12px; pointer-events: none; opacity: 0; animation: twinkle 3.2s ease-in-out infinite; }
+    .spark { position: absolute; z-index: 2; width: 16px; height: 16px; filter: drop-shadow(0 0 6px currentColor); pointer-events: none; opacity: 0; animation: twinkle 3.2s ease-in-out infinite; }
     .spark::before { content: ''; position: absolute; inset: 0; background: currentColor;
       clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
     @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: .2; } }
@@ -674,11 +675,13 @@
     <a class="back-home" href="/">&larr; Back to home</a>
     <section class="perks" id="perksIntro" aria-labelledby="passTitle">
       <div class="pass" id="pass">
-        <i class="spark" aria-hidden="true" style="top:14px;right:92px;color:#f5c542;animation-delay:.2s"></i>
-        <i class="spark" aria-hidden="true" style="top:58px;right:18px;color:#ff6b5f;animation-delay:1.3s;width:9px;height:9px"></i>
-        <i class="spark" aria-hidden="true" style="top:96px;right:64px;color:#3fbf5a;animation-delay:2.1s;width:8px;height:8px"></i>
-        <i class="spark" aria-hidden="true" style="top:40%;left:8px;color:#f5c542;animation-delay:.9s;width:8px;height:8px"></i>
-        <i class="spark" aria-hidden="true" style="bottom:150px;right:10px;color:#f5c542;animation-delay:2.6s;width:10px;height:10px"></i>
+        <i class="spark" aria-hidden="true" style="top:12px;right:96px;color:#f5c542;animation-delay:.2s"></i>
+        <i class="spark" aria-hidden="true" style="top:62px;right:20px;color:#ff6b5f;animation-delay:1.3s;width:12px;height:12px"></i>
+        <i class="spark" aria-hidden="true" style="top:104px;right:70px;color:#3fbf5a;animation-delay:2.1s;width:11px;height:11px"></i>
+        <i class="spark" aria-hidden="true" style="top:38%;left:6px;color:#f5c542;animation-delay:.9s;width:12px;height:12px"></i>
+        <i class="spark" aria-hidden="true" style="top:62%;right:8px;color:#ffe08a;animation-delay:1.7s;width:13px;height:13px"></i>
+        <i class="spark" aria-hidden="true" style="bottom:150px;right:12px;color:#f5c542;animation-delay:2.6s;width:14px;height:14px"></i>
+        <i class="spark" aria-hidden="true" style="bottom:40px;left:14px;color:#ff6b5f;animation-delay:.5s;width:10px;height:10px"></i>
         <div class="pass-top"><p class="pass-kick">Soul Tribe · All-access pass</p><span class="pass-free">Free</span></div>
         <h1 class="pass-title" id="passTitle" tabindex="-1">Join The Soul <em>Tribe</em></h1>
         <p class="pass-sub">Here's everything that opens up for you:</p>
