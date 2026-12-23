@@ -123,9 +123,9 @@
       color: var(--green);
     }
 
-    .panel-head:focus { outline: none; }
+    .panel-head:focus, .outro h2:focus { outline: none; }
     .panel-head:focus-visible,
-    .outro h2:focus {
+    .outro h2:focus-visible {
       outline: 2px solid var(--red-bright);
       outline-offset: 6px;
     }
@@ -661,7 +661,7 @@
       .perk { animation: none !important; opacity: 1; transform: none; }
     }
     /* Shown inside the Home page (the Soul Tribe card opens this form in place): blend in, no back link, no frame */
-    html.embedded, html.embedded body { background: transparent; }
+    html.embedded, html.embedded body { background: transparent; overflow-x: hidden; }
     html.embedded body { padding: 0; }
     html.embedded .card { max-width: none; padding: 4px 2px 10px; }
     html.embedded .heritage-trim, html.embedded .back-home { display: none; }
