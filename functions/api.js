@@ -4,7 +4,7 @@
 import cfg from '../site.config.json';
 import { ERR_LINK, findShare, shareScope, shareBody, bodyTtl, shareBlock, overlayFor } from './_lib/share.js';
 import { loadLib, saveLib, readMeta, loadOverlay, saveOverlay } from './_lib/mirror.js';
-import { makeRecord, checkPassword, PW_MIN, MAX_TRIES, LOGIN_LOCK_MS, failKey } from './_lib/auth.js';
+import { makeRecord, checkPassword, PW_MIN, MAX_TRIES, LOGIN_LOCK_MS, failKey, ownerKeyOk } from './_lib/auth.js';
 import { loadNative, saveNative, mergeNative, newRelease, newTrack, newVersion, newYoutubeVersion, newSoundcloudVersion, relSlug, slug, MEDIA_BASE, rid as rand } from './_lib/native.js';
 import * as YT from './_lib/youtube.js';
 import * as OW from './_lib/owned.js';
@@ -184,7 +184,7 @@ async function maybeAuto(ctx) {   // run by normal visits, at most every 10 minu
 }
 
 // ───────── Studio (owner only) ─────────
-const isOwner = (env, key) => !!env.OWNER_KEY && String(key || '') === env.OWNER_KEY;
+const isOwner = (env, key) => ownerKeyOk(env.OWNER_KEY, key);
 async function callApps(env, fn, args) {
   const r = await fetch(appsUrl(env), { method: 'POST', body: JSON.stringify({ fn, args }), headers: { 'content-type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
   const j = await r.json();
@@ -886,7 +886,7 @@ export async function onRequestPost(ctx) {
       try { return json({ ok: true, result: await BOOK.bookingSubmit(env, env.DB, args[0], request.headers.get('cf-connecting-ip')) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && fn === 'tribeEarly') {   // owner only: e-mail the Soul Tribe a private early-listen link to one release
-      if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
+      if (!isOwner(env, args[0])) return json({ ok: false, error: 'Not allowed.' });
       try {
         const ow = await OW.loadOwned(env.DB); if (!ow.domains.activity) return json({ ok: false, error: 'Switch "activity" to Cloudflare first (Settings > Move off the Sheet), because the early link is a share link stored there.' });
         await AC.ensureTables(env.DB);
@@ -895,7 +895,7 @@ export async function onRequestPost(ctx) {
         return json({ ok: true, result: r });
       } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && (fn === 'getFans' || fn === 'updateFan' || fn === 'deleteFan')) {
-      if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
+      if (!isOwner(env, args[0])) return json({ ok: false, error: 'Not allowed.' });
       try { return json({ ok: true, result: fn === 'getFans' ? await FN.getFans(env.DB) : fn === 'updateFan' ? await FN.updateFan(env.DB, args[1], args[2]) : await FN.deleteFan(env.DB, args[1]) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (env.DB && (OW.OWNED_FNS[fn] || Object.values(OW.BLOCKED_AFTER).some(l => l.indexOf(fn) > -1))) {
@@ -929,7 +929,7 @@ export async function onRequestPost(ctx) {
       const m = env.DB ? await readMeta(env.DB) : null, own = env.DB ? await OW.loadOwned(env.DB) : null;
       return json({ ok: true, result: { db: !!env.DB, owner_key: !!env.OWNER_KEY, owned_areas: own ? own.domains : {}, sheet: own && sheetDone(own) ? 'not read (every area is on Cloudflare)' : 'read every 5 minutes', synced_at: m ? m.synced_at : null, age_s: m ? Math.round((Date.now() - m.synced_at) / 1000) : null, counts: m ? m.counts : null } });
     } else if (fn === 'edgeSync') {
-      if (!env.OWNER_KEY || String(args[0] || '') !== env.OWNER_KEY) return json({ ok: false, error: 'Not allowed.' });
+      if (!isOwner(env, args[0])) return json({ ok: false, error: 'Not allowed.' });
       const m = await syncMirror(env, true); mem.lib = null;
       return json({ ok: true, result: { synced_at: m.synced_at, counts: m.counts, frozen: !!m.frozen } });
     }

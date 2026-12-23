@@ -6,11 +6,12 @@
 const IMG = /^img\/[A-Za-z0-9_-]{6,80}\/(?:t|160|400|1200|1600)$/;
 const AUD = /^[a-z0-9][a-z0-9-]{1,80}\/[a-z0-9][a-z0-9._-]{1,120}\.(?:mp3|m4a|aac|ogg|wav)$/;
 const MAX = 95 * 1024 * 1024;   // a request body can be about 100 MB
+import { ownerKeyOk } from './_lib/auth.js';
 const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 export async function onRequestPut({ request, env }) {
   if (!env.MEDIA) return json({ ok: false, error: 'Uploads are not set up yet (storage is not connected).' }, 503);
-  if (!env.OWNER_KEY || request.headers.get('x-owner-key') !== env.OWNER_KEY) return json({ ok: false, error: 'This link is missing its owner key.' }, 401);
+  if (!ownerKeyOk(env.OWNER_KEY, request.headers.get('x-owner-key'))) return json({ ok: false, error: 'This link is missing its owner key.' }, 401);
   const key = new URL(request.url).searchParams.get('key') || '';
   const type = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const isImg = IMG.test(key), isAud = AUD.test(key);
