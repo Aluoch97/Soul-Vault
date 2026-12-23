@@ -665,6 +665,11 @@
     html.embedded .card { max-width: none; padding: 4px 2px 10px; }
     html.embedded .heritage-trim, html.embedded .back-home { display: none; }
   </style>
+  <script>/* SCREENSHOT DEMO ONLY, NEVER MERGE: with ?demo=1 on the page, nothing is sent; joining is faked. */
+  (function(){ var q=''; try{ q=location.search+(window.parent!==window?window.parent.location.search:''); }catch(e){}
+    if(!/[?&]demo=1/.test(q)) return; var real=window.fetch;
+    window.fetch=function(u,o){ try{ var b=JSON.parse(o.body); var r=b.fn==='joinSubmit'?(/^already/.test(b.args[0].email)?{duplicate:true}:{ok:true}):b.fn==='tribeLink'?{sent:true,minutes:30}:null;
+      if(r) return Promise.resolve(new Response(JSON.stringify({ok:true,result:r}),{headers:{'content-type':'application/json'}})); }catch(e){} return real.apply(this,arguments); }; })();</script>
   <script>try{ if(window.top!==window.self || /[?&]embed=1/.test(location.search)) document.documentElement.className+=' embedded'; }catch(e){}</script>
 </head>
 <body>
