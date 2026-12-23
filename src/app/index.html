@@ -161,7 +161,7 @@
 /* Vault on a computer: the scrolling shelves (main discography, Unreleased, Features) look like the phone: a row of cards you scroll sideways, with arrows on the shelf.
    Other rows (playlists, recently played, coming attractions) stay as an even grid that lines up with the page edges. */
 @media (min-width: 900px) {
-  #main .shelf .ctrack { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--padx)); padding: 0 var(--padx) 8px; scroll-padding-left: var(--padx); }
+  #main .shelf .ctrack { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0; padding: 0 0 8px; scroll-padding-left: 0; }   /* the row stops at the page column's edges, like Extras (Dec 23, 2026) */
   #main .shelf .ctrack .slide { flex: 0 0 clamp(240px, 19vw, 300px); width: auto; aspect-ratio: 4 / 5; border-radius: 18px; }
   #main .shelf .slide .ttl { font-size: clamp(17px, 1.3vw, 21px); }
   #main .shelf .slide .cap { left: 14px; right: 62px; bottom: 14px; }
