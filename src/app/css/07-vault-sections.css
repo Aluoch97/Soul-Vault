@@ -103,7 +103,7 @@
   .studio .stusticky { position: sticky; bottom: 78px; z-index: 5; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(12,12,13,.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
   /* Fan list */
-  .fnbar { display: flex; gap: 8px; align-items: center; margin: 4px 0 12px; } .fnbar .field { flex: 1; min-width: 0; font-size: 16px; } .fnbar .pill { flex: none; }
+  .fnbar { display: flex; gap: 8px; align-items: center; margin: 4px 0 12px; } .fnbar .field { flex: 1; min-width: 0; font-size: 16px; } .fnbar .pill { flex: none; } .fnbar { flex-wrap: wrap; }
   .fnlist { display: grid; gap: 8px; margin: 0 0 14px; }
   .fnrow { border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.03); }
   .fnrow > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; } .fnrow > summary::-webkit-details-marker { display: none; }

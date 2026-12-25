@@ -243,7 +243,8 @@ async function openFans() {
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Soul Tribe fan list"><h2>Soul Tribe fan list</h2><p class="cs" id="fnSt">Loading…</p>
     <div class="fnsrc" id="fnSrc" aria-label="Where fans signed up"></div>
     <details class="fntags2" id="fnTags" hidden><summary id="fnTagsSum">Merch tags</summary><div id="fnTagList"></div></details>
-    <div class="fnbar"><input class="field" id="fnQ" type="search" placeholder="Search fans" aria-label="Search the fan list by name, email or location" disabled><button class="pill soft" id="fnCsv" disabled>Download CSV</button></div>
+    <div class="fnbar"><input class="field" id="fnQ" type="search" placeholder="Search fans" aria-label="Search the fan list by name, email or location" disabled><button class="pill soft" id="fnCsv" disabled>Download CSV</button><button class="pill soft" id="fnPdf" disabled>Download PDF</button></div>
+    <p class="cs" id="fnDl" hidden></p>
     <div id="fnList" class="fnlist"></div>
     <div class="end"><button class="pill soft" data-close>Close</button></div></div>`;
   m.hidden = false;
@@ -268,14 +269,11 @@ async function openFans() {
   const bySrc = fanSrcCounts(rows);
   drawMerchTags();
   $('#fnSrc').innerHTML = bySrc.length ? `<span class="cs">Where they signed up</span>` + bySrc.map(([k, n]) => `<span class="tag">${esc(k)} <b>${n}</b></span>`).join('') : '';
-  draw(); $('#fnQ').disabled = false; $('#fnCsv').disabled = false;
-  $('#fnQ').addEventListener('input', e => { q = e.target.value; draw(); });
-  const cols = ['at', 'first_name', 'last_name', 'email', 'consent', 'city', 'birth_year', 'social', 'how_heard', 'favorite', 'source', 'news'];
-  const cell = v => { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  $('#fnCsv').addEventListener('click', () => {
-    const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => cell(c === 'at' ? new Date(r.at).toISOString() : r[c])).join(','))).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'soul-tribe-fans.csv'; a.click();
-  });
+  // Download CSV / PDF (Dec 25, 2026): the fans the search shows, made in the browser (wireFanDownloads in 18-list-export.js).
+  const picked = () => { const needle = q.trim().toLowerCase(); return needle ? rows.filter(r => [nameOf(r), r.email, r.city, r.social].join(' ').toLowerCase().includes(needle)) : rows; };
+  const drawDl = wireFanDownloads(picked, () => q.trim(), nameOf);
+  draw(); drawDl(); $('#fnQ').disabled = false;
+  $('#fnQ').addEventListener('input', e => { q = e.target.value; draw(); drawDl(); });
   const byId = id => rows.find(r => String(r.id) === String(id));
   $('#fnList').addEventListener('click', async e => {
     const more = e.target.closest('[data-fn-more]'); if (more) { shown += 60; draw(); return; }
