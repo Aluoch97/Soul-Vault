@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.73 · Dec 28, 2026
+The Inside the Tribe newsletter has a new magazine look in warm African poster colours (terracotta, rust, ochre, cream and deep navy) with sun, zigzag, chevron and wave patterns. Each issue opens on a cover with the issue number and date, then an "In this issue" strip, the new video as the feature story (big headline, framed picture, Watch button and the three "what did you think?" buttons), the next show next to a Road to 100 Shows counter (side by side on a computer, one above the other on a phone), and a "Last word" with An Ja Karachuonyo Kokoth as a pull quote. A letter you write yourself, and the early listen e-mail, get the same cover with your words set as a letter with a big first letter. The patterns are simple shapes drawn by code, no AI art, and every part keeps its colour even when a mail app hides pictures. The words, the send days, who gets it and the unsubscribe and survey links did not change.
+
 ## 5.72 · Dec 25, 2026
 Settings > Soul Tribe fan list now has Download PDF next to Download CSV: a printable table of your fans (name, email, location, newsletter on or off, sign-up date) with page numbers. Both downloads follow the search box (everyone when it is empty), and a line above the list says how many fans the file will have. They are made on your phone or computer from the list already on screen; nothing new is sent anywhere.
 

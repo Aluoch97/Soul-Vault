@@ -1,6 +1,6 @@
 // The newsletter ("Inside the Tribe"). Two kinds of proof:
 //  1. The real functions from the OLD Google script (tests/fixtures/soulmates-newsletter.gs) run next to the new code and must give the same
-//     e-mails, links and send days.
+//     links, send days and automatic wording. The e-mails' look is new (the magazine, Dec 28, 2026), so it is checked by what each issue holds.
 //  2. The whole thing against a real SQLite database, a fake Resend, a fake YouTube feed and a fake Bandsintown: who gets it, when, once,
 //     what happens when a send fails, and the unsubscribe / survey links.
 import test from 'node:test';
@@ -51,27 +51,85 @@ test('send days: the 1st and 3rd Friday, same answer as the old script for every
   assert.ok(sendDays > 60 && sendDays < 80, 'about 2 a month: ' + sendDays);
 });
 
-test('e-mails: the automatic layout is identical to the old one (400 random mixes of video, show, fan name and city)', async () => {
+test('e-mails: the automatic words (subject and plain text) are still the old script\'s, and "near you" is decided the same way', async () => {
   const NL = await import('../functions/_lib/newsletter.js');
   for (let i = 0; i < 400; i++) {
     const video = rnd() < 0.8 ? randVideo() : null, show = rnd() < 0.7 ? randShow() : null, showCount = show ? randCount() : null;
     const old = oldScript({ video, show, showCount });
-    const email = pick(EMAILS), first = pick(NASTY), near = rnd() < 0.3;
-    const links = await NL.linksFor(SECRET, email, video, BASE);
-    assert.equal(NL.buildAutoEmailHtml(video, show, first, links, near, showCount), old.buildAutoEmailHtml(video, show, first, email, near, showCount), JSON.stringify({ video, show, first }));
     const a = old.buildAutoContent(), b = await NL.buildAutoContent({}, { video, show, showCount });
     assert.deepEqual(b && { subject: b.subject, body: b.body }, a && { subject: a.subject, body: a.body });
+    const city = pick(['Nashville, TN', 'nashville', 'Memphis', '', 'Old Hickory', 'x']);
+    assert.equal(NL.isNearShow(city, show), old.isNearShow(city, show), city + JSON.stringify(show));
   }
 });
 
-test('e-mails: a hand-written draft looks the same as before, and "near you" is decided the same way', async () => {
-  const NL = await import('../functions/_lib/newsletter.js'), old = oldScript();
-  for (let i = 0; i < 200; i++) {
-    const body = pick(['One line.', 'Para one.\n\nPara two with <b>bold</b> & a link https://x.example/?a=1&b=2', 'Line\nbreak\n\n\n\nMany blanks', 'Ünï 🎵\n\nend']), email = pick(EMAILS), first = pick(NASTY);
-    assert.equal(NL.buildPlainEmailHtml(body, first, await NL.linksFor(SECRET, email, null, BASE)), old.buildPlainEmailHtml(body, first, email));
-    const city = pick(['Nashville, TN', 'nashville', 'Memphis', '', 'Old Hickory', 'x']), show = rnd() < 0.8 ? randShow() : null;
-    assert.equal(NL.isNearShow(city, show), old.isNearShow(city, show), city + JSON.stringify(show));
+// The magazine look (Dec 28, 2026): checked by what each issue must hold, for 400 random mixes.
+const ART_FILES = () => import('../functions/_lib/newsletter.js').then(NL => Object.values(NL.ART));
+test('e-mails: the magazine issue has its cover, contents, stories, last word and footer, and every link it needs', async () => {
+  const NL = await import('../functions/_lib/newsletter.js');
+  for (let i = 0; i < 400; i++) {
+    let video = rnd() < 0.8 ? randVideo() : null; const show = rnd() < 0.7 || !video ? randShow() : null, showCount = show ? randCount() : null;
+    const email = pick(EMAILS), first = pick(NASTY), near = rnd() < 0.3, issue = pick([undefined, { no: 7, date: '2027-01-01' }, { date: '2026-11-20' }]);
+    const links = await NL.linksFor(SECRET, email, video, BASE);
+    const html = NL.buildAutoEmailHtml(video, show, first, links, near, showCount, issue), ctx = JSON.stringify({ video, show, first });
+    assert.match(html, /^<!DOCTYPE html>/); assert.match(html, /color-scheme" content="light only"/);
+    assert.match(html, />Inside the Tribe<\/h1>/, ctx);
+    assert.ok(html.includes('Hey ' + NL.escapeHtml(first || 'there') + ','), ctx);
+    assert.ok(html.includes('href="' + links.unsub + '"'), 'unsubscribe link ' + ctx);
+    assert.ok(html.includes(NL.MAILING_ADDRESS));
+    const contents = (html.match(/<strong>In this issue<\/strong>(.*?)<\/td>/) || [])[1] || '';
+    const want = [video && 'The feature', show && 'On the road', 'Last word'].filter(Boolean);
+    assert.deepEqual([...contents.matchAll(/(\d\d)&nbsp;([A-Za-z ]+)</g)].map(m => m[1] + ' ' + m[2]), want.map((t, k) => '0' + (k + 1) + ' ' + t), ctx);
+    if (video) {
+      assert.ok(html.includes('>' + NL.escapeHtml(video.title) + '</h2>'), ctx);
+      assert.ok(html.includes('href="' + NL.escapeHtml(video.url) + '"'));
+      for (const k of ['loved', 'liked', 'meh']) assert.ok(html.includes('href="' + links.survey[k] + '"'), k);
+      assert.equal(html.includes(video.thumbnailUrl ? 'src="' + video.thumbnailUrl + '"' : 'img.youtube.com'), !!video.thumbnailUrl);
+    } else assert.doesNotMatch(html, /The feature|What did you think/);
+    if (show) {
+      assert.ok(html.includes(NL.escapeHtml(show.venueName)), ctx);
+      assert.match(html, near ? /A show near you/ : /Upcoming show/);
+      assert.equal(html.includes('Get tickets'), !!show.ticketUrl);
+      if (show.ticketUrl) assert.ok(html.includes('href="' + NL.escapeHtml(show.ticketUrl) + '"'));
+      assert.equal(html.includes('>#ROADTO100SHOWS</p>'), !!showCount);
+      if (showCount) assert.ok(html.includes('>' + showCount.completed + '</p>') && html.includes(NL.ROAD_TO_100_PLAYLIST_URL));
+    } else assert.doesNotMatch(html, /On the road|Get tickets/);
+    if (issue && issue.no) assert.match(html, /Issue No\. 7 &middot; Friday, January 1, 2027/);
+    else if (issue) assert.match(html, /Friday, November 20, 2026/); else assert.doesNotMatch(html, /Issue No\./);
+    assert.match(html, /An Ja Karachuonyo Kokoth/); assert.match(html, /Thanks for riding with me/);
+    for (const bad of ['<script', '<b>bold</b>', '<i>Venue</i>', '<img src=x']) assert.ok(!html.includes(bad), bad + ' ' + ctx);
   }
+});
+
+test('e-mails: a hand-written draft is a letter in the same magazine: your words as typed, a drop cap, no contents strip', async () => {
+  const NL = await import('../functions/_lib/newsletter.js');
+  for (let i = 0; i < 200; i++) {
+    const body = pick(['One line.', 'Para one.\n\nPara two with <b>bold</b> & a link https://x.example/?a=1&b=2', 'Line\nbreak\n\n\n\nMany blanks', 'Ünï 🎵\n\nend', '<b>Bold start</b>\n\nnext']), email = pick(EMAILS), first = pick(NASTY);
+    const links = await NL.linksFor(SECRET, email, null, BASE), html = NL.buildPlainEmailHtml(body, first, links, { issue: { no: 3, date: '2026-12-04' } });
+    assert.match(html, />Inside the Tribe<\/h1>/); assert.match(html, /A letter from Nicólas/); assert.match(html, /Issue No\. 3 &middot; Friday, December 4, 2026/);
+    assert.ok(html.includes('Hey ' + NL.escapeHtml(first || 'there') + ','));
+    assert.ok(html.includes('href="' + links.unsub + '"')); assert.doesNotMatch(html, /In this issue/);
+    const paras = body.split(/\n\s*\n/).filter(p => p.trim());
+    assert.equal((html.match(/line-height:1.65; color:#1a1410; margin:0 0 18px;">/g) || []).length, paras.length);
+    for (const p of paras.slice(1)) assert.ok(html.includes(p.trim().replace(/\n/g, '<br>')), p);
+    const dropCap = /^\p{L}/u.test(paras[0]);
+    assert.equal(/font-size:60px[^>]*>.<\/span>/u.test(html), dropCap, body);
+    assert.ok(html.includes(dropCap ? paras[0].replace(/\n/g, '<br>').slice(1) : paras[0].replace(/\n/g, '<br>')), body);
+  }
+  // the early-listen e-mail uses the same letter with its own labels
+  const html = NL.buildPlainEmailHtml('Hi', 'Ana', { unsub: 'u' }, { kicker: 'Soul Tribe early listen', label: 'Early listen' });
+  assert.match(html, /Soul Tribe early listen/); assert.match(html, /Early listen<\/p>/); assert.doesNotMatch(html, /A letter from/);
+});
+
+test('e-mails: the pattern pictures exist in public/news-art and are linked from the live site', async () => {
+  const NL = await import('../functions/_lib/newsletter.js');
+  const html = NL.buildAutoEmailHtml({ title: 'T', url: 'https://www.youtube.com/watch?v=a', thumbnailUrl: '' }, { venueName: 'V', city: 'C', region: '', dateFormatted: 'Friday, November 20', ticketUrl: '' }, 'A', await NL.linksFor(SECRET, 'a@b.c', { url: 'u' }, BASE), false, { completed: 3, remaining: 97 });
+  for (const p of await ART_FILES()) {
+    assert.match(p, /^\/news-art\/[a-z-]+-v\d+\.png$/, 'versioned name ' + p);
+    assert.ok(readFileSync(new URL('../public' + p, import.meta.url)).length > 500, p);
+    assert.ok(html.includes('src="https://soulnicolas.com' + p + '"'), p);
+  }
+  assert.ok(Buffer.byteLength(html) < 60000, 'well under the size where Gmail cuts an e-mail off: ' + Buffer.byteLength(html));
 });
 
 // ---------------------------------------------------------------- where the content comes from
@@ -144,11 +202,13 @@ test('sends on a send day from 9 AM Central: one message per fan, the right subj
   assert.deepEqual(w.mail.map(m => m.to), [['fan1@example.com'], ['fan2@example.com']]);
   assert.equal(w.mail[0].subject, r.subject); assert.equal(w.mail[0].reply_to, 'support@nrnszn.com');
   assert.match(w.mail[0].from, /Nicólas Soul/);
-  assert.match(w.mail[0].html, /A Show Near You/); assert.match(w.mail[1].html, /Upcoming Show/);            // Nashville fan vs Memphis fan
+  assert.match(w.mail[0].html, /A show near you/); assert.match(w.mail[1].html, /Upcoming show/);            // Nashville fan vs Memphis fan
   const tok = await w.t.newsletter.unsubToken('news-secret-for-tests', 'fan1@example.com');
   assert.match(w.mail[0].html, new RegExp('/news\\?unsub=fan1%40example.com&token=' + tok));
   assert.equal(w.mail[0].headers['List-Unsubscribe'], `<https://soulnicolas.com/news?unsub=fan1%40example.com&token=${tok}>`);
   const rows = await ledger(w); assert.equal(rows.length, 1); assert.deepEqual([rows[0].day, rows[0].sent, rows[0].total, rows[0].mode], ['2026-11-06', 2, 2, 'auto']);
+  assert.match(w.mail[0].html, /Issue No\. 1 &middot; Friday, November 6, 2026/);                             // the issue number counts days that went out
+  await w.t.newsletter.preview(w.env); assert.match(w.mail.at(-1).html, /Issue No\. 2 &middot;/);
 }));
 
 test('never twice: asking again the same day sends nothing; a double request at the same moment sends once', () => withWorld(async (w) => {

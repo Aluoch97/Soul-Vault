@@ -18,7 +18,7 @@ test('early listen: look first, send once, link opens only that release, unsubsc
   const sent = (await w.owner('tribeEarly', { relId: 'rel_seal', message: 'Hi <b>fam</b>', send: true })).result;
   assert.equal(sent.sent, 3); assert.equal(w.mail.length, 3);
   const m = w.mail[0];
-  assert.ok(/Early listen: Sealed Album/.test(m.subject) && m.html.includes('Hi &lt;b&gt;fam&lt;/b&gt;') && !m.html.includes('<b>fam'), 'typed text is escaped');
+  assert.ok(/Early listen: Sealed Album/.test(m.subject) && m.html.includes('i &lt;b&gt;fam&lt;/b&gt;') && !m.html.includes('<b>fam'), 'typed text is escaped');
   const token = /\?s=([A-Za-z0-9]+)/.exec(m.html)[1];
   assert.ok(m.headers['List-Unsubscribe'], 'every email has an unsubscribe link');
   const shared = (await w.call('getShare', [token])).result;
