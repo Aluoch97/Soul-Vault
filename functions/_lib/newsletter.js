@@ -119,7 +119,7 @@ function magazine({ preheader, kicker, issue, contents, stories, lastWord, unsub
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Inside the Tribe</title>' +
     '<style>:root{color-scheme:light only;supported-color-schemes:light only}' +
-    '@media (max-width:620px){.mh-title{font-size:42px!important;line-height:46px!important}.pad{padding-left:20px!important;padding-right:20px!important}.headline{font-size:26px!important;line-height:31px!important}.col2{padding-left:0!important;padding-top:16px!important}}</style>' +
+    '@media (max-width:620px){.mh-title{font-size:42px!important;line-height:46px!important}.pad{padding-left:20px!important;padding-right:20px!important}.headline{font-size:26px!important;line-height:31px!important}.col{max-width:100%!important;display:block!important}.col2{padding-left:0!important;padding-top:16px!important}}</style>' +
     '</head><body style="margin:0; padding:0; background-color:' + K.outer + ';">' +
     '<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:' + K.outer + ';">' + escapeHtml(preheader) + '&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + K.outer + '" style="background-color:' + K.outer + ';"><tr><td align="center" style="padding:24px 10px;">' +
