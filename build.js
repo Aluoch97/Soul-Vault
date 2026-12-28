@@ -202,6 +202,7 @@ fs.writeFileSync('dist/_headers', '/app.js\n  Cache-Control: public, max-age=300
   + '/links.json\n  Cache-Control: public, max-age=300\n'
   + '/fonts/*\n  Cache-Control: public, max-age=2592000\n'
   + '/home-covers/*\n  Cache-Control: public, max-age=31536000, immutable\n'
+  + '/news-art/*\n  Cache-Control: public, max-age=31536000, immutable\n'
   // The merch-only page (NFC tags on merch open it): kept out of search engines. It is also left out of the sitemap and the crawler links.
   + ['/soulkey', '/soulkey.html'].map(p => p + '\n  X-Robots-Tag: noindex, nofollow\n').join('')
   + '/*\n  Content-Security-Policy: ' + csp + '\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Strict-Transport-Security: max-age=15552000\n');

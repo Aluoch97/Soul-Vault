@@ -2,8 +2,8 @@
 // Same rules as the old script (tests/newsletter.test.mjs runs the real old functions next to these and compares):
 //   - sends on the 1st and 3rd Friday of the month, from 9 AM Central, once per day
 //   - content = your newest YouTube video + your next Bandsintown show (either can be missing); or a hand-written subject + body
-//   - the same two e-mail layouts, the same unsubscribe link and the same three "what did you think?" survey links, signed so they can't be changed
-// Differences on purpose: it sends through Resend (not Gmail), every fan is its own message, a day is only marked "sent" when at least one
+//   - the same unsubscribe link and the same three "what did you think?" survey links, signed so they can't be changed
+// Differences on purpose: since Dec 28, 2026 the e-mails have their own magazine look (issue number, cover, "in this issue", stories); it sends through Resend (not Gmail), every fan is its own message, a day is only marked "sent" when at least one
 // message really went out, the show count comes from the public Road to 100 sheet, and links point at /news on this site.
 
 export const SITE = 'https://soulnicolas.com';
@@ -61,7 +61,7 @@ export function isScheduledSendDay(date) {
   return l.friday && SEND_WEEKS_OF_MONTH.indexOf(Math.ceil(l.day / 7)) !== -1;
 }
 
-// ---------------------------------------------------------------- the e-mails (layouts copied from the old script)
+// ---------------------------------------------------------------- the e-mails (the trim marks are still used by your notes; the newsletter has the magazine look below)
 export function escapeHtml(value) {
   return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -73,103 +73,179 @@ function marks() {
 export function buildTrimLine(marginStyle) { return '<p style="text-align:center; font-size:10px; line-height:1; margin:' + marginStyle + ';">' + marks() + '</p>'; }
 export function buildTrimRow() { return '<tr><td align="center" style="padding:14px 0; font-size:10px; line-height:1;">' + marks() + '</td></tr>'; }
 
-/** A hand-written draft: plain, text-based. Your own words go in as typed (links and bold work); only you can write a draft. The links we make are already encoded. */
-export function buildPlainEmailHtml(bodyText, firstName, links) {
-  const greetingName = firstName ? firstName : 'there';
-  const paragraphs = bodyText.split(/\n\s*\n/).map(p => '<p style="margin:0 0 16px;">' + p.replace(/\n/g, '<br>') + '</p>').join('');
-  return '' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7f1e3" style="background-color:#f7f1e3; padding:32px 0;">' +
-    '<tr><td align="center">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background-color:#f7f1e3;">' +
-    '<tr><td style="padding:0 20px; font-family:Georgia, serif; color:#241c12; line-height:1.6;">' +
-    buildTrimLine('0 0 20px') +
-    '<p style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#a8241c; margin:0 0 16px;">Inside the Tribe</p>' +
-    '<p style="margin:0 0 20px;">Hey ' + escapeHtml(greetingName) + ',</p>' +
-    paragraphs +
-    '<p style="font-style:italic; font-size:12px; color:#6f6349; margin:24px 0 0;">An Ja Karachuonyo Kokoth</p>' +
-    '<p style="margin:16px 0 0; font-size:13px; color:#6f6349; border-top:1px solid #ddd0b0; padding-top:16px;">Sent with love from Nicólas Soul. ' +
-    '<a href="' + links.unsub + '" style="color:#6f6349;">Unsubscribe</a></p>' +
-    '<p style="margin:6px 0 0; font-size:11px; color:#6f6349;">' + MAILING_ADDRESS + '</p>' +
-    buildTrimLine('20px 0 0') +
+// ---- The magazine look (Dec 28, 2026, Nick: "Update my soul tribe newsletter to have this aesthetic and make it magazine layout").
+// Warm African poster palette (terracotta, rust, ochre, cream, deep navy) and pattern bands (sun disc, zigzag, chevrons, wavy lines).
+// The patterns are plain shapes drawn by code (tools/make-news-art.py, files in public/news-art/), no AI art. Every block also has
+// its own background colour, so the issue still reads in the right colours when a mail app blocks pictures.
+// Columns sit side by side on a computer and stack on a phone with no media query needed (inline-block "hybrid" columns).
+export const NEWS_COLORS = { outer: '#efe0c0', paper: '#fbf3e2', navy: '#1d2a44', rust: '#a63a1f', terra: '#c4572d', orange: '#d9772b', ochre: '#e0a83a', cream: '#f5e6c8', ink: '#1a1410', muted: '#5e4b3a', line: '#e3cfa8', soft: '#d9c9a6' };
+export const ART = { sun: '/news-art/sun-v1.png', sunSmall: '/news-art/sun-small-v1.png', zigzag: '/news-art/zigzag-v1.png', chevron: '/news-art/chevron-v1.png', wave: '/news-art/wave-v1.png' };
+const K = NEWS_COLORS;
+const SERIF = "Georgia, 'Times New Roman', Times, serif";
+const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+/** "Friday, January 1, 2027" in Central time. Takes a Date or a "YYYY-MM-DD" day. */
+export function issueDateText(date) {
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) { const [y, m, d] = date.split('-').map(Number); return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + ', ' + MONTHS[m - 1] + ' ' + d + ', ' + y; }
+  const dt = date instanceof Date ? date : new Date(date || Date.now());
+  if (isNaN(dt.getTime())) return '';
+  const p = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).formatToParts(dt)) p[x.type] = x.value;
+  return p.weekday + ', ' + p.month + ' ' + p.day + ', ' + p.year;
+}
+/** "Issue No. 4 · Friday, January 1, 2027" (either part can be missing). */
+export function issueLine(issue) {
+  const i = issue || {}, parts = [];
+  if (i.no) parts.push('Issue No. ' + Number(i.no));
+  const d = i.date ? issueDateText(i.date) : '';
+  if (d) parts.push(d);
+  return parts.join(' &middot; ');
+}
+const art = (key, w, h) => '<img src="' + SITE + ART[key] + '" width="' + w + '" height="' + h + '" alt="" style="display:block; width:100%; max-width:' + w + 'px; height:auto; border:0; outline:none;">';
+const band = (key, h, bg) => '<tr><td bgcolor="' + bg + '" style="background-color:' + bg + '; line-height:0; font-size:0;">' + art(key, 600, h) + '</td></tr>';
+const label = (num, text, color) =>
+  '<p style="font-family:' + SANS + '; font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:' + color + '; margin:0 0 12px; font-weight:bold;">' +
+  (num ? '<span style="display:inline-block; background-color:' + color + '; color:' + K.paper + '; padding:3px 7px; margin-right:8px; letter-spacing:0.08em;">' + num + '</span>' : '') + text + '</p>';
+const pad2 = n => (n < 10 ? '0' : '') + n;
+const button = (href, text, bg, fg) => '<a href="' + href + '" style="display:inline-block; background-color:' + bg + '; color:' + fg + '; font-family:' + SANS + '; font-size:13px; font-weight:bold; letter-spacing:0.12em; text-transform:uppercase; text-decoration:none; padding:13px 22px; border-radius:2px;">' + text + '</a>';
+const textOf = html => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+
+/** The whole issue around its stories: cover (masthead), "in this issue" strip, the stories, the last word, footer. */
+function magazine({ preheader, kicker, issue, contents, stories, lastWord, unsub }) {
+  const line = issueLine(issue);
+  const strip = contents && contents.length
+    ? '<tr><td class="pad" bgcolor="' + K.ochre + '" style="background-color:' + K.ochre + '; padding:12px 32px; font-family:' + SANS + '; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:' + K.navy + '; line-height:1.8;">' +
+      '<strong>In this issue</strong>&nbsp;&nbsp;' + contents.map((c, i) => '<span style="white-space:nowrap;">' + pad2(i + 1) + '&nbsp;' + c + '</span>').join(' &nbsp;&#9670;&nbsp; ') + '</td></tr>'
+    : '';
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Inside the Tribe</title>' +
+    '<style>:root{color-scheme:light only;supported-color-schemes:light only}' +
+    '@media (max-width:620px){.mh-title{font-size:42px!important;line-height:46px!important}.pad{padding-left:20px!important;padding-right:20px!important}.headline{font-size:26px!important;line-height:31px!important}.col2{padding-left:0!important;padding-top:16px!important}}</style>' +
+    '</head><body style="margin:0; padding:0; background-color:' + K.outer + ';">' +
+    '<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:' + K.outer + ';">' + escapeHtml(preheader) + '&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + K.outer + '" style="background-color:' + K.outer + ';"><tr><td align="center" style="padding:24px 10px;">' +
+    '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + K.paper + '" style="max-width:600px; background-color:' + K.paper + ';">' +
+    band('zigzag', 22, K.rust) +
+    '<tr><td class="pad" align="center" bgcolor="' + K.navy + '" style="background-color:' + K.navy + '; padding:26px 32px 22px; text-align:center;">' +
+    '<p style="font-family:' + SANS + '; font-size:11px; letter-spacing:0.3em; text-transform:uppercase; color:' + K.ochre + '; margin:0 0 16px;">' + escapeHtml(kicker || 'The Soul Tribe Magazine') + '</p>' +
+    '<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr><td style="line-height:0; font-size:0;">' +
+    '<img src="' + SITE + ART.sun + '" width="120" height="120" alt="" style="display:block; width:120px; height:120px; border:0;"></td></tr></table>' +
+    '<h1 class="mh-title" style="font-family:' + SERIF + '; font-weight:normal; font-size:56px; line-height:60px; letter-spacing:-0.01em; color:' + K.cream + '; margin:14px 0 6px;">Inside the Tribe</h1>' +
+    '<p style="font-family:' + SERIF + '; font-style:italic; font-size:15px; color:' + K.soft + '; margin:0 0 12px;">Letters, songs and road stories from Nicólas Soul</p>' +
+    (line ? '<p style="font-family:' + SANS + '; font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:' + K.ochre + '; margin:0; border-top:1px solid #3a4866; padding-top:12px;">' + line + '</p>' : '') +
     '</td></tr>' +
-    '</table></td></tr></table>';
+    band('chevron', 14, K.navy) +
+    strip +
+    stories +
+    band('wave', 24, K.paper) +
+    lastWord +
+    '<tr><td class="pad" bgcolor="' + K.navy + '" style="background-color:' + K.navy + '; padding:22px 32px 20px; font-family:' + SERIF + ';">' +
+    '<p style="font-size:13px; color:' + K.soft + '; margin:0 0 6px;">Sent with love from Nicólas Soul to the Soul Tribe. <a href="' + unsub + '" style="color:' + K.ochre + '; text-decoration:underline;">Unsubscribe</a></p>' +
+    '<p style="font-family:' + SANS + '; font-size:11px; color:#9aa3b5; margin:0;">' + MAILING_ADDRESS + '</p>' +
+    '</td></tr>' +
+    band('zigzag', 22, K.rust) +
+    '</table>' +
+    '<!--[if mso]></td></tr></table><![endif]-->' +
+    '</td></tr></table></body></html>';
 }
 
-/** The normal send: newest video (with its thumbnail) and next show. */
-export function buildAutoEmailHtml(video, show, firstName, links, isNear, showCount) {
-  const greetingName = escapeHtml(firstName ? firstName : 'there');
-  const unsub = links.unsub;
-  const bg = '#f7f1e3', card = '#efe3c8', red = '#a8241c', redButton = '#b81f14', green = '#1f6b2f', ink = '#241c12', inkMuted = '#5c5040', line = '#ddd0b0', footerMuted = '#6f6349';
+/** "Last word": the little sun, Nick's line in Dholuo as a pull quote, and the sign-off. */
+function lastWordRow(num, signoff) {
+  return '<tr><td class="pad" style="padding:22px 32px 30px;">' +
+    label(num, 'Last word', K.rust) +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    '<td width="56" valign="top" style="width:56px; padding:4px 14px 0 0; line-height:0; font-size:0;"><img src="' + SITE + ART.sunSmall + '" width="48" height="48" alt="" style="display:block; width:48px; height:48px; border:0;"></td>' +
+    '<td valign="top" style="border-left:4px solid ' + K.ochre + '; padding:0 0 0 16px;">' +
+    '<p style="font-family:' + SERIF + '; font-style:italic; font-size:26px; line-height:32px; color:' + K.rust + '; margin:0 0 10px;">&ldquo;An Ja Karachuonyo Kokoth&rdquo;</p>' +
+    (signoff ? '<p style="font-family:' + SERIF + '; font-size:16px; line-height:1.6; color:' + K.ink + '; margin:0;">' + signoff + '</p>' : '') +
+    '</td></tr></table></td></tr>';
+}
 
-  let videoBlock = '';
+const greetingRow = (name, deck) =>
+  '<tr><td class="pad" style="padding:28px 32px 6px;">' +
+  '<p style="font-family:' + SERIF + '; font-style:italic; font-size:22px; color:' + K.rust + '; margin:0 0 8px;">Hey ' + escapeHtml(name) + ',</p>' +
+  (deck ? '<p style="font-family:' + SERIF + '; font-size:17px; line-height:1.55; color:' + K.ink + '; margin:0;">' + deck + '</p>' : '') +
+  '</td></tr>';
+
+/** A hand-written draft (and the early-listen e-mail): your words as a letter, with a drop cap. Your own words go in as typed
+ *  (links and bold work); only you can write a draft. The links we make are already encoded.
+ *  opts: { kicker, label, issue: { no, date } } */
+export function buildPlainEmailHtml(bodyText, firstName, links, opts) {
+  const o = opts || {};
+  const paras = String(bodyText || '').split(/\n\s*\n/).filter(p => p.trim());
+  const body = paras.map((p, i) => {
+    let html = p.trim().replace(/\n/g, '<br>');
+    if (i === 0) {
+      const m = html.match(/^(\p{L})/u);
+      if (m) html = '<span style="float:left; font-family:' + SERIF + '; font-size:60px; line-height:50px; padding:6px 10px 0 0; color:' + K.terra + '; font-weight:bold;">' + m[1] + '</span>' + html.slice(m[1].length);
+    }
+    return '<p style="font-family:' + SERIF + '; font-size:17px; line-height:1.65; color:' + K.ink + '; margin:0 0 18px;">' + html + '</p>';
+  }).join('');
+  const stories = greetingRow(firstName || 'there', '') +
+    '<tr><td class="pad" style="padding:18px 32px 8px;">' + label('', o.label || 'A letter from Nicólas', K.terra) + body + '</td></tr>';
+  return magazine({ preheader: textOf(paras[0] || '').slice(0, 120), kicker: o.kicker, issue: o.issue, contents: null, stories, lastWord: lastWordRow('', ''), unsub: links.unsub });
+}
+
+/** The normal send: newest video (with its thumbnail) and next show, as a magazine issue. issue = { no, date } (either optional). */
+export function buildAutoEmailHtml(video, show, firstName, links, isNear, showCount, issue) {
+  const contents = [], n = () => pad2(contents.length);
+  let stories = '';
+  const what = [];
+  if (video) what.push('a new video');
+  if (show) what.push(isNear ? 'a show near you' : 'a show on the books');
+  stories += greetingRow(firstName || 'there', 'This issue: ' + what.join(' and ') + '. Here&rsquo;s the rundown.');
+
   if (video) {
-    const thumb = video.thumbnailUrl
-      ? '<a href="' + escapeHtml(video.url) + '" style="text-decoration:none;">' +
-        '<img src="' + video.thumbnailUrl + '" alt="' + escapeHtml(video.title) + '" width="544" ' +
-        'style="display:block; width:100%; max-width:544px; height:auto; border-radius:4px; border:0;">' +
-        '</a>'
-      : '';
+    contents.push('The feature');
     const surveyOptions = [{ key: 'loved', label: '🔥 Loved it' }, { key: 'liked', label: '🙂 Pretty good' }, { key: 'meh', label: '😐 Not my favorite' }];
-    const surveyLinks = surveyOptions.map(opt =>
-      '<a href="' + links.survey[opt.key] + '" style="display:inline-block; margin:0 8px 8px 0; padding:8px 14px; border:1px solid ' + line + '; border-radius:999px; color:' + ink + '; font-family:Georgia, serif; font-size:13px; text-decoration:none;">' + opt.label + '</a>').join('');
-    videoBlock =
-      '<tr><td style="padding:0 28px 24px;">' +
+    const pills = surveyOptions.map(opt =>
+      '<a href="' + links.survey[opt.key] + '" style="display:inline-block; margin:0 6px 8px 0; padding:8px 14px; border:1px solid ' + K.line + '; border-radius:999px; background-color:#ffffff; color:' + K.ink + '; font-family:' + SERIF + '; font-size:13px; text-decoration:none;">' + opt.label + '</a>').join('');
+    const thumb = video.thumbnailUrl
+      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;"><tr><td bgcolor="' + K.navy + '" style="background-color:' + K.navy + '; padding:8px; border-bottom:6px solid ' + K.ochre + ';">' +
+        '<a href="' + escapeHtml(video.url) + '" style="text-decoration:none;"><img src="' + video.thumbnailUrl + '" alt="' + escapeHtml(video.title) + '" width="520" style="display:block; width:100%; max-width:520px; height:auto; border:0;"></a>' +
+        '</td></tr></table>'
+      : '';
+    stories += '<tr><td class="pad" style="padding:26px 32px 26px;">' +
+      label(n(), 'The feature', K.rust) +
+      '<h2 class="headline" style="font-family:' + SERIF + '; font-weight:bold; font-size:32px; line-height:37px; color:' + K.ink + '; margin:0 0 8px;">' + escapeHtml(video.title) + '</h2>' +
+      '<p style="font-family:' + SERIF + '; font-style:italic; font-size:16px; color:' + K.muted + '; margin:0;">My newest video is up.</p>' +
       thumb +
-      '<p style="font-family:Georgia, serif; font-size:17px; color:' + ink + '; margin:16px 0 4px; line-height:1.4;">My newest video is up.</p>' +
-      '<p style="font-family:Georgia, serif; font-size:15px; color:' + inkMuted + '; margin:0 0 16px; line-height:1.5;">&ldquo;' + escapeHtml(video.title) + '&rdquo;</p>' +
-      '<a href="' + escapeHtml(video.url) + '" style="display:inline-block; background-color:' + redButton + '; color:#ffffff; font-family:Georgia, serif; font-size:14px; text-decoration:none; padding:12px 22px; border-radius:999px;">Watch on YouTube</a>' +
-      '<p style="font-family:Georgia, serif; font-size:14px; color:' + ink + '; margin:22px 0 8px;">What did you think of it?</p>' +
-      '<p style="margin:0;">' + surveyLinks + '</p>' +
+      '<p style="margin:20px 0 0;">' + button(escapeHtml(video.url), 'Watch on YouTube', K.rust, '#ffffff') + '</p>' +
+      '<p style="font-family:' + SERIF + '; font-size:15px; color:' + K.ink + '; margin:24px 0 10px;">What did you think of it?</p>' +
+      '<p style="margin:0;">' + pills + '</p>' +
       '</td></tr>';
   }
 
-  let showBlock = '';
   if (show) {
+    contents.push('On the road');
     const location = escapeHtml(show.city + (show.region ? ', ' + show.region : ''));
-    const ticketLink = show.ticketUrl
-      ? '<a href="' + escapeHtml(show.ticketUrl) + '" style="display:inline-block; background-color:transparent; border:1px solid ' + ink + '; color:' + ink + '; font-family:Georgia, serif; font-size:14px; text-decoration:none; padding:11px 22px; border-radius:999px;">Get Tickets</a>'
-      : '';
-    const labelColor = isNear ? redButton : green;
-    const labelText = isNear ? 'A Show Near You' : 'Upcoming Show';
-    const progressLine = showCount
-      ? '<p style="font-family:Georgia, serif; font-size:13px; color:' + inkMuted + '; margin:0 0 6px;">' + showCount.completed + ' shows down on the #ROADTO100SHOWS run' + (showCount.remaining !== null ? ', ' + showCount.remaining + ' to go.' : '.') + '</p>' +
-        '<a href="' + ROAD_TO_100_PLAYLIST_URL + '" style="font-family:Georgia, serif; font-size:13px; color:' + inkMuted + '; text-decoration:underline;">Watch the journey so far</a><br><br>'
-      : '';
-    showBlock =
-      '<tr><td style="padding:0 28px 28px;">' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:' + card + '; border-left:3px solid ' + labelColor + '; border-radius:4px;">' +
-      '<tr><td style="padding:20px 22px;">' +
-      '<p style="font-family:Georgia, serif; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:' + labelColor + '; margin:0 0 10px;">' + labelText + '</p>' +
-      '<p style="font-family:Georgia, serif; font-size:18px; color:' + ink + '; margin:0 0 4px; line-height:1.4;">' + escapeHtml(show.venueName) + '</p>' +
-      '<p style="font-family:Georgia, serif; font-size:14px; color:' + inkMuted + '; margin:0 0 16px;">' + location + ' &middot; ' + escapeHtml(show.dateFormatted) + '</p>' +
-      progressLine +
-      ticketLink +
-      '</td></tr></table></td></tr>';
+    const card = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="' + K.terra + '" style="background-color:' + K.terra + '; padding:22px 22px 24px; border-top:6px solid ' + K.ochre + ';">' +
+      '<p style="font-family:' + SANS + '; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:' + K.cream + '; margin:0 0 10px; font-weight:bold;">' + (isNear ? 'A show near you' : 'Upcoming show') + '</p>' +
+      '<p style="font-family:' + SERIF + '; font-size:24px; line-height:29px; font-weight:bold; color:#ffffff; margin:0 0 6px;">' + escapeHtml(show.venueName) + '</p>' +
+      '<p style="font-family:' + SERIF + '; font-size:15px; color:' + K.cream + '; margin:0 0 18px;">' + location + ' &middot; ' + escapeHtml(show.dateFormatted) + '</p>' +
+      (show.ticketUrl ? button(escapeHtml(show.ticketUrl), 'Get tickets', K.cream, K.navy) : '') +
+      '</td></tr></table>';
+    let row;
+    if (showCount) {
+      const stat = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="' + K.navy + '" style="background-color:' + K.navy + '; padding:20px 16px 22px; text-align:center; border-top:6px solid ' + K.terra + ';">' +
+        '<p style="font-family:' + SANS + '; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:' + K.ochre + '; margin:0 0 4px;">#ROADTO100SHOWS</p>' +
+        '<p style="font-family:' + SERIF + '; font-size:60px; line-height:64px; font-weight:bold; color:' + K.ochre + '; margin:0;">' + Number(showCount.completed) + '</p>' +
+        '<p style="font-family:' + SERIF + '; font-size:14px; color:' + K.cream + '; margin:0 0 12px;">shows down' + (showCount.remaining !== null ? ', ' + Number(showCount.remaining) + ' to go' : '') + '</p>' +
+        '<a href="' + ROAD_TO_100_PLAYLIST_URL + '" style="font-family:' + SERIF + '; font-size:13px; color:' + K.soft + '; text-decoration:underline;">Watch the journey so far</a>' +
+        '</td></tr></table>';
+      row = '<!--[if mso]><table role="presentation" width="536" cellpadding="0" cellspacing="0"><tr><td width="326" valign="top"><![endif]-->' +
+        '<div class="col" style="display:inline-block; width:100%; max-width:326px; vertical-align:top;">' + card + '</div>' +
+        '<!--[if mso]></td><td width="210" valign="top"><![endif]-->' +
+        '<div class="col" style="display:inline-block; width:100%; max-width:210px; vertical-align:top;"><div class="col2" style="padding-left:14px;">' + stat + '</div></div>' +
+        '<!--[if mso]></td></tr></table><![endif]-->';
+    } else row = card;
+    stories += '<tr><td class="pad" style="padding:6px 32px 28px; font-size:0;">' +
+      '<div style="font-size:14px;">' + label(n(), 'On the road', K.navy) + '</div>' + row + '</td></tr>';
   }
 
-  return '' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="' + bg + '" style="background-color:' + bg + '; padding:32px 0;">' +
-    '<tr><td align="center">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; background-color:' + bg + ';">' +
-    buildTrimRow() +
-    '<tr><td style="padding:0 28px 8px;">' +
-    '<p style="font-family:Georgia, serif; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:' + red + '; margin:0;">Inside the Tribe</p>' +
-    '</td></tr>' +
-    '<tr><td style="padding:0 28px 20px;">' +
-    '<p style="font-family:Georgia, serif; font-size:17px; color:' + ink + '; margin:0; line-height:1.5;">Hey ' + greetingName + ',</p>' +
-    '</td></tr>' +
-    videoBlock +
-    showBlock +
-    '<tr><td style="padding:8px 28px 0;">' +
-    '<p style="font-family:Georgia, serif; font-size:14px; color:' + ink + '; margin:0 0 8px; line-height:1.6;">Thanks for riding with me. I\'ll see some of you out there.<br>Nicólas</p>' +
-    '<p style="font-family:Georgia, serif; font-style:italic; font-size:12px; color:' + inkMuted + '; margin:0 0 24px;">An Ja Karachuonyo Kokoth</p>' +
-    '</td></tr>' +
-    '<tr><td style="padding:20px 28px 0; border-top:1px solid ' + line + ';">' +
-    '<p style="font-family:Georgia, serif; font-size:12px; color:' + footerMuted + '; margin:16px 0 0;">Sent with love from Nicólas Soul. <a href="' + unsub + '" style="color:' + footerMuted + ';">Unsubscribe</a></p>' +
-    '<p style="font-family:Georgia, serif; font-size:11px; color:' + footerMuted + '; margin:6px 0 0;">' + MAILING_ADDRESS + '</p>' +
-    '</td></tr>' +
-    buildTrimRow() +
-    '</table></td></tr></table>';
+  contents.push('Last word');
+  const preheader = video ? 'New video: ' + video.title : 'On the road: ' + show.venueName + ', ' + show.dateFormatted;
+  return magazine({ preheader, issue, contents, stories, lastWord: lastWordRow(n(), 'Thanks for riding with me. I&rsquo;ll see some of you out there.<br><span style="font-style:italic; color:' + K.muted + ';">&mdash; Nicólas</span>'), unsub: links.unsub });
 }
 
 /** Small page shown after an unsubscribe or survey click. */
@@ -355,15 +431,22 @@ export async function subscribers(db) {
 
 function secretOf(env) { if (!env.NEWSLETTER_SECRET) throw new Error('NEWSLETTER_SECRET is not set (it signs the unsubscribe links).'); return env.NEWSLETTER_SECRET; }
 
+/** The number the next issue gets: one more than the days that really went out (a preview never uses one up). */
+export async function nextIssueNo(db) {
+  try { await ensureNews(db); const r = await db.prepare('SELECT COUNT(*) AS n FROM news_sends WHERE sent > 0').first(); return Number((r && r.n) || 0) + 1; }
+  catch (e) { return 0; }   // no number shown rather than a wrong one
+}
+
 /** A preview to the owner only. Touches nothing else (no ledger, the draft stays). */
 export async function preview(env, { base } = {}) {
   const secret = secretOf(env), to = env.NEWSLETTER_NOTIFY_TO || NOTIFY_EMAIL, d = await getDraft(env.DB);
   let subject = d.subject, html;
-  if (d.subject && d.body) { html = buildPlainEmailHtml(d.body, 'Nick', await linksFor(secret, to, null, base)); }
+  const issue = { no: await nextIssueNo(env.DB), date: new Date() };
+  if (d.subject && d.body) { html = buildPlainEmailHtml(d.body, 'Nick', await linksFor(secret, to, null, base), { issue }); }
   else {
     const a = await buildAutoContent(env);
     if (!a) { await sendMail(env, { to, direct: true, subject: 'Newsletter preview: nothing to send yet', text: 'No hand-written draft is saved, and there is no video or upcoming show to build one from. Check that your YouTube channel or Bandsintown has something current, then try again.' }); return { ok: true, nothing: true }; }
-    subject = a.subject; html = buildAutoEmailHtml(a.video, a.show, 'Nick', await linksFor(secret, to, a.video, base), false, a.showCount);
+    subject = a.subject; html = buildAutoEmailHtml(a.video, a.show, 'Nick', await linksFor(secret, to, a.video, base), false, a.showCount, issue);
   }
   const links = await linksFor(secret, to, null, base);
   await sendMail(env, { to, subject: '[PREVIEW] ' + subject, html, unsub: links.unsub, direct: true });
@@ -379,6 +462,7 @@ export async function sendScheduled(env, { now = new Date(), force = false, base
     if (l.hour < SEND_HOUR) return { skipped: 'Before 9 AM Central.' };
   }
   const day = l.ymd;
+  const issue = { no: await nextIssueNo(env.DB), date: day };
   const claim = await env.DB.prepare('INSERT OR IGNORE INTO news_sends (day, subject, sent, total, mode, at) VALUES (?,?,?,?,?,?)').bind(day, '', 0, 0, 'sending', Date.now()).run();
   if (!claim.meta.changes) return { skipped: 'Already sent today.' };
   const release = () => env.DB.prepare('DELETE FROM news_sends WHERE day = ?').bind(day).run();
@@ -397,7 +481,7 @@ export async function sendScheduled(env, { now = new Date(), force = false, base
     for (const sub of subs) {
       try {
         const links = await linksFor(secret, sub.email, video, base);
-        const html = manual ? buildPlainEmailHtml(body, sub.firstName, links) : buildAutoEmailHtml(video, show, sub.firstName, links, isNearShow(sub.city, show), showCount);
+        const html = manual ? buildPlainEmailHtml(body, sub.firstName, links, { issue }) : buildAutoEmailHtml(video, show, sub.firstName, links, isNearShow(sub.city, show), showCount, issue);
         await sendMail(env, { to: sub.email, subject, html, unsub: links.unsub }); sent++;
       } catch (e) { failed.push(sub.email + ' (' + String((e && e.message) || e).slice(0, 80) + ')'); }
     }

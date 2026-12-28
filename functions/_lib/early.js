@@ -36,7 +36,7 @@ export async function tribeEarly(deps, o) {
     try {
       const links = await linksFor(env.NEWSLETTER_SECRET, sub.email, null, base);
       const body = (message ? escapeHtml(message) + '\n\n' : '') + `You are hearing <b>${escapeHtml(r.title)}</b> before anyone else. This link is just for the Soul Tribe, so please keep it between us. It works for ${EARLY_DAYS} days.\n\n<a href="${escapeHtml(url)}" style="color:#a8241c;font-weight:bold;">Listen early</a>`;
-      await sendMail(env, { to: sub.email, subject, html: buildPlainEmailHtml(body, sub.firstName, links), unsub: links.unsub }); sent++;
+      await sendMail(env, { to: sub.email, subject, html: buildPlainEmailHtml(body, sub.firstName, links, { kicker: 'Soul Tribe early listen', label: 'Early listen', issue: { date: new Date() } }), unsub: links.unsub }); sent++;
     } catch (e) { failed.push(sub.email); }
   }
   if (!sent) throw new Error('No email could be sent. Nothing was recorded; you can try again.');
