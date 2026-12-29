@@ -5,6 +5,7 @@
 //   node tools/upload-mixes.mjs --release "love letter to kenya" --dir ~/Documents/LLTK-streaming-copies --go     (uploads and swaps)
 //
 // Options: --base https://soulnicolas.com   --key-file ~/.soulvault-key   --only 3,5 (file numbers)   --go
+//          --map 4=4,9=7   pair file number = song number yourself (for a file whose name differs from its song)
 //          --password   the file holds your owner PASSWORD instead of the long owner key; the tool signs in with it (ownerLogin) to get the key for this run only
 //
 // The owner key is read from a private file (default ~/.soulvault-key, must be readable by you only: chmod 600). It is never printed, never taken from the command line, and never written anywhere else.
@@ -29,13 +30,15 @@ export function normName(s, { stripVersion = true } = {}) {
 const noParens = s => normName(String(s || '').replace(/\([^)]*\)/g, ' '), { stripVersion: false });
 
 /** Which song does each file belong to? Returns { matched: [{ file, track, version }], unmatched: [file], untouched: [track], skipped: [{ file, track, why }] } */
-export function matchFiles(files, tracks, versions) {
+export function matchFiles(files, tracks, versions, map = {}) {
   const idx = fn => { const m = new Map(); for (const t of tracks) { const k = fn(t.title); if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(t); } } return m; };
   const exact = idx(x => normName(x, { stripVersion: false })), loose = idx(noParens);   // a full-name match always wins over a "name without the brackets" match
   const matched = [], unmatched = [], skipped = [], used = new Set();
   for (const f of files) {
+    const forced = map[f.no] != null ? tracks.filter(t => Number(t.track_no) === Number(map[f.no]) && !used.has(t.track_id)) : null;
+    if (forced && !forced.length) { unmatched.push({ file: f, why: 'song number ' + map[f.no] + ' does not exist' }); continue; }
     const tries = [[exact, normName(f.name)], [exact, normName(f.name, { stripVersion: false })], [loose, noParens(f.name)], [loose, normName(f.name)]];
-    let hits = []; for (const [m, k] of tries) { hits = k ? (m.get(k) || []).filter(t => !used.has(t.track_id)) : []; if (hits.length) break; }
+    let hits = forced || []; if (!forced) for (const [m, k] of tries) { hits = k ? (m.get(k) || []).filter(t => !used.has(t.track_id)) : []; if (hits.length) break; }
     if (hits.length !== 1) { unmatched.push({ file: f, why: hits.length ? 'more than one song has that name' : 'no song with that name' }); continue; }
     const track = hits[0], vs = versions.filter(v => v.track_id === track.track_id);
     const v = vs.find(x => x.is_primary) || vs[0];
@@ -72,11 +75,11 @@ export function audioSeconds(path) {
  * The work itself. io = { call(fn, ...args) -> result (throws on an error answer), put(key, bytes, type) -> void (throws), seconds(path) }.
  * Without go: true it only reports the plan.
  */
-export async function replaceSongs({ io, release, files, go = false, only = null, log = console.log }) {
+export async function replaceSongs({ io, release, files, go = false, only = null, map = {}, log = console.log }) {
   const lib = await io.call('getLibrary');
   const { rel, tracks, versions } = pickRelease(lib, release);
   const picked = only ? files.filter((f, i) => only.includes(i + 1)) : files;
-  const plan = matchFiles(picked, tracks, versions);
+  const plan = matchFiles(picked, tracks, versions, map);
   log('Release: ' + rel.title + (rel.unlock_at ? '  (sealed until ' + String(rel.unlock_at).slice(0, 10) + ')' : '') + (rel.hidden ? '  (hidden)' : ''));
   for (const m of plan.matched) log('  ✓ ' + pad(m.file.name, 44) + ' → track ' + m.track.track_no + ' "' + m.track.title + '" (' + (m.version.label || 'Original') + ', now ' + (m.version.format || '?') + ')');
   for (const m of plan.skipped) log('  – ' + pad(m.file.name, 44) + ' skipped: ' + m.why);
@@ -136,6 +139,7 @@ async function main() {
     },
     seconds: audioSeconds,
   };
-  await replaceSongs({ io, release: String(release), files, go, only });
+  const map = {}; if (arg('map') && arg('map') !== true) for (const kv of String(arg('map')).split(',')) { const [a, b] = kv.split('=').map(Number); if (a && b) map[a] = b; }
+  await replaceSongs({ io, release: String(release), files, go, only, map });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error('Stopped: ' + e.message); process.exit(1); });

@@ -127,3 +127,9 @@ test('upload-mixes --password: signs in with the owner password for this run and
     writeFileSync(kf, 'a wrong password here\n'); await assert.rejects(cli(), e => /not right/.test(e.stderr) && !e.stderr.includes('wrong password here'));
   } finally { srv.close(); rmSync(d, { recursive: true }); }
 }));
+
+test('upload-mixes: --map pairs a file with a song whose name differs, and a wrong song number is refused', () => {
+  const tracks = [{ track_id: 'a', track_no: 4, title: 'YOUR LOVE IS CALLING / SUMMER 18' }], versions = [{ version_id: 'v', track_id: 'a', is_primary: true, format: 'WAV' }];
+  const r = matchFiles([{ name: '04 THE CALL.m4a', no: 4 }, { name: '05 X.m4a', no: 5 }], tracks, versions, { 4: 4, 5: 9 });
+  assert.deepEqual(r.matched.map(m => m.track.track_id), ['a']); assert.match(r.unmatched[0].why, /does not exist/);
+});
