@@ -1168,6 +1168,10 @@ await step('Crossfade: near the end of a song the old song keeps playing in the 
   await page.evaluate(() => { audio.pause(); S.trans = 'off'; ls.set('sv_volume', 1); audio.volume = 1; canSetVolume = false; });
   await page.unroute('https://media.soulnicolas.com/xf/**');
 });
+await step('Pasted timed lyrics (Musixmatch-style) read right: [mm:ss.x] decimals, several tags on a line, word tags dropped', async () => {
+  const r = await page.evaluate(() => { const t = '[ar:X]\n[00:15.5]Second\n[00:12.34] First\n[00:20.123][01:30.00]Chorus\n[00:25.00]<00:25.10>word <00:25.50>level'; return { l: parseLRC(t), plain: plainLyrics(t), sy: isSynced(t) }; });
+  assert.equal(r.sy, true); assert.deepEqual(r.l.map(x => x.t), [12.34, 15.5, 20.123, 25, 90]); assert.equal(r.l[3].text, 'word level'); assert.ok(!/</.test(r.plain) && !/\[/.test(r.plain));
+});
 await step('Search by lyrics: ignores capitals, accents and apostrophes, finds a phrase over two lines, falls back to "all the words", puts exact phrases first, and marks the match safely', async () => {
   await page.evaluate(() => { S.lyCache = null; trk('trk_a1').lyrics = "I don't wanna fall\nIn love with caf\u00e9 lights\n[00:10.00]Stay up all night <b>x</b>"; trk('trk_sg').lyrics = 'night after night I stay'; });
   const r = await page.evaluate(() => {
