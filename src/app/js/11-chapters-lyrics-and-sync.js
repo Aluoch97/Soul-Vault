@@ -100,6 +100,13 @@ function clearPageBg() { S.bgFor = ''; const el = $('#pagebg'); if (el) { el.cla
 async function uploadPageBg(file) {
   const r = rel(S.releaseId);
   if (file.size > 20 * 1048576) throw new Error('That image is over 20 MB.');
+  if (EDGE_UPLOADS()) {   // our own storage (Studio's way)
+    try {
+      const bid = newImgId('c'); await uploadPicture(file, bid, ['1600']);
+      await run('studioSetCover', BOOT.key, { relId: r.release_id, coverId: bid, kind: 'bg' });
+      r.bg_file_id = bid; applyPageBg(r); return;
+    } catch (e) { if (!/Switch the catalog/.test(e.message || '')) throw e; }
+  }
   const ticket = await run('getUploadTicket', BOOT.key, r.release_id);
   let blob = file, name = 'Page background.gif', type = 'image/gif';
   // AVIFs upload untouched: smaller than JPEG, full quality, animation kept

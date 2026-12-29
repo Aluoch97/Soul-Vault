@@ -299,7 +299,7 @@ async function playNote(id, btn) {
   if (cur) { if (cur.paused) cur.play().catch(() => {}); else cur.pause(); return; }
   btn.disabled = true;
   try {
-    const src = await sourceFor(x.file_id, false, false);
+    const src = /^r2:/.test(x.file_id) ? { stream: MEDIA_BASE + x.file_id.slice(3) } : await sourceFor(x.file_id, false, false);   // r2: = kept on our own storage
     const a = document.createElement('audio'); a.controls = true; a.preload = 'auto'; a.src = src.stream; a.setAttribute('aria-label', 'Audio note: ' + x.title);
     a.addEventListener('play', () => { audio.pause(); $$('.notebox audio').forEach(o => { if (o !== a) o.pause(); }); });
     box.appendChild(a); btn.hidden = true; a.play().catch(() => {});   // if the phone blocks autoplay, the player's own play button is right there
@@ -323,9 +323,18 @@ async function uploadNote(btn) {
   if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|aac|ogg|flac|aif|aiff|caf)$/i.test(f.name)) { err.hidden = false; err.textContent = "That doesn't look like an audio file. Use an MP3, M4A or WAV."; return; }
   btn.disabled = true; err.hidden = true; $('#ntProg').hidden = false; $('#ntStat').textContent = 'Uploading…';
   try {
+    let x;
+    if (EDGE_UPLOADS()) {   // our own storage (the old Google Drive way is refused once the catalog is on Cloudflare)
+      const ttl = $('#ntTitle').value.trim() || f.name.replace(/\.[^.]+$/, '');
+      const { blob, ext, type } = await streamingCopy(f, s => ($('#ntStat').textContent = s), p => $('#ntBar').style.setProperty('--p', Math.round(p * 50)));
+      const plan = await run('studioPlanUpload', BOOT.key, { relId: S.releaseId, kind: 'note', title: ttl, ext });
+      await putFile(plan.key, blob, type, p => $('#ntBar').style.setProperty('--p', 50 + Math.round(p * 50)));
+      x = await run('studioAddNote', BOOT.key, { relId: S.releaseId, key: plan.key, title: ttl, description: $('#ntDesc').value.trim() });
+    } else {
     const ticket = await run('getUploadTicket', BOOT.key, S.releaseId);
     const id = await driveUpload(f, f.name, f.type || 'audio/mpeg', ticket, p => $('#ntBar').style.setProperty('--p', Math.round(p * 100)));
-    const x = await run('addAudioNote', BOOT.key, S.releaseId, id, $('#ntTitle').value.trim(), $('#ntDesc').value.trim());
+    x = await run('addAudioNote', BOOT.key, S.releaseId, id, $('#ntTitle').value.trim(), $('#ntDesc').value.trim());
+    }
     (S.lib.extras = S.lib.extras || []).push(x); closeModal(); renderRelease(S.releaseId); toast('Audio note added');
     const sec = $('#era-notes'); if (sec) sec.scrollIntoView();
   } catch (e) { btn.disabled = false; $('#ntProg').hidden = true; err.hidden = false; err.textContent = e.message || 'The upload did not finish.'; }
@@ -403,20 +412,26 @@ $('#covFile').addEventListener('change', async e => {
   const r = rel(S.releaseId), target = ($('#covTarget') || {}).value || 'deluxe';
   toast('Uploading the cover…');
   try {
-    const data = await shrinkImage(f), out = await run('addCover', BOOT.key, r.release_id, target, data);
+    const data = await shrinkImage(f); let out;
+    try { out = await run('addCover', BOOT.key, r.release_id, target, data); }
+    catch (e) {   // the old Drive way is refused once the catalog is on Cloudflare: use our own storage
+      if (!/isn't available yet in the new version/.test(e.message || '')) throw e;
+      const cid = newImgId('c'); await uploadPicture(f, cid, ['t', '400', '1200']);
+      out = await run('studioExtraCover', BOOT.key, { relId: r.release_id, op: 'add', coverId: cid, target });
+    }
     r.extra_covers = out.covers; S.covers[out.id] = data; S.coverP[out.id] = Promise.resolve(data);   // show it straight away
     afterCoversChange(r); toast('Cover added');
   } catch (err) { toast(err.message || 'The cover did not upload.'); }
 });
 async function makeMainCover(id) {
   const r = rel(S.releaseId);
-  try { const out = await run('setMainCover', BOOT.key, r.release_id, id); r.extra_covers = out.covers; r.clean_cover_file_id = out.clean_cover_file_id; r.clean_cover_thumb = out.clean_cover_thumb; afterCleanCover(r); afterCoversChange(r); toast('Made the main cover'); }
+  try { const out = await run('setMainCover', BOOT.key, r.release_id, id).catch(e => /isn't available yet in the new version/.test(e.message || '') ? run('studioExtraCover', BOOT.key, { relId: r.release_id, op: 'main', coverId: id }) : Promise.reject(e)); r.extra_covers = out.covers; r.clean_cover_file_id = out.clean_cover_file_id; r.clean_cover_thumb = out.clean_cover_thumb; afterCleanCover(r); afterCoversChange(r); toast('Made the main cover'); }
   catch (e) { toast(e.message || 'Could not change it'); }
 }
 async function removeMoreCover(id) {
   if (!confirm('Remove this cover?')) return;
   const r = rel(S.releaseId);
-  try { const out = await run('removeCover', BOOT.key, r.release_id, id); r.extra_covers = out.covers; S.coverIdx = {}; afterCoversChange(r); toast('Cover removed'); }
+  try { const out = await run('removeCover', BOOT.key, r.release_id, id).catch(e => /isn't available yet in the new version/.test(e.message || '') ? run('studioExtraCover', BOOT.key, { relId: r.release_id, op: 'remove', coverId: id }) : Promise.reject(e)); r.extra_covers = out.covers; S.coverIdx = {}; afterCoversChange(r); toast('Cover removed'); }
   catch (e) { toast(e.message || 'Could not remove it'); }
 }
 

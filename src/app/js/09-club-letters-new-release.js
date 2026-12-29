@@ -8,6 +8,14 @@ function until(ms) {
   const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
   return (d ? d + 'd ' : '') + String(h).padStart(2, '0') + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's';
 }
+function sealParts(ms) { ms = Math.max(0, ms); return [Math.floor(ms / 864e5), Math.floor(ms % 864e5 / 36e5), Math.floor(ms % 36e5 / 6e4), Math.floor(ms % 6e4 / 1e3)]; }
+// The owner's "sealed" card on a release page: a lock, the opening date, and a countdown in four boxes (days, hours, minutes, seconds)
+function sealCardHtml(iso) {
+  const v = sealParts(new Date(iso) - Date.now()), box = (n, l, i) => `<div class="scbox"><b data-sc="${i}">${String(n).padStart(2, '0')}</b><i>${l}</i></div>`;
+  return `<div class="sealcard" data-sealbox="${esc(iso)}"><div class="schead">${I.lock}<span>Sealed for the fan club</span></div>
+    <div class="scwhen">Opens ${esc(new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }))} at ${esc(new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+    <div class="scrow">${box(v[0], 'days', 0)}${box(v[1], 'hours', 1)}${box(v[2], 'min', 2)}${box(v[3], 'sec', 3)}</div></div>`;
+}
 const whenLabel = iso => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function localInput(iso) {
   if (!iso) return '';
@@ -20,6 +28,7 @@ const paras = t => String(t || '').trim().split(/\n{2,}/).map(p => `<p>${esc(p).
 /* countdowns: one ticker for every [data-unlock] on screen */
 function tick() {
   const now = Date.now(); let due = false;
+  $$('[data-sealbox]').forEach(el => { const v = sealParts(new Date(el.dataset.sealbox) - now); el.querySelectorAll('[data-sc]').forEach(b => { b.textContent = String(v[+b.dataset.sc]).padStart(2, '0'); }); });
   $$('[data-unlock]').forEach(el => { const ms = new Date(el.dataset.unlock) - now; el.textContent = until(ms); if (ms <= 0) due = true; });
   if (due && !OWNER && BOOT.token && !S.refreshing && now - (S.lastRefresh || 0) > 15000) refreshClub();
 }

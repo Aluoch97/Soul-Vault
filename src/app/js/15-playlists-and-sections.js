@@ -396,7 +396,14 @@ async function uploadCleanCoverFile(file) {
   const r = rel(S.releaseId);
   const data = await shrinkImage(file);
   let thumb = await shrinkImage(file, 320, 0.72); if (thumb.length > 44000) thumb = await shrinkImage(file, 240, 0.6);
-  const out = await run('uploadCleanCover', BOOT.key, r.release_id, data, thumb);
+  let out;
+  try { out = await run('uploadCleanCover', BOOT.key, r.release_id, data, thumb); }
+  catch (e) {   // once the catalog is on Cloudflare the old Drive upload is refused: use our own storage (Studio's way)
+    if (!/isn't available yet in the new version/.test(e.message || '')) throw e;
+    const cid = newImgId('c'); await uploadPicture(file, cid, ['t', '1200']);
+    await run('studioSetCover', BOOT.key, { relId: r.release_id, coverId: cid, kind: 'clean' });
+    out = { fileId: cid, thumb: '' };
+  }
   r.clean_cover_file_id = out.fileId; r.clean_cover_thumb = out.thumb || '';
   S.covers[out.fileId] = out.thumb || data; S.covers[out.fileId + '|f'] = data;
   S.coverP[out.fileId] = Promise.resolve(S.covers[out.fileId]); S.coverP[out.fileId + '|f'] = Promise.resolve(data);
@@ -409,7 +416,7 @@ $('#cleanFile').addEventListener('change', async e => {
 });
 async function clearCleanCover() {
   const r = rel(S.releaseId);
-  try { await run('uploadCleanCover', BOOT.key, r.release_id, '', ''); r.clean_cover_file_id = ''; r.clean_cover_thumb = ''; afterCleanCover(r); toast('Clean cover removed'); }
+  try { await (EDGE_UPLOADS() ? run('studioSetCover', BOOT.key, { relId: r.release_id, kind: 'clean', clear: true }).catch(e => /Switch the catalog/.test(e.message || '') ? run('uploadCleanCover', BOOT.key, r.release_id, '', '') : Promise.reject(e)) : run('uploadCleanCover', BOOT.key, r.release_id, '', '')); r.clean_cover_file_id = ''; r.clean_cover_thumb = ''; afterCleanCover(r); toast('Clean cover removed'); }
   catch (e) { toast(e.message || 'Could not remove it'); }
 }
 function albumHint(t, k) { const a = albumCreditNames(t, k); return a.length ? `<span class="cs">Also shows: ${esc(a.join(', '))} (from the album credits)</span>` : ''; }
