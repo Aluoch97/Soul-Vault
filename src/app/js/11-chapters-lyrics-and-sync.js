@@ -142,15 +142,15 @@ const LRC_TAG = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
 function parseLRC(text) {
   const out = [];
   String(text || '').split('\n').forEach(line => {
-    const tags = [...line.matchAll(LRC_TAG)], words = line.replace(LRC_TAG, '').trim();
-    tags.forEach(m => out.push({ t: +m[1] * 60 + +m[2] + (m[3] ? +('0.' + m[3].padStart(2, '0').slice(0, 3)) : 0), text: words }));
+    const tags = [...line.matchAll(LRC_TAG)], words = line.replace(LRC_TAG, '').replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, '').replace(/\s{2,}/g, ' ').trim();   // word-by-word <mm:ss.xx> tags (enhanced LRC) are dropped, the line keeps its start time
+    tags.forEach(m => out.push({ t: +m[1] * 60 + +m[2] + (m[3] ? +('0.' + m[3].slice(0, 3)) : 0), text: words }));
   });
   return out.sort((a, b) => a.t - b.t);
 }
 const isSynced = text => parseLRC(text).length >= 2;
 // Lyrics as fans read them anywhere else: timestamps and [ar:]/[ti:] tags removed.
 function plainLyrics(text) {
-  return String(text || '').split('\n').filter(l => !/^\s*\[[a-z]+:[^\]]*\]\s*$/i.test(l)).map(l => l.replace(LRC_TAG, '').trimEnd()).join('\n').trim();
+  return String(text || '').split('\n').filter(l => !/^\s*\[[a-z]+:[^\]]*\]\s*$/i.test(l)).map(l => l.replace(LRC_TAG, '').replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, '').trimEnd()).join('\n').trim();
 }
 const fmtLrc = s => { const m = Math.floor(s / 60), r = s - m * 60; return `[${String(m).padStart(2, '0')}:${r.toFixed(2).padStart(5, '0')}]`; };
 // The small song header shown above Apple Music-style lyrics (cover, title, artist).
