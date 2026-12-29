@@ -5,6 +5,7 @@
 //   node tools/upload-mixes.mjs --release "love letter to kenya" --dir ~/Documents/LLTK-streaming-copies --go     (uploads and swaps)
 //
 // Options: --base https://soulnicolas.com   --key-file ~/.soulvault-key   --only 3,5 (file numbers)   --go
+//          --password   the file holds your owner PASSWORD instead of the long owner key; the tool signs in with it (ownerLogin) to get the key for this run only
 //
 // The owner key is read from a private file (default ~/.soulvault-key, must be readable by you only: chmod 600). It is never printed, never taken from the command line, and never written anywhere else.
 // What it does for each matched song: studioReplaceAudio (preflight) -> studioPlanUpload -> PUT /upload -> studioReplaceAudio. That is exactly what Studio's "replace audio" does, so the song keeps its name, order, share links and plays.
@@ -111,9 +112,14 @@ export function readKey(file) {
 async function main() {
   const release = arg('release'), dir = arg('dir'), base = String(arg('base', 'https://soulnicolas.com')).replace(/\/$/, ''), go = process.argv.includes('--go');
   if (!release || release === true || !dir || dir === true) { console.error('Usage: node tools/upload-mixes.mjs --release "<title>" --dir <folder of .m4a/.mp3 files> [--go] [--only 1,2] [--base url] [--key-file path]'); process.exit(2); }
-  const key = readKey(String(arg('key-file', '~/.soulvault-key')));
+  let key = readKey(String(arg('key-file', '~/.soulvault-key')));
+  if (process.argv.includes('--password')) {
+    const pw = key, r = await fetch(base + '/api', { method: 'POST', body: JSON.stringify({ fn: 'ownerLogin', args: [pw] }) }), j = await r.json().catch(() => null);
+    if (!j || !j.ok || !j.result || !j.result.key) throw new Error(String((j && j.error) || 'Sign-in failed.').split(pw).join('«password»'));
+    key = j.result.key;
+  }
   const only = arg('only') && arg('only') !== true ? String(arg('only')).split(',').map(Number).filter(Boolean) : null;
-  const scrub = s => String(s).split(key).join('«key»');
+  const scrub = s => String(s).split(key).join('«key»');   // (the password, when used, is scrubbed at sign-in above)
   const files = readAudioFolder(resolve(String(dir).replace(/^~(?=\/|$)/, homedir())));
   if (!files.length) throw new Error('No .m4a / .mp3 / .aac / .ogg files in ' + dir + '. Make streaming copies of your masters first.');
   files.forEach((f, i) => { f.no = i + 1; });

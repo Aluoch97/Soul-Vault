@@ -113,3 +113,17 @@ test('upload-mixes: the real command line talks to /api and /upload the way the 
     chmodSync(kf, 0o644); await assert.rejects(cli(), e => /chmod 600/.test(e.stderr) && !e.stderr.includes(OWNER_KEY));
   } finally { srv.close(); rmSync(d, { recursive: true }); }
 }));
+
+test('upload-mixes --password: signs in with the owner password for this run and never prints it', () => withWorld({ lib: world() }, async (w) => {
+  const { createServer } = await import('node:http'), { execFile } = await import('node:child_process'), { promisify } = await import('node:util'), run = promisify(execFile);
+  const srv = createServer(async (req, res) => { const c = []; for await (const x of req) c.push(x); const j = JSON.parse(Buffer.concat(c).toString()); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(await w.call(j.fn, j.args))); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const d = mkdtempSync(join(tmpdir(), 'pw-')), kf = join(d, 'pw'), songs = join(d, 's'); (await import('node:fs')).mkdirSync(songs);
+  writeFileSync(join(songs, '01 PASSION.m4a'), new Uint8Array(100)); writeFileSync(kf, 'a long enough password\n'); chmodSync(kf, 0o600);
+  const cli = (pw) => run(process.execPath, ['tools/upload-mixes.mjs', '--release', 'love letter to kenya', '--dir', songs, '--base', 'http://127.0.0.1:' + srv.address().port, '--key-file', kf, '--password'], { cwd: new URL('..', import.meta.url).pathname });
+  try {
+    assert.equal((await w.owner('setOwnerPassword', 'a long enough password')).ok, true);
+    const ok = await cli(); assert.match(ok.stdout, /would be replaced/); assert.ok(!(ok.stdout + ok.stderr).includes('long enough'));
+    writeFileSync(kf, 'a wrong password here\n'); await assert.rejects(cli(), e => /not right/.test(e.stderr) && !e.stderr.includes('wrong password here'));
+  } finally { srv.close(); rmSync(d, { recursive: true }); }
+}));
