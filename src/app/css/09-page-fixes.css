@@ -259,3 +259,13 @@ body.mini-off .mini { display: none !important; }
 .fntags2 > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .fntag { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .fntag .pill { margin-left: 6px; }
+
+/* Owner's sealed card on a release page (Dec 29, 2026): lock + date + a four-box countdown */
+.sealcard { margin: 16px auto 4px; max-width: 360px; padding: 14px 14px 16px; border-radius: 18px; text-align: center; background: linear-gradient(180deg, rgba(210,16,52,.20), rgba(60,6,16,.55)); border: 1px solid rgba(210,16,52,.35); backdrop-filter: blur(6px); }
+.sealcard .schead { display: inline-flex; align-items: center; gap: 7px; font: 700 11px/1 var(--sans, system-ui); letter-spacing: .14em; text-transform: uppercase; color: #ff9aaa; }
+.sealcard .schead svg { width: 14px; height: 14px; }
+.sealcard .scwhen { margin: 8px 0 12px; font-size: 15px; font-weight: 600; }
+.sealcard .scrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sealcard .scbox { padding: 10px 0 8px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); }
+.sealcard .scbox b { display: block; font: 800 26px/1 var(--serif, Georgia, serif); font-variant-numeric: tabular-nums; }
+.sealcard .scbox i { display: block; margin-top: 5px; font: 600 10px/1 var(--sans, system-ui); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--dim, #aaa); }

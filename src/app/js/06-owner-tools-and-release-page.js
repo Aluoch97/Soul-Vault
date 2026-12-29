@@ -383,7 +383,7 @@ function renderRelease(id) {
           ${editing ? '' : `<div class="byline">by <b>${linkName(relArtist(r))}</b></div>${r.bsides_of && rel(r.bsides_of) ? `<div class="bsof">B-sides to <button data-rel="${esc(r.bsides_of)}">${esc(rel(r.bsides_of).title)}</button></div>` : ''}`}
           <i class="flagband" aria-hidden="true" style="display:block;margin:2px 0 10px"></i>
           ${r.world_tagline && !editing ? `<p class="tagline">${esc(r.world_tagline)}</p>` : ''}
-          ${OWNER && isLocked(r) && !editing ? `<div class="ownerseal">${I.lock}<span>Sealed for the fan club until ${esc(whenLabel(r.unlock_at))}.</span><span data-unlock="${esc(r.unlock_at)}"></span></div>` : ''}
+          ${OWNER && isLocked(r) && !editing ? sealCardHtml(r.unlock_at) : ''}
           ${metaLine(r, ts)}
           <div class="acts">
             ${editing ? '' : `<button class="pill main" data-playall>${I.play}Play</button>

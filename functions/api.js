@@ -395,7 +395,8 @@ async function studio(ctx, fn, a) {
     if (!relOf(rid)) throw new Error('Release not found.');
     if (EXTS.indexOf(ext) < 0) throw new Error('Use an MP3, M4A, AAC, OGG or WAV file.');
     let name;
-    if (o.kind === 'voice') {   // a voice memo about a song: it lives next to the release's songs, named voice-NN-<song>, and is attached with studioSetVoice
+    if (o.kind === 'note') name = 'note-' + (slug(String(o.title || 'note')).slice(0, 40) || 'note');   // an audio note on the release page (studioAddNote)
+    else if (o.kind === 'voice') {   // a voice memo about a song: it lives next to the release's songs, named voice-NN-<song>, and is attached with studioSetVoice
       if (!cat) throw new Error(NO_CATALOG);
       const t = all.tracks.find(x => x.track_id === o.trackId && x.release_id === rid); if (!t) throw new Error('Song not found in this release.');
       name = 'voice-' + String(t.track_no).padStart(2, '0') + '-' + slug(t.title);
@@ -441,6 +442,12 @@ async function studio(ctx, fn, a) {
   if (fn === 'studioSetCover') {
     const o = a[1] || {}, rid = String(o.relId || ''), coverId = String(o.coverId || '');
     if (!relOf(rid)) throw new Error('Release not found.');
+    if (o.clear === true && ['bg', 'clean', 'song'].indexOf(String(o.kind)) > -1) {   // take a page background / clean cover / song cover away again
+      if (!cat) throw new Error(NO_CATALOG);
+      if (o.kind === 'song') { const tid = String(o.trackId || ''); if (!all.tracks.some(t => t.track_id === tid && t.release_id === rid)) throw new Error('Song not found in this release.'); patchRow(store, 'tracks', 'track_id', tid, { track_cover: '', track_cover_thumb: '' }); }
+      else patchRow(store, 'releases', 'release_id', rid, o.kind === 'bg' ? { bg_file_id: '' } : { clean_cover_file_id: '', clean_cover_thumb: '' });
+      await saveNat(); return true;
+    }
     if (!/^[A-Za-z0-9_-]{6,80}$/.test(coverId)) throw new Error('Bad cover.');
     const kind = String(o.kind || 'cover');
     if (['cover', 'bg', 'clean', 'song'].indexOf(kind) < 0) throw new Error('Unknown picture type.');
@@ -465,6 +472,30 @@ async function studio(ctx, fn, a) {
     }
     else { ov.cover[rid] = coverId; await saveOverlay(env.DB, ov); mem.ov = ov; mem.lib = null; await forgetCached(all); }
     return true;
+  }
+  if (fn === 'studioExtraCover') {   // the extra covers of a release (deluxe, clean, B-sides, one per chapter): { relId, op: 'add' | 'remove' | 'main', coverId, target }
+    if (!cat) throw new Error(NO_CATALOG);
+    const o = a[1] || {}, rid = String(o.relId || ''), row = store.releases.find(r => r.release_id === rid);
+    if (!row) throw new Error('Release not found.');
+    const parse = v => { try { const l = JSON.parse(v || '[]'); return Array.isArray(l) ? l.filter(c => c && c.id && c.for) : []; } catch (e) { return []; } };
+    let list = parse(row.extra_covers); const coverId = String(o.coverId || ''), out = {};
+    const save = async extra => { patchRow(store, 'releases', 'release_id', rid, Object.assign({ extra_covers: list.length ? JSON.stringify(list) : '' }, extra || {})); await saveNat(); out.covers = list.length ? JSON.stringify(list) : ''; return out; };
+    if (o.op === 'add') {
+      const t = String(o.target || ''); if (!(t === 'clean' || t === 'deluxe' || t === 'bsides' || /^ch:.{1,80}$/.test(t))) throw new Error('Pick what this cover is for.');
+      if (!/^[A-Za-z0-9_-]{6,80}$/.test(coverId)) throw new Error('Bad cover.');
+      if (list.length >= 30) throw new Error('That is plenty of covers. Remove one first.');
+      if (env.MEDIA && !(await env.MEDIA.head('img/' + coverId + '/1200'))) throw new Error('The picture did not arrive. Try again.');
+      list.push({ id: coverId, for: t }); out.id = coverId; out.for = t; return save();
+    }
+    if (o.op === 'remove') { list = list.filter(c => c.id !== coverId); return save(); }
+    if (o.op === 'main') {
+      const c = list.find(x => x.id === coverId); if (!c) throw new Error('That cover was not found.');
+      out.clean_cover_file_id = row.clean_cover_file_id || ''; out.clean_cover_thumb = row.clean_cover_thumb || ''; let extra = null;
+      if (c.for === 'clean' && row.clean_cover_file_id) { list = list.map(x => x.id === coverId ? { id: row.clean_cover_file_id, for: 'clean' } : x); out.clean_cover_file_id = coverId; out.clean_cover_thumb = ''; extra = { clean_cover_file_id: coverId, clean_cover_thumb: '' }; }
+      else { list = list.filter(x => x !== c); const at = list.map(x => x.for).indexOf(c.for); list.splice(at < 0 ? list.length : at, 0, c); }
+      return save(extra);
+    }
+    throw new Error('Unknown cover action.');
   }
   // ───── YouTube: songs, whole releases and playlist videos from a link, and keeping their titles fresh (the key is the Cloudflare secret YOUTUBE_API_KEY) ─────
   const extrasStore = own.domains.extras ? own.extras : nat.extras;   // where videos added to release pages live
@@ -637,6 +668,16 @@ async function studio(ctx, fn, a) {
     if (env.MEDIA && !(await env.MEDIA.head('img/' + fileId + '/1600'))) throw new Error('The photo did not arrive. Try again.');
     const x = { extra_id: 'ext_' + Array.from(crypto.getRandomValues(new Uint8Array(6))).map(b => b.toString(16).padStart(2, '0')).join(''), release_id: rid, kind: 'photo', url: '', title: String(o.caption || '').trim().slice(0, 200), description: '', image: '', site: '', file_id: fileId, created: new Date().toISOString(), native: true };
     if (own.domains.extras) { own.extras.push(x); await OW.saveOwned(env.DB, own); mem.lib = null; await forgetCached(all); } else { nat.extras.push(x); await saveNative(env.DB, nat); mem.lib = null; await forgetCached(all); }
+    return x;
+  }
+  if (fn === 'studioAddNote') {   // an audio note on a release page: { relId, key (from studioPlanUpload kind 'note'), title, description }
+    const o = a[1] || {}, rid = String(o.relId || ''), key = String(o.key || '');
+    if (!relOf(rid)) throw new Error('Release not found.');
+    if (key.indexOf(relSlug(rid) + '/note-') !== 0 || /\.\./.test(key) || EXTS.indexOf(key.split('.').pop()) < 0) throw new Error('That is not an audio note for this release.');
+    if (env.MEDIA && !(await env.MEDIA.head(key))) throw new Error('The upload did not arrive. Try again.');
+    const x = { extra_id: 'ext_' + Array.from(crypto.getRandomValues(new Uint8Array(6))).map(b => b.toString(16).padStart(2, '0')).join(''), release_id: rid, kind: 'note', url: '', title: String(o.title || '').trim().slice(0, 200) || 'Audio note', description: String(o.description || '').trim().slice(0, 500), image: '', site: '', file_id: 'r2:' + key, created: new Date().toISOString() };
+    if (own.domains.extras) { own.extras.push(x); await OW.saveOwned(env.DB, own); } else { nat.extras.push(x); await saveNative(env.DB, nat); }
+    mem.lib = null; await forgetCached(all);
     return x;
   }
   throw new Error('Unknown action.');
@@ -922,7 +963,7 @@ export async function onRequestPost(ctx) {
     } else if (env.DB && /^(addYoutubeSong|createReleaseFromYoutube|addYoutubePlaylistVideos|refreshYoutubeTitles|youtubeTitleStatus|checkYoutube)$/.test(fn) && await youtubeOnEdge(env)) {
       try { return json({ ok: true, result: await studio(ctx, fn, args) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
-    } else if (/^(studio(Get|SaveRelease|SaveBulk|SaveTrack|SaveTrackLinks|SaveLinks|PlanUpload|AddSong|NewRelease|SetCover|SetVoice|ReplaceAudio|AddPhoto)|missing(List|Where|Resolve|Link|Hide|Remove|Add)|lyricTimes|addSoundcloudSong|createReleaseFromSoundcloud|fillYoutubeFacts)$/.test(fn)) {
+    } else if (/^(studio(Get|SaveRelease|SaveBulk|SaveTrack|SaveTrackLinks|SaveLinks|PlanUpload|AddSong|NewRelease|SetCover|SetVoice|ReplaceAudio|AddPhoto|ExtraCover|AddNote)|missing(List|Where|Resolve|Link|Hide|Remove|Add)|lyricTimes|addSoundcloudSong|createReleaseFromSoundcloud|fillYoutubeFacts)$/.test(fn)) {
       try { return json({ ok: true, result: await studio(ctx, fn, args) }); }
       catch (e) { return json({ ok: false, error: String((e && e.message) || e) }); }
     } else if (fn === 'edgeStatus') {

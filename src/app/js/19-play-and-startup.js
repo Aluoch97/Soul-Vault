@@ -234,7 +234,7 @@ document.addEventListener('click', e => {
   else if ('chapAdd' in d) chapAdd();
   else if (d.chapDel != null) { S.chaps.splice(+d.chapDel, 1); chapRender(); }
   else if ('bgPick' in d) $('#bgFile').click();
-  else if ('bgClear' in d) { run('setReleaseBg', BOOT.key, S.releaseId, '').then(() => { rel(S.releaseId).bg_file_id = ''; clearPageBg(); const row = $('.bgrow'); if (row) row.outerHTML = bgRow(rel(S.releaseId)); toast('Background removed'); }).catch(() => toast('Could not remove the background')); }
+  else if ('bgClear' in d) { (EDGE_UPLOADS() ? run('studioSetCover', BOOT.key, { relId: S.releaseId, kind: 'bg', clear: true }).catch(e => /Switch the catalog/.test(e.message || '') ? run('setReleaseBg', BOOT.key, S.releaseId, '') : Promise.reject(e)) : run('setReleaseBg', BOOT.key, S.releaseId, '')).then(() => { rel(S.releaseId).bg_file_id = ''; clearPageBg(); const row = $('.bgrow'); if (row) row.outerHTML = bgRow(rel(S.releaseId)); toast('Background removed'); }).catch(() => toast('Could not remove the background')); }
   else if ('npLyrics' in d) { S.lyrAutoOff = !!S.lyrMode; setLyrMode(!S.lyrMode); }
   else if (d.lt != null) { audio.currentTime = +d.lt; if (audio.paused) audio.play().catch(() => {}); updateLyr(true); }
   else if ('syncStart' in d) startSync();

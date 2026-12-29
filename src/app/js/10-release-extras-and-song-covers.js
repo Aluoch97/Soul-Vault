@@ -196,9 +196,18 @@ async function uploadPhotos(btn) {
           blob = f; name = f.name;
         }
       }
+      let x;
+      if (EDGE_UPLOADS()) {   // our own storage (what Studio does); falls back to Drive only while the catalog is still on the Sheet
+        try {
+          const pid = newImgId('p'); await uploadPicture(blob === f ? f : new File([blob], name, { type: blob.type || 'image/jpeg' }), pid, ['160', '400', '1600']);
+          x = await run('studioAddPhoto', BOOT.key, { relId: S.releaseId, fileId: pid, caption: '' });
+        } catch (e) { if (!/Switch the catalog/.test(e.message || '')) throw e; }
+      }
+      if (!x) {
       const ticket = await run('getUploadTicket', BOOT.key, S.releaseId);
       const id = await driveUpload(blob, name, blob.type || (isHeic(f) && blob === f ? 'image/heic' : 'image/jpeg'), ticket, p => $('#phBar').style.setProperty('--p', Math.round((done + failed.length + p) / files.length * 100) + '%'));
-      const x = await run('addPhoto', BOOT.key, S.releaseId, id, '');
+      x = await run('addPhoto', BOOT.key, S.releaseId, id, '');
+      }
       (S.lib.extras = S.lib.extras || []).push(x); done++;
     } catch (e) { failed.push(f.name); }
   }
@@ -357,6 +366,14 @@ async function uploadSongCover(file, tid) {
   const t = trk(tid), r = rel(t.release_id);
   if (file.size > 15 * 1048576) throw new Error('That image is over 15 MB.');
   let thumb = await shrinkImage(file, 240, 0.7); if (thumb.length > 29000) thumb = await shrinkImage(file, 180, 0.6);
+  if (EDGE_UPLOADS() && file.type !== 'image/gif') {   // our own storage (Studio's way); the old Drive way below only while the catalog is on the Sheet
+    try {
+      const cid = newImgId('c'); await uploadPicture(file, cid, ['t', '1200']);
+      await run('studioSetCover', BOOT.key, { relId: r.release_id, coverId: cid, kind: 'song', trackId: tid });
+      t.track_cover = cid; t.track_cover_thumb = '';
+      return;
+    } catch (e) { if (!/Switch the catalog/.test(e.message || '')) throw e; }
+  }
   const ticket = await run('getUploadTicket', BOOT.key, r.release_id);
   let blob = file, name = `Song cover - ${t.title}.gif`, type = 'image/gif';
   if (file.type !== 'image/gif') { blob = await (await fetch(await shrinkImage(file, 1600, 0.88))).blob(); name = `Song cover - ${t.title}.jpg`; type = 'image/jpeg'; }
@@ -365,9 +382,13 @@ async function uploadSongCover(file, tid) {
   t.track_cover = id; t.track_cover_thumb = out.thumb || '';
   S.covers[id] = out.thumb || thumb; S.coverP[id] = Promise.resolve(S.covers[id]);
 }
+async function songCoverClear(tid) {
+  if (EDGE_UPLOADS()) { try { await run('studioSetCover', BOOT.key, { relId: trk(tid).release_id, kind: 'song', trackId: tid, clear: true }); return; } catch (e) { if (!/Switch the catalog/.test(e.message || '')) throw e; } }
+  await run('setTrackCover', BOOT.key, tid, '', '');
+}
 async function removeSongCover(tid) {
   if (!confirm('Remove this song\'s own cover? It will use the release cover again.')) return;
-  try { await run('setTrackCover', BOOT.key, tid, '', ''); const t = trk(tid); t.track_cover = ''; t.track_cover_thumb = ''; afterSongCover(tid); toast('Song cover removed'); }
+  try { await songCoverClear(tid); const t = trk(tid); t.track_cover = ''; t.track_cover_thumb = ''; afterSongCover(tid); toast('Song cover removed'); }
   catch (e) { toast('Could not remove the song cover'); }
 }
 function afterSongCover(tid) {

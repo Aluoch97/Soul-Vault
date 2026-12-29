@@ -7,7 +7,7 @@ import { withWorld, fixtureLib, makeBucket, OWNER_KEY, APPS_URL } from './_helpe
 
 const cfg = JSON.parse(readFileSync(new URL('../site.config.json', import.meta.url), 'utf8'));
 const OWNER_ONLY = ['tribeEarly', 'fillYoutubeFacts', 'saveShop', 'saveMilestones', 'planMilestoneAudio', 'mediaManifest', 'updateFan', 'deleteFan', 'addSoundcloudSong', 'createReleaseFromSoundcloud', 'setOwnerPassword', 'getFans', 'edgeSync', 'backupNow', 'backupGet', 'backupStatus', 'adoptDomain', 'releaseDomain',
-  'studioGet', 'studioSaveRelease', 'studioSaveBulk', 'studioSaveTrack', 'studioSaveLinks', 'studioSaveTrackLinks', 'studioPlanUpload', 'studioAddSong', 'studioNewRelease', 'studioSetCover', 'studioSetVoice', 'studioReplaceAudio', 'studioAddPhoto',
+  'studioGet', 'studioSaveRelease', 'studioSaveBulk', 'studioSaveTrack', 'studioSaveLinks', 'studioSaveTrackLinks', 'studioPlanUpload', 'studioAddSong', 'studioNewRelease', 'studioSetCover', 'studioSetVoice', 'studioReplaceAudio', 'studioAddPhoto', 'studioExtraCover', 'studioAddNote',
   'lyricTimes', 'missingList', 'missingWhere', 'missingResolve', 'missingLink', 'missingHide', 'missingRemove', 'missingAdd'];
 const quick = async fn => { const st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => st(f, ms === 700 ? 0 : ms, ...a); try { return await fn(); } finally { globalThis.setTimeout = st; } };
 
@@ -1205,4 +1205,40 @@ test('booking form: checked, e-mailed to booking@soulnicolas.com with the sender
   assert.match((await w.call('bookingSubmit', [ok], { ip: '9.9.9.1' })).error, /try again in an hour/);
   w.mailDown = true; const dn = await w.call('bookingSubmit', [ok], { ip: '9.9.9.3' });
   assert.match(dn.error, /saved, but the e-mail/); assert.equal((await w.db.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'booking:%'").first()).n, 6, 'still kept when mail is down');
+}));
+
+test('Edge picture buttons: clear a background / clean cover / song cover, extra covers (add, make main, remove) and release-page audio notes work once the catalog is on Cloudflare', () => withWorld(async (w) => {
+  assert.match((await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'add', coverId: 'abcdef1234', target: 'deluxe' })).error, /Switch the catalog/);
+  assert.equal((await w.owner('adoptDomain', 'catalog')).ok, true);
+  for (const id of ['xcovaaaa11', 'xcovbbbb22']) assert.equal((await w.put('img/' + id + '/1200', { type: 'image/jpeg' })).status, 200);
+  const add = async (id, target) => (await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'add', coverId: id, target })).result;
+  assert.equal((await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'add', coverId: 'ghostghost1', target: 'deluxe' })).error, 'The picture did not arrive. Try again.');
+  assert.match((await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'add', coverId: 'xcovaaaa11', target: 'nonsense' })).error, /what this cover is for/);
+  await add('xcovaaaa11', 'deluxe'); const two = await add('xcovbbbb22', 'deluxe');
+  assert.deepEqual(JSON.parse(two.covers).map(c => c.id), ['xcovaaaa11', 'xcovbbbb22']);
+  const main = (await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'main', coverId: 'xcovbbbb22' })).result;
+  assert.deepEqual(JSON.parse(main.covers).map(c => c.id), ['xcovbbbb22', 'xcovaaaa11']);
+  assert.equal((await w.owner('getLibrary')).result.releases.find(r => r.release_id === 'rel_pub').extra_covers, main.covers);
+  assert.deepEqual(JSON.parse((await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'remove', coverId: 'xcovbbbb22' })).result.covers).map(c => c.id), ['xcovaaaa11']);
+  assert.equal((await w.owner('studioExtraCover', { relId: 'rel_pub', op: 'remove', coverId: 'xcovaaaa11' })).result.covers, '');
+  // set, then clear, a page background and a clean cover and a song cover
+  assert.equal((await w.put('img/bgpicture1/1600', { type: 'image/jpeg' })).status, 200);
+  assert.equal((await w.owner('studioSetCover', { relId: 'rel_pub', coverId: 'bgpicture1', kind: 'bg' })).ok, true);
+  const rel = async () => (await w.owner('getLibrary')).result.releases.find(r => r.release_id === 'rel_pub');
+  assert.equal((await rel()).bg_file_id, 'bgpicture1');
+  assert.equal((await w.owner('studioSetCover', { relId: 'rel_pub', kind: 'bg', clear: true })).ok, true); assert.equal((await rel()).bg_file_id, '');
+  assert.equal((await w.owner('studioSetCover', { relId: 'rel_pub', kind: 'clean', clear: true })).ok, true); assert.equal((await rel()).clean_cover_file_id, '');
+  assert.equal((await w.owner('studioSetCover', { relId: 'rel_pub', kind: 'song', trackId: 'trk_a1', clear: true })).ok, true);
+  assert.match((await w.owner('studioSetCover', { relId: 'rel_pub', kind: 'song', trackId: 'ghost', clear: true })).error, /Song not found/);
+  assert.match((await w.owner('studioSetCover', { relId: 'rel_pub', kind: 'cover', clear: true })).error, /Bad cover/);   // the main cover cannot be cleared
+  // an audio note on a release page: planned, uploaded, added; plays from our own storage
+  const plan = (await w.owner('studioPlanUpload', { relId: 'rel_pub', kind: 'note', title: 'Radio clip!', ext: 'mp3' })).result;
+  assert.match(plan.key, /^pub\/note-radio-clip-[0-9a-f]{4}\.mp3$/);
+  assert.match((await w.owner('studioAddNote', { relId: 'rel_pub', key: plan.key, title: 'x' })).error, /did not arrive/);
+  assert.equal((await w.put(plan.key, { type: 'audio/mpeg' })).status, 200);
+  for (const bad of ['other/note-x.mp3', 'pub/song.mp3', 'pub/note-../x.mp3']) assert.match((await w.owner('studioAddNote', { relId: 'rel_pub', key: bad })).error, /not an audio note/);
+  const note = (await w.owner('studioAddNote', { relId: 'rel_pub', key: plan.key, title: 'Radio clip', description: 'on air' })).result;
+  assert.equal(note.kind, 'note'); assert.equal(note.file_id, 'r2:' + plan.key); assert.equal(note.release_id, 'rel_pub');
+  assert.ok((await w.owner('getLibrary')).result.extras.some(x => x.extra_id === note.extra_id));
+  assert.deepEqual(w.appsCalls(), []);
 }));
