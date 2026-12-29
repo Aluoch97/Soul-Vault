@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { withWorld, fixtureLib, FUTURE, OWNER_KEY } from './_helpers.mjs';
-import { normName, matchFiles, readAudioFolder, replaceSongs, readKey } from '../tools/upload-mixes.mjs';
+import { songTitle, normName, matchFiles, readAudioFolder, replaceSongs, readKey } from '../tools/upload-mixes.mjs';
 
 test('upload-mixes: file names and song titles are compared without numbers, mix notes, capitals, accents or punctuation', () => {
   assert.equal(normName('03 HOLD ME TIGHTER (mix v6 bus).m4a'), 'holdmetighter');
@@ -133,3 +133,21 @@ test('upload-mixes: --map pairs a file with a song whose name differs, and a wro
   const r = matchFiles([{ name: '04 THE CALL.m4a', no: 4 }, { name: '05 X.m4a', no: 5 }], tracks, versions, { 4: 4, 5: 9 });
   assert.deepEqual(r.matched.map(m => m.track.track_id), ['a']); assert.match(r.unmatched[0].why, /does not exist/);
 });
+
+test('upload-mixes: --add makes NEW songs at the end of the release, --rename retitles a song, both only with --go', () => withWorld({ lib: world() }, async (w) => {
+  const d = mkdtempSync(join(tmpdir(), 'ad-'));
+  try {
+    for (const n of ['01 PASSION.m4a', '02 THE CALL (mix v19 vocals).m4a', '03 RETROGRADE _ DONE WITH ME.m4a', '04 SAIL AWAY! (mix v3).m4a']) writeFileSync(join(d, n), new Uint8Array(500).fill(3));
+    assert.equal((await w.owner('adoptDomain', 'catalog')).ok, true);
+    const files = readAudioFolder(d); files.forEach((f, i) => { f.no = i + 1; });
+    const io = API(w), lines = [], tracks = async () => (await w.owner('getLibrary')).result.tracks.filter(t => t.release_id === 'rel_kenya');
+    assert.equal(songTitle('03 RETROGRADE _ DONE WITH ME.m4a'), 'RETROGRADE / DONE WITH ME'); assert.equal(songTitle('04 SAIL AWAY! (mix v3).m4a'), 'SAIL AWAY!');
+    const args = { io, release: 'love letter to kenya', files, map: { 2: 4 }, rename: { 4: 'THE CALL' }, add: [3, 4], titles: { 4: 'SAIL AWAY 2' }, log: s => lines.push(s) };
+    await replaceSongs({ ...args, go: false }); assert.equal((await tracks()).length, 5); assert.ok(lines.some(l => /NEW song "RETROGRADE \/ DONE WITH ME"/.test(l)));
+    const out = await replaceSongs({ ...args, go: true });
+    const after = await tracks(); assert.equal(after.length, 7);
+    assert.equal(after.find(t => t.track_no === 4).title, 'THE CALL');
+    assert.deepEqual(after.filter(t => t.track_no > 5).map(t => t.title), ['RETROGRADE / DONE WITH ME', 'SAIL AWAY 2']);
+    const vs = (await w.owner('getLibrary')).result.versions; assert.match(vs.find(v => v.track_id === out.added[0].track.track_id).audio, /^r2:kenya\/.*\.m4a$/);
+  } finally { rmSync(d, { recursive: true }); }
+}));

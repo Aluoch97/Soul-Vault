@@ -6,11 +6,13 @@
 //
 // Options: --base https://soulnicolas.com   --key-file ~/.soulvault-key   --only 3,5 (file numbers)   --go
 //          --map 4=4,9=7   pair file number = song number yourself (for a file whose name differs from its song)
+//          --rename 4=THE CALL   give song number 4 a new title after its file is replaced (repeat with commas is NOT supported: use | between items)
+//          --add 7,8,10   ADD these files (by file number) as NEW songs at the end of the release; the title comes from the file name unless --title 8=Name is given
 //          --password   the file holds your owner PASSWORD instead of the long owner key; the tool signs in with it (ownerLogin) to get the key for this run only
 //
 // The owner key is read from a private file (default ~/.soulvault-key, must be readable by you only: chmod 600). It is never printed, never taken from the command line, and never written anywhere else.
 // What it does for each matched song: studioReplaceAudio (preflight) -> studioPlanUpload -> PUT /upload -> studioReplaceAudio. That is exactly what Studio's "replace audio" does, so the song keeps its name, order, share links and plays.
-// It only REPLACES the song that plays first. A file with no matching song is listed and left alone (it never creates songs). Earlier files are never deleted. A link-only song (YouTube / SoundCloud) is skipped.
+// It only REPLACES the song that plays first. A file with no matching song is listed and left alone (it never creates songs unless you say --add). Earlier files are never deleted. A link-only song (YouTube / SoundCloud) is skipped.
 // Files must already be streaming copies (.m4a .mp3 .aac .ogg, under 90 MB): make them from your masters first (for example: afconvert -f m4af -d aac -b 256000 in.wav out.m4a).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -75,17 +77,21 @@ export function audioSeconds(path) {
  * The work itself. io = { call(fn, ...args) -> result (throws on an error answer), put(key, bytes, type) -> void (throws), seconds(path) }.
  * Without go: true it only reports the plan.
  */
-export async function replaceSongs({ io, release, files, go = false, only = null, map = {}, log = console.log }) {
+export function songTitle(name) { return String(name).replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/^\s*\d{1,3}\s*[-._)]?\s+/, '').replace(/\((?:[^)]*\b(?:mix|master|bus|sidechain|vocals?|warm|v\d+)\b[^)]*)\)/gi, ' ').replace(/\b(?:mix|master)\s*v\d+\b.*$/i, ' ').replace(/\s*_\s*/g, ' / ').replace(/\s+/g, ' ').trim(); }
+
+export async function replaceSongs({ io, release, files, go = false, only = null, map = {}, rename = {}, add = [], titles = {}, log = console.log }) {
   const lib = await io.call('getLibrary');
   const { rel, tracks, versions } = pickRelease(lib, release);
   const picked = only ? files.filter((f, i) => only.includes(i + 1)) : files;
-  const plan = matchFiles(picked, tracks, versions, map);
+  const addFiles = picked.filter(f => add.includes(f.no)), plan = matchFiles(picked.filter(f => !add.includes(f.no)), tracks, versions, map);
   log('Release: ' + rel.title + (rel.unlock_at ? '  (sealed until ' + String(rel.unlock_at).slice(0, 10) + ')' : '') + (rel.hidden ? '  (hidden)' : ''));
   for (const m of plan.matched) log('  ✓ ' + pad(m.file.name, 44) + ' → track ' + m.track.track_no + ' "' + m.track.title + '" (' + (m.version.label || 'Original') + ', now ' + (m.version.format || '?') + ')');
   for (const m of plan.skipped) log('  – ' + pad(m.file.name, 44) + ' skipped: ' + m.why);
   for (const m of plan.unmatched) log('  ✗ ' + pad(m.file.name, 44) + ' left alone: ' + m.why);
+  for (const f of addFiles) log('  + ' + pad(f.name, 44) + ' → NEW song "' + (titles[f.no] || songTitle(f.name)) + '"');
+  for (const [n, t] of Object.entries(rename)) { if (!tracks.some(x => Number(x.track_no) === Number(n))) throw new Error('--rename: there is no song number ' + n + '.'); log('  ✎ song ' + n + ' will be renamed to "' + t + '"'); }
   if (plan.untouched.length) log('Songs with no new file (not touched): ' + plan.untouched.map(t => t.track_no + ' ' + t.title).join(' | '));
-  if (!go) { log(plan.matched.length + ' song(s) would be replaced. Nothing was changed. Add --go to do it.'); return { ...plan, done: [] }; }
+  if (!go) { log(plan.matched.length + ' song(s) would be replaced, ' + addFiles.length + ' added, ' + Object.keys(rename).length + ' renamed. Nothing was changed. Add --go to do it.'); return { ...plan, done: [] }; }
   const done = [];
   for (const m of plan.matched) {
     const bytes = readFileSync(m.file.path);
@@ -98,8 +104,21 @@ export async function replaceSongs({ io, release, files, go = false, only = null
     done.push({ track: m.track.title, key: p.key, url: v.url, duration: v.duration });
     log('  ✔ ' + m.track.track_no + ' "' + m.track.title + '" now plays ' + p.key + (v.duration ? ' (' + v.duration + ')' : ''));
   }
-  log(done.length + ' song(s) replaced.');
-  return { ...plan, done };
+  for (const [n, t] of Object.entries(rename)) {
+    const tr = tracks.find(x => Number(x.track_no) === Number(n));
+    await io.call('studioSaveTrack', tr.track_id, { fields: { title: t } }); log('  ✎ song ' + n + ' is now called "' + t + '"');
+  }
+  const added = [];
+  for (const f of addFiles) {   // in file order, so the new songs follow each other at the end of the release
+    const bytes = readFileSync(f.path), title = titles[f.no] || songTitle(f.name);
+    if (bytes.length > 90 * 1048576) throw new Error(f.name + ' is over 90 MB. Make a smaller copy.');
+    const p = await io.call('studioPlanUpload', { relId: rel.release_id, title, label: 'Original', ext: f.ext });
+    await io.put(p.key, bytes, MIME[f.ext]);
+    const r = await io.call('studioAddSong', { relId: rel.release_id, title, label: 'Original', seconds: (io.seconds && io.seconds(f.path)) || undefined, key: p.key });
+    added.push({ title, key: p.key, track: r.track }); log('  ✔ added "' + title + '" as song ' + (r.track && r.track.track_no));
+  }
+  log(done.length + ' song(s) replaced, ' + added.length + ' added.');
+  return { ...plan, done, added };
 }
 const pad = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s.padEnd(n));
 
@@ -140,6 +159,8 @@ async function main() {
     seconds: audioSeconds,
   };
   const map = {}; if (arg('map') && arg('map') !== true) for (const kv of String(arg('map')).split(',')) { const [a, b] = kv.split('=').map(Number); if (a && b) map[a] = b; }
-  await replaceSongs({ io, release: String(release), files, go, only, map });
+  const pairs = name => { const o = {}; const v = arg(name); if (v && v !== true) for (const kv of String(v).split('|')) { const i = kv.indexOf('='); if (i > 0) o[Number(kv.slice(0, i))] = kv.slice(i + 1).trim(); } return o; };
+  const add = arg('add') && arg('add') !== true ? String(arg('add')).split(',').map(Number).filter(Boolean) : [];
+  await replaceSongs({ io, release: String(release), files, go, only, map, rename: pairs('rename'), add, titles: pairs('title') });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error('Stopped: ' + e.message); process.exit(1); });
