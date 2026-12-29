@@ -4,6 +4,9 @@ Short version numbers: 5.0, 5.1, 5.2 ... A small change goes up by one step (5.3
 The newest version is on top, and it is the number shown to the owner at the bottom of Home and in Settings (visitors do not see it). Write each entry in plain words.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The build picks it up by itself.
 
+## 5.75 · Dec 29, 2026
+Change cover on a release page works again: it saves the new picture to our own storage (like Studio does) instead of the old Google Drive upload, which the site now refuses.
+
 ## 5.74 · Dec 29, 2026
 A new owner tool, `tools/upload-mixes.mjs`, replaces a release's songs with new streaming files. It matches each file to the song with the same name, looks first without changing anything, and only with `--go` uploads the files and swaps them in. It works like Studio's replace audio, so songs keep their name, order, share links and plays. It can also add new songs (`--add`), rename a song (`--rename`) and sign in with the owner password (`--password`). The site itself is unchanged.
 

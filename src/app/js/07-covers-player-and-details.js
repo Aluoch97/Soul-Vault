@@ -28,7 +28,14 @@ async function changeCover(file) {
     const data = await shrinkImage(file);
     let thumb = await shrinkImage(file, 320, 0.72);
     if (thumb.length > 44000) thumb = await shrinkImage(file, 240, 0.6);
-    const out = await run('uploadCover', BOOT.key, id, data, thumb);
+    let out;
+    try { out = await run('uploadCover', BOOT.key, id, data, thumb); }
+    catch (e) {   // once the catalog lives on Cloudflare the old Drive upload is refused: use Studio's way (our own storage)
+      if (!/isn't available yet in the new version/.test(e.message || '')) throw e;
+      const cid = newImgId('c'); await uploadPicture(file, cid, ['t', '1200']);
+      await run('studioSetCover', BOOT.key, { relId: id, coverId: cid });
+      out = { fileId: cid, thumb: '' };
+    }
     r.cover_file_id = out.fileId; r.cover_thumb = out.thumb || ''; r.cover_type = '';
     S.covers[out.fileId] = out.thumb || data; S.covers[out.fileId + '|f'] = data;
     S.coverP[out.fileId] = Promise.resolve(out.thumb || data); S.coverP[out.fileId + '|f'] = Promise.resolve(data);
